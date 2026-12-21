@@ -1,0 +1,40 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Agents &amp; MCP</h1><p class="lead">Use Koko as an AI agent browser through MCP in Cursor and other hosts.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>The fastest way to use Koko as an <strong>AI agent browser</strong> is through <strong>MCP (Model Context Protocol)</strong> — no TypeScript project required. Cursor and other MCP hosts connect to Koko tools for navigate, extract, and act.</p>
+
+<h2>Start the MCP server</h2>
+<pre><code>koko mcp --browser-profile chrome-macos-catalina</code></pre>
+
+<p>Point your MCP host at the Koko server. In Cursor, configure the Koko MCP server in your MCP settings.</p>
+
+<h2>Typical agent loop</h2>
+<p>MCP tools follow the same order as the SDK agent examples:</p>
+<ol>
+  <li>Navigate with <code>waitUntil: &quot;done&quot;</code> (default)</li>
+  <li>Optionally register an authorized <code>addInitScript</code> before navigation</li>
+  <li><code>LP.getSemanticTree</code> — pruned accessibility DOM for the LLM</li>
+  <li><code>LP.detectForms</code> — form fields with stable <code>backendNodeId</code></li>
+  <li><code>LP.fillNode</code> / <code>LP.clickNode</code> — act on nodes by ID, not fragile CSS</li>
+  <li><code>LP.getMarkdown</code> — token-efficient page text for summarization</li>
+</ol>
+
+<h2>SDK parity without Cursor</h2>
+<p>To verify the same semantics in CI:</p>
+<pre><code>node sdk/examples/agent-semantic.mjs --profile chrome-macos-catalina</code></pre>
+
+<h2>When to use MCP vs SDK</h2>
+<table>
+  <thead><tr><th>MCP</th><th>SDK</th></tr></thead>
+  <tbody>
+    <tr><td>Cursor / IDE agents</td><td>Test suites and pipelines</td></tr>
+    <tr><td>Exploratory browsing</td><td>Custom orchestration logic</td></tr>
+    <tr><td>No npm project needed</td><td>Programmatic control from Node/TS</td></tr>
+  </tbody>
+</table>
+
+<h2>Learn more</h2>
+<ul>
+  <li><a href="/docs/mcp">MCP tools</a> — protocol details and implementation</li>
+  <li><a href="/docs/lp-domain">LP CDP domain</a> — extraction and NodeHandle APIs</li>
+  <li><a href="/docs/agent-apis">Agent extraction APIs</a> — SDK equivalents</li>
+</ul>
+</article></div>

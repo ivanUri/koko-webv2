@@ -1,0 +1,41 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Contributing</h1><p class="lead">How to contribute to Koko, knowledge notes, and licensing.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>Koko is under active development. Contributions to engine correctness, protocol behavior, SDK ergonomics, and benchmarks are welcome.</p>
+
+<h2>Getting started</h2>
+<ol>
+  <li>Fork / clone the repo</li>
+  <li>Install toolchain — see <a href="/docs/requirements">Requirements</a></li>
+  <li><code>zig build</code> and verify <code>zig-out/bin/koko</code></li>
+  <li>Run relevant <code>code-check/</code> probes before submitting changes</li>
+</ol>
+
+<h2>Development priorities</h2>
+<ul>
+  <li>Browser lifecycle correctness</li>
+  <li>Automation stability and anti-flake execution</li>
+  <li>Realm and navigation semantics</li>
+  <li>CDP behavior consistency</li>
+  <li>MCP integration and agent tooling</li>
+  <li>Multi-session runtime infrastructure</li>
+</ul>
+
+<h2>Knowledge notes</h2>
+<p>After important fixes or discoveries, add an English note in <code>knowledge/</code>:</p>
+<ul>
+  <li>Template: <code>knowledge/_template.md</code></li>
+  <li>Bugs: <code>knowledge/bugs/YYYY-MM-DD-*.md</code></li>
+  <li>Publish to this blog: <code>npm run blog:publish -- &lt;path&gt;.md</code></li>
+</ul>
+
+<h2>SDK changes</h2>
+<p>SDK changes should maintain Playwright API parity where claimed. Koko-only APIs belong behind <code>LP.*</code> or clearly marked SDK methods. Run SDK smoke tests after LP handler changes.</p>
+
+<h2>Benchmarks</h2>
+<p>Include benchmark results when claiming performance improvements. Run <code>npm run bench:compare:publish</code> and attach the generated report diff.</p>
+
+<h2>License</h2>
+<p>Koko is licensed under <strong>AGPL-3.0</strong>. See <code>LICENSE</code> and <code>LICENSING.md</code> in the repo. Commercial licensing inquiries: see <a href="/license">License page</a>.</p>
+
+<h2>Security</h2>
+<p>Report vulnerabilities privately to <code>security@kokoio.com</code> — do not file public issues. See <a href="/security">Security page</a>.</p>
+</article></div>

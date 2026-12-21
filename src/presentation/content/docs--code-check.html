@@ -1,0 +1,30 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>code-check tests</h1><p class="lead">Lifecycle tests, fingerprint suite, and site integration scripts.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p><code>code-check/</code> is Koko&#x27;s integration and regression test infrastructure — separate from unit tests in <code>src/testing/</code>.</p>
+
+<h2>Directory layout</h2>
+<pre><code>code-check/
+  lifecycle/    # Browser lifecycle and realm correctness
+  suite/        # Fingerprint / bot-detection regression
+  local/        # Offline HTML fixtures (CreepJS, engine probe)
+  sites/        # Per-site integration scripts
+  features/     # Per-engine feature checks (canvas, webgl, worker)
+  bench/        # Benchmark runners and report renderers</code></pre>
+
+<h2>Lifecycle tests</h2>
+<p>Exercise navigation ordering, realm isolation, WindowProxy semantics, and teardown correctness. Critical for automation stability — run before releases.</p>
+
+<h2>Fingerprint suite</h2>
+<pre><code>npm run test:creepjs:compare
+npm run test:creepjs:local
+npm run test:browserleaks
+npm run test:profile -- --profile chrome-macos-catalina</code></pre>
+
+<h2>Site integrations</h2>
+<p>Per-site scripts in <code>code-check/sites/</code> for real-world regression (Turnstile, Google SERP skeleton, etc.).</p>
+
+<h2>Local fixtures</h2>
+<p>Offline HTML in <code>code-check/local/</code> and <code>koko-test/</code> — no network required for core probes.</p>
+
+<h2>Benchmarks</h2>
+<p>See <a href="/docs/reproduce">Reproduce locally</a> for <code>npm run bench:*</code> commands.</p>
+</article></div>

@@ -1,0 +1,31 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Run CDP server</h1><p class="lead">Launch Koko as a long-lived Chrome DevTools Protocol server.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>A standalone CDP server is useful for <strong>shared dev infrastructure</strong>, multi-client attachment, or manual debugging. For scripts and tests, <code>Browser.launch()</code> is simpler — it spawns Koko, waits for CDP, and connects in one call.</p>
+
+<h2>Start the server</h2>
+<pre><code>koko serve --host 127.0.0.1 --port 9222</code></pre>
+
+<p>From a source checkout after <a href="/docs/build">building</a>:</p>
+<pre><code>zig-out/bin/koko serve --host 127.0.0.1 --port 9222</code></pre>
+
+<h2>Discovery endpoints</h2>
+<ul>
+  <li><code>GET /json/version</code> — browser version and WebSocket debugger URL</li>
+  <li><code>GET /json/list</code> — open page targets</li>
+  <li><code>GET /json/new</code> — create a new page target</li>
+</ul>
+
+<pre><code>curl http://127.0.0.1:9222/json/version
+curl http://127.0.0.1:9222/json/list</code></pre>
+
+<h2>Connect clients</h2>
+<pre><code>import { Browser } from &quot;koko-sdk&quot;;
+const browser = await Browser.connect(&quot;http://127.0.0.1:9222&quot;);</code></pre>
+
+<h2>Profiles and cookies</h2>
+<pre><code>koko serve \
+  --host 127.0.0.1 --port 9222 \
+  --browser-profile chrome-macos-catalina \
+  --cookie-jar browser/profiles/sessions/my-session-cookies.json</code></pre>
+
+<p>See <a href="/docs/profiles">Profiles &amp; fingerprints</a> and <a href="/docs/multi-session">Multi-session runtime</a> for scaling patterns.</p>
+</article></div>

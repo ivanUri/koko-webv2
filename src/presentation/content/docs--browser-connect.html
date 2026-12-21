@@ -1,0 +1,56 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Browser.connect()</h1><p class="lead">Attach to a running CDP server or launch Koko with Browser.launch().</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>The SDK entry point is <code>Browser</code> — connect to an existing CDP server or spawn Koko with a profile.</p>
+
+<h2>Browser.connect()</h2>
+<pre><code>import { Browser } from &quot;koko-sdk&quot;;
+
+const browser = await Browser.connect(&quot;http://127.0.0.1:9222&quot;);
+const page = await browser.newPage();
+await page.goto(&quot;https://example.com&quot;);
+await browser.close();</code></pre>
+
+<p>Equivalent to Playwright <code>chromium.connectOverCDP()</code>. Enables flattened target tracking by default.</p>
+
+<h2>Browser.launch()</h2>
+<p>Spawn Koko as a child process with profile and cookie jar — no manual <code>serve</code> step.</p>
+<pre><code>const launched = await Browser.launch({
+  profile: &quot;chrome-macos-catalina&quot;,
+  cookieJar: &quot;browser/profiles/sessions/my-session-cookies.json&quot;,
+});
+
+const page = await launched.browser.newPage();
+await page.goto(&quot;https://example.com&quot;);
+await launched.close();</code></pre>
+
+<h2>Contexts</h2>
+<pre><code>const context = await browser.newContext({
+  viewport: { width: 1280, height: 720 },
+});
+const page = await context.newPage();
+
+// Cookies
+const cookies = await context.cookies();
+await context.addCookies([...]);
+await context.clearCookies();
+
+// Init scripts
+await context.addInitScript(&quot;window.__KOKO__ = true&quot;);</code></pre>
+
+<p>Contexts are client-side page groupings — useful for isolating cookies and init scripts across logical sessions.</p>
+
+<h2>Crawl worker</h2>
+<pre><code>import { createCrawlWorker } from &quot;koko-sdk&quot;;
+
+const worker = await createCrawlWorker(&quot;http://127.0.0.1:9222&quot;);
+const result = await worker.crawl({
+  url: &quot;https://en.wikipedia.org/wiki/Earth&quot;,
+});
+console.log(result.ttfexMs, result.title);</code></pre>
+
+<h2>Performance notes</h2>
+<ul>
+  <li>Flattened session routing reduces WebSocket overhead for multi-target workflows</li>
+  <li><code>NetworkTracker</code> prunes completed requests and resets on navigation</li>
+  <li><code>page.performanceEntries()</code> reads Core/Chrome Performance Timeline entries, including paint, LCP, and Event Timing fields when available</li>
+</ul>
+</article></div>

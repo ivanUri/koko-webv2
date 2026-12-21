@@ -1,0 +1,50 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Microbench (local fixtures)</h1><p class="lead">Koko vs Playwright Chromium on startup, navigation, and JS workloads.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>Microbench compares Koko against <strong>Playwright bundled Chromium</strong> (headless) on local static HTML fixtures in <code>koko-test/</code>. Last run: <strong>2026-06-29</strong>.</p>
+
+<h2>Executive summary</h2>
+<ul>
+  <li><strong>Host:</strong> Apple M1, macOS 24.3.0, Node v22.19.0</li>
+  <li><strong>Koko profile:</strong> <code>chrome-macos-catalina</code></li>
+  <li><strong>Startup ratio (V/C):</strong> <strong>1.01×</strong> (+1.3% vs Chromium)</li>
+  <li><strong>Navigation geomean ratio:</strong> <strong>0.22×</strong> (−78% vs Chromium — Koko faster)</li>
+  <li><strong>JS workload geomean ratio:</strong> <strong>1.20×</strong> (+20% vs Chromium)</li>
+</ul>
+<p>Ratio <strong>&gt; 1.0</strong> means Koko is slower; <strong>&lt; 1.0</strong> means Koko is faster.</p>
+
+<h2>Cold start</h2>
+<table>
+  <thead><tr><th>Browser</th><th>Mean (ms)</th><th>Median (ms)</th></tr></thead>
+  <tbody>
+    <tr><td>Koko</td><td>105.6</td><td>105.8</td></tr>
+    <tr><td>Chromium</td><td>104.3</td><td>104.6</td></tr>
+    <tr><td><strong>Ratio</strong></td><td><strong>1.01×</strong></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>Static page navigation</h2>
+<p>Warmup: 1 · Measured repeats: 3 · Wait: <code>domcontentloaded</code></p>
+<table>
+  <thead><tr><th>Page</th><th>Koko mean</th><th>Chromium mean</th><th>Ratio</th></tr></thead>
+  <tbody>
+    <tr><td><code>dom-heavy.html</code></td><td>19.9 ms</td><td>72.7 ms</td><td>0.27×</td></tr>
+    <tr><td><code>js-compute.html</code></td><td>8.1 ms</td><td>37.9 ms</td><td>0.21×</td></tr>
+    <tr><td><code>minimal.html</code></td><td>8.1 ms</td><td>37.9 ms</td><td>0.21×</td></tr>
+    <tr><td><code>mixed.html</code></td><td>9.4 ms</td><td>48.7 ms</td><td>0.19×</td></tr>
+  </tbody>
+</table>
+<p><strong>Geomean ratio:</strong> 0.22×</p>
+
+<h2>In-page JS workloads</h2>
+<table>
+  <thead><tr><th>Workload</th><th>Page</th><th>Koko</th><th>Chromium</th><th>Ratio</th></tr></thead>
+  <tbody>
+    <tr><td>dom-query</td><td>dom-heavy.html</td><td>0.3 ms</td><td>0.2 ms</td><td>1.69×</td></tr>
+    <tr><td>json-loop</td><td>js-compute.html</td><td>3.3 ms</td><td>2.7 ms</td><td>1.22×</td></tr>
+    <tr><td>hash-loop</td><td>js-compute.html</td><td>1.2 ms</td><td>1.4 ms</td><td>0.84×</td></tr>
+  </tbody>
+</table>
+<p><strong>Geomean ratio:</strong> 1.20×</p>
+
+<h2>Takeaway</h2>
+<p>Koko is dramatically faster on static navigation (local fixtures) with comparable startup. In-page JS micro-workloads are slightly slower on average — acceptable trade-off for lower memory footprint at scale.</p>
+</article></div>

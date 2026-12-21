@@ -1,0 +1,56 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Page &amp; Locators</h1><p class="lead">Playwright-style page methods, locators, and wait strategies.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>The SDK mirrors Playwright&#x27;s page and locator API so existing automation scripts port with minimal edits.</p>
+
+<h2>Navigation</h2>
+<pre><code>await page.goto(url, { waitUntil: &quot;domcontentloaded&quot; });
+await page.goto(url, { waitUntil: &quot;done&quot; }); // Koko-specific
+await page.reload();
+await page.goBack();
+await page.goForward();</code></pre>
+
+<p><code>waitUntil</code> options: <code>none</code>, <code>commit</code>, <code>domcontentloaded</code>, <code>load</code>, <code>networkidle</code>, <code>domstable</code>, <code>done</code>.</p>
+
+<h2>Locators</h2>
+<pre><code>await page.locator(&quot;button.submit&quot;).click();
+await page.getByRole(&quot;button&quot;, { name: &quot;Submit&quot; }).click();
+await page.getByText(&quot;Sign in&quot;).click();
+await page.getByLabel(&quot;Email&quot;).fill(&quot;user@example.com&quot;);
+await page.getByPlaceholder(&quot;Search...&quot;).fill(&quot;query&quot;);
+await page.getByAltText(&quot;Logo&quot;).click();
+await page.getByTitle(&quot;Close&quot;).click();
+await page.getByTestId(&quot;submit-btn&quot;).click();</code></pre>
+
+<h2>Locator actions</h2>
+<pre><code>await locator.click();
+await locator.fill(&quot;text&quot;);
+await locator.hover();
+await locator.check();
+await locator.uncheck();
+await locator.selectOption(&quot;value&quot;);
+const text = await locator.textContent();
+const count = await locator.count();
+await locator.first().click();
+await locator.nth(2).click();</code></pre>
+
+<h2>Selector shortcuts</h2>
+<pre><code>await page.click(&quot;button.submit&quot;);
+await page.fill(&#x27;textarea[name=&quot;q&quot;]&#x27;, &quot;Koko browser&quot;);
+await page.press(&quot;Enter&quot;);
+await page.type(&quot;input&quot;, &quot;text&quot;); // alias for fill</code></pre>
+
+<h2>Wait strategies</h2>
+<pre><code>await page.waitForSelector(&quot;.loaded&quot;);
+await page.waitForNavigation();
+await page.waitForURL(/dashboard/);
+await page.waitForFunction(() =&gt; window.ready === true);</code></pre>
+
+<p><code>waitForSelector()</code> uses <code>DOM.performSearch</code> when visibility is not required — faster for crawl workloads.</p>
+
+<h2>Page utilities</h2>
+<pre><code>const html = await page.content();
+const title = await page.title();
+const url = await page.url();
+const png = await page.screenshot({ type: &quot;png&quot; });
+const pdf = await page.pdf();
+const result = await page.evaluate(() =&gt; document.title);</code></pre>
+</article></div>

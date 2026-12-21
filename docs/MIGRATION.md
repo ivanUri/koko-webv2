@@ -20,3 +20,19 @@ review and authorization. V1 remains untouched.
 No-index remains on until all legacy URLs resolve with equivalent content or
 explicit intentional redirects; audit canonical, sitemap, internal links,
 original slugs, publication dates and feeds. No domain cutover yet.
+
+## Route migration batch
+
+Complete V1 file snapshot: 167/167 blob identities verified, no Git history.
+V1 route source is retained under migration/v1-router, both CSS files under
+frontend/styles/legacy. Native SSR resolves all original route families,
+including static blog/docs slug catalogs, RSS, sitemap and a static PNG social
+card. The sidebar, navigation and footer preserve legacy destinations alongside
+new ecosystem pages. Compatibility displays 1,204 historical inventory rows and
+benchmark tables retain captured date and source revision; they are not current
+measurements. The original chart/filter/React behavior is not copied verbatim;
+native tables and details replace the dashboard interactions.
+
+Published V1 blog articles were selected by the published manifest rather
+than copying private unpublished content. Production SEO cutover is still
+blocked; audit links, metadata, content accuracy, rendering and accessibility.

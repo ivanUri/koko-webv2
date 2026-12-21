@@ -1,0 +1,31 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Why not Chromium?</h1><p class="lead">Why Koko builds a lightweight automation runtime instead of inheriting the full Chromium stack.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>Chromium is an excellent desktop browser, but it was not designed as a small, embeddable automation runtime. Most browser automation systems inherit Chromium&#x27;s full browser stack even when they only need programmable page execution.</p>
+
+<h2>Costs of the Chromium model</h2>
+<ul>
+  <li><strong>Large runtime footprint</strong> for every browser instance</li>
+  <li><strong>Higher memory and CPU overhead</strong> at scale</li>
+  <li><strong>Complex process, sandbox, profile, and lifecycle behavior</strong></li>
+  <li><strong>Slower cold starts</strong> and heavier deployment artifacts</li>
+  <li><strong>Difficult deep customization</strong> below the automation API layer</li>
+  <li>Architecture optimized for <strong>interactive browsing</strong>, not machine-driven execution</li>
+</ul>
+
+<h2>What Koko focuses on</h2>
+<p>Koko is not trying to be a full desktop-browser replacement. It targets the subset automation systems need most:</p>
+<ul>
+  <li>Deterministic navigation</li>
+  <li>DOM and Web API execution</li>
+  <li>Protocol control (CDP, MCP)</li>
+  <li>Lifecycle correctness</li>
+  <li>Embeddable multi-session runtime behavior</li>
+</ul>
+
+<h2>Benchmark evidence</h2>
+<p>On local fixtures, Koko navigation is ~4× faster than Playwright bundled Chromium; Wikipedia crawl shows ~3× lower RSS per page. See <a href="/docs/microbench">Microbench</a> and <a href="/docs/crawl-wikipedia">Wikipedia crawl</a>.</p>
+
+<blockquote>Koko treats the browser as programmable infrastructure: smaller, easier to control, easier to embed, and better suited for AI-native workloads.</blockquote>
+
+<h2>Trade-offs</h2>
+<p>Koko prioritizes runtime correctness and controllable browser behavior over desktop-browser feature parity. Not every Chrome feature or site compatibility edge case is replicated — the goal is reliable automation infrastructure, not human browsing UX.</p>
+</article></div>

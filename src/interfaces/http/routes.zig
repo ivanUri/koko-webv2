@@ -1,11 +1,12 @@
 const w = @import("kokow");
 const catalog = @import("../../application/catalog.zig");
 const pages = @import("../../presentation/pages.zig");
+const legacy = @import("../../presentation/legacy_pages.zig");
 
 fn secure(response: w.Response) w.Response {
     var result = response;
     result.headers = &.{
-        .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+        .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
         .{ .name = "x-content-type-options", .value = "nosniff" },
         .{ .name = "referrer-policy", .value = "no-referrer" },
         .{ .name = "x-robots-tag", .value = "noindex, nofollow" },
@@ -26,15 +27,6 @@ fn project(ctx: *w.Context) !w.Response {
     const item = catalog.find(slug) orelse return w.Response.text("Not found").withStatus(.not_found);
     return secure(w.Response.html(try pages.detail(ctx.allocator, item)));
 }
-fn core(ctx: *w.Context) !w.Response {
-    return secure(w.Response.html(try pages.detail(ctx.allocator, catalog.find("core").?)));
-}
-fn sdk(ctx: *w.Context) !w.Response {
-    return secure(w.Response.html(try pages.detail(ctx.allocator, catalog.find("sdk").?)));
-}
-fn observatory(ctx: *w.Context) !w.Response {
-    return secure(w.Response.html(try pages.detail(ctx.allocator, catalog.find("observatory").?)));
-}
 fn health(ctx: *w.Context) !w.Response {
     return w.Response.json(ctx.allocator, .{ .status = "ok" });
 }
@@ -44,7 +36,25 @@ fn projects(ctx: *w.Context) !w.Response {
 fn robots(_: *w.Context) !w.Response {
     return w.Response.text("User-agent: *\nDisallow: /\n");
 }
+fn migrated(ctx: *w.Context) !w.Response {
+    const page = legacy.find(ctx.request.path) orelse return secure(w.Response.html(try pages.layout(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>"))).withStatus(.not_found);
+    return secure(w.Response.html(try pages.layout(ctx.allocator, page.title, page.body)));
+}
+fn feed(_: *w.Context) !w.Response {
+    return .{ .content_type = "application/rss+xml; charset=utf-8", .body = @embedFile("../../presentation/content/feed.xml") };
+}
+fn llms(_: *w.Context) !w.Response {
+    return w.Response.text(@embedFile("../../presentation/content/llms.txt"));
+}
+fn sitemap(_: *w.Context) !w.Response {
+    return .{ .content_type = "application/xml; charset=utf-8", .body = @embedFile("../../presentation/content/sitemap.xml") };
+}
 const assets = [_]w.web.assets.File{
+    .{ .path = "/icon.svg", .content_type = "image/svg+xml", .bytes = @embedFile("icon_svg"), .cache = .revalidate },
+    .{ .path = "/icon-dark-32x32.png", .content_type = "image/png", .bytes = @embedFile("icon_dark"), .cache = .revalidate },
+    .{ .path = "/icon-light-32x32.png", .content_type = "image/png", .bytes = @embedFile("icon_light"), .cache = .revalidate },
+    .{ .path = "/apple-icon.png", .content_type = "image/png", .bytes = @embedFile("apple_icon"), .cache = .revalidate },
+    .{ .path = "/opengraph-image", .content_type = "image/png", .bytes = @embedFile("og_image"), .cache = .revalidate },
     .{ .path = "/assets/site.css", .content_type = "text/css; charset=utf-8", .bytes = @embedFile("site_css"), .cache = .revalidate },
 };
 pub const all = [_]w.Route{
@@ -52,9 +62,33 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/ecosystem", .handler = ecosystem },
     .{ .method = .GET, .pattern = "/architecture", .handler = architecture },
     .{ .method = .GET, .pattern = "/projects/:slug", .handler = project },
-    .{ .method = .GET, .pattern = "/core", .handler = core },
-    .{ .method = .GET, .pattern = "/sdk", .handler = sdk },
-    .{ .method = .GET, .pattern = "/observatory", .handler = observatory },
+    .{ .method = .GET, .pattern = "/core", .handler = migrated },
+    .{ .method = .GET, .pattern = "/sdk", .handler = migrated },
+    .{ .method = .GET, .pattern = "/observatory", .handler = migrated },
+    .{ .method = .GET, .pattern = "/features", .handler = migrated },
+    .{ .method = .GET, .pattern = "/how-it-works", .handler = migrated },
+    .{ .method = .GET, .pattern = "/use-cases", .handler = migrated },
+    .{ .method = .GET, .pattern = "/compare", .handler = migrated },
+    .{ .method = .GET, .pattern = "/changelog", .handler = migrated },
+    .{ .method = .GET, .pattern = "/status", .handler = migrated },
+    .{ .method = .GET, .pattern = "/security", .handler = migrated },
+    .{ .method = .GET, .pattern = "/license", .handler = migrated },
+    .{ .method = .GET, .pattern = "/roadmap", .handler = migrated },
+    .{ .method = .GET, .pattern = "/benchmarks", .handler = migrated },
+    .{ .method = .GET, .pattern = "/compatibility", .handler = migrated },
+    .{ .method = .GET, .pattern = "/docs", .handler = migrated },
+    .{ .method = .GET, .pattern = "/docs/:slug", .handler = migrated },
+    .{ .method = .GET, .pattern = "/blog", .handler = migrated },
+    .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
+    .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = migrated },
+    .{ .method = .GET, .pattern = "/feed.xml", .handler = feed },
+    .{ .method = .GET, .pattern = "/sitemap.xml", .handler = sitemap },
+    .{ .method = .GET, .pattern = "/llms.txt", .handler = llms },
+    .{ .method = .GET, .pattern = "/icon.svg", .handler = w.web.assets.handler(&assets) },
+    .{ .method = .GET, .pattern = "/icon-dark-32x32.png", .handler = w.web.assets.handler(&assets) },
+    .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = w.web.assets.handler(&assets) },
+    .{ .method = .GET, .pattern = "/apple-icon.png", .handler = w.web.assets.handler(&assets) },
+    .{ .method = .GET, .pattern = "/opengraph-image", .handler = w.web.assets.handler(&assets) },
     .{ .method = .GET, .pattern = "/health", .handler = health },
     .{ .method = .GET, .pattern = "/api/v1/projects", .handler = projects },
     .{ .method = .GET, .pattern = "/assets/site.css", .handler = w.web.assets.handler(&assets) },

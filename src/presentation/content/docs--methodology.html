@@ -1,0 +1,47 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Methodology &amp; limitations</h1><p class="lead">How benchmarks are run, what they measure, and what they do not.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>Koko benchmarks compare against <strong>Playwright bundled Chromium</strong> (headless) — not Google Chrome desktop. Numbers are machine-local and intended for regression tracking, not marketing absolutes.</p>
+
+<h2>Microbench methodology</h2>
+<ul>
+  <li><strong>Koko:</strong> <code>zig-out/bin/koko serve</code> + CDP navigation/evaluate</li>
+  <li><strong>Chromium:</strong> <code>chromium.launch({ headless: true })</code></li>
+  <li><strong>Fixtures:</strong> local static HTML in <code>koko-test/</code> (no CDN)</li>
+  <li><strong>Navigation metric:</strong> <code>Page.navigate</code> / <code>goto</code> until <code>domcontentloaded</code> + DOM size probe</li>
+  <li><strong>JS metric:</strong> in-page <code>performance.now()</code> for dom-query, JSON loop, FNV-style hash loop</li>
+  <li><strong>Startup metric:</strong> process spawn until browser ready (Koko: <code>/json/version</code>; Chromium: launch + <code>about:blank</code>)</li>
+  <li><strong>Startup warmup/repeats:</strong> 2/5</li>
+</ul>
+
+<h2>Crawl methodology</h2>
+<ul>
+  <li><strong>Site:</strong> live en.wikipedia.org (100 shared URLs)</li>
+  <li><strong>Mode:</strong> extract — title + links via <code>querySelector</code></li>
+  <li><strong>Concurrency:</strong> 8 parallel workers</li>
+  <li><strong>Resource sampling:</strong> every 100ms via process tree (RSS, CPU%, process count)</li>
+  <li><strong>Koko:</strong> 8 isolated <code>koko serve</code> processes</li>
+  <li><strong>Chromium:</strong> 8 tabs in 1 browser process tree</li>
+</ul>
+
+<h2>Limitations</h2>
+<ul>
+  <li>Single-machine runs — CPU load affects numbers</li>
+  <li>Local static pages do not represent heavy SPAs or real sites</li>
+  <li>Playwright Chromium ≠ installed Google Chrome</li>
+  <li>Wikipedia crawl does not stress WebGL, hydration, or bot detection</li>
+  <li>Process count comparisons are architectural, not fairness claims</li>
+  <li>GPU utilization not available headless</li>
+</ul>
+
+<h2>Interpreting ratios</h2>
+<p>Ratio <strong>Koko / Chromium</strong>:</p>
+<ul>
+  <li><strong>&lt; 1.0</strong> — Koko uses less (better for memory/CPU/time)</li>
+  <li><strong>&gt; 1.0</strong> — Koko uses more</li>
+</ul>
+
+<h2>Cost model</h2>
+<pre><code>total_cost = tasks × cpu_sec_per_task × $/CPU-sec
+           + sessions / sessions_per_GB × $/GB-RAM</code></pre>
+
+<p>Koko&#x27;s lower RSS/page and higher sessions/GB directly reduce RAM cost for agent pools and crawl fleets.</p>
+</article></div>

@@ -1,0 +1,36 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>koko-fetch CLI</h1><p class="lead">Fetch pages and structured extracts from the terminal without writing automation scripts.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p><code>koko-fetch</code> is a CLI built on the Koko SDK. It connects to a running CDP server and fetches page HTML or structured extracts — useful for quick probes, CI checks, and shell pipelines.</p>
+
+<h2>Prerequisites</h2>
+<p>Koko must be reachable over CDP. Either launch from the SDK first, or start a server:</p>
+<pre><code># Option A: SDK launch (see Quick start)
+# Option B: long-lived server
+koko serve --host 127.0.0.1 --port 9222</code></pre>
+
+<h2>Fetch HTML</h2>
+<pre><code>KOKO_CDP=http://127.0.0.1:9222 npx koko-fetch https://example.com</code></pre>
+
+<p>Default wait: <code>domcontentloaded</code>. HTML is written to stdout.</p>
+
+<h2>Structured extract (JSON)</h2>
+<pre><code>KOKO_CDP=http://127.0.0.1:9222 npx koko-fetch \
+  https://en.wikipedia.org/wiki/Earth --extract</code></pre>
+
+<p>The extract path uses the SDK <code>page.extract()</code> helper — optimized for crawler workloads with TTFX probe and structured fields (title, links, etc.).</p>
+
+<h2>Environment variables</h2>
+<table>
+  <thead><tr><th>Variable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>KOKO_CDP</code></td><td>CDP HTTP endpoint (e.g. <code>http://127.0.0.1:9222</code>)</td></tr>
+  </tbody>
+</table>
+
+<h2>When to use SDK instead</h2>
+<ul>
+  <li>Multi-step flows (login, form fill, click chains)</li>
+  <li>Agent APIs (<code>semanticTree</code>, <code>NodeHandle</code>)</li>
+  <li>Session state capture/restore</li>
+  <li>Profile launch via <code>Browser.launch()</code></li>
+</ul>
+</article></div>

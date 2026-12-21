@@ -1,0 +1,353 @@
+<article class="blog-content"><a href="/blog">Engineering notes</a><h1>SDK smoke test and production workflows (crawl + agent)</h1><p class="lead">June 30, 2026 · Koko dev · 8 min read</p><p class="muted">Published V1 article archive.</p><h1>SDK smoke test and production workflows (crawl + agent)</h1>
+<h2>Summary</h2>
+<p>Between <strong>2026-06-29</strong> and <strong>2026-06-30</strong>, Koko shipped end-to-end verification and two reference workflows for <code>koko-sdk</code>:</p>
+<ol>
+<li><strong><code>scripts/sdk-smoke.mjs</code></strong> — a bounded, CI-friendly probe of Koko-specific APIs over the <strong>LP CDP domain</strong>, plus session persistence and <code>NodeHandle</code> actions.</li>
+<li><strong><code>sdk/examples/crawl-wikipedia.mjs</code></strong> — Workflow <strong>B</strong>: multi-worker Wikipedia crawl shaped like the benchmark harness (<code>createCrawlWorker</code>, TTFX expressions, <code>waitUntil: &quot;done&quot;</code>).</li>
+<li><strong><code>sdk/examples/agent-semantic.mjs</code></strong> — Workflow <strong>C</strong>: MCP-equivalent agent loop (semantic tree → forms → NodeHandle) runnable without Cursor.</li>
+</ol>
+<p>The SDK&#39;s <strong>public surface mirrors Playwright</strong> (<code>page.goto</code>, locators, <code>getByRole</code>) so scripts port with minimal edits. <strong>Koko-only value</strong> lives behind the <strong><code>LP.*</code> CDP namespace</strong>—markdown, semantic tree, <code>detectForms</code>, stable <code>backendNodeId</code> handles—and behind stricter navigation (<code>waitUntil: &quot;done&quot;</code>). Smoke verified <strong>9/9 checks in ~6.5s</strong> on 2026-06-30; <code>searchGoogle</code> remains opt-in. Known gaps: <strong><code>LP.clickNode</code> can hang</strong> on some buttons (smoke uses fill-only), and <strong><code>browser.newPage()</code> may return <code>TargetAlreadyLoaded</code></strong> when reusing a loaded target.</p>
+<hr>
+<h2>Problem</h2>
+<h3>Playwright parity is necessary but insufficient</h3>
+<p>Automation authors expect <code>Browser.connect</code>, <code>page.goto</code>, locators, and <code>evaluate</code> to behave like <a href="https://playwright.dev/docs/api/class-playwright">Playwright</a>. Koko delivers that via direct WebSocket CDP—no Playwright or Puppeteer dependency. However, <strong>AI agents and high-density crawlers</strong> need APIs Playwright does not expose: token-efficient page markdown, pruned semantic trees, form schemas with stable node IDs, and proactive dialog handling.</p>
+<p>Without a single smoke entrypoint, regressions in LP handlers (<code>src/protocols/cdp/domains/lp.zig</code>) could slip through while Playwright-shaped locator tests still passed. Conversely, MCP tools in Cursor could work while the published npm package broke.</p>
+<h3>Production paths were undocumented</h3>
+<p>Benchmark crawl scripts in <code>code-check/bench/</code> are comparative (Koko vs Chromium) and heavy. SDK consumers needed <strong>copy-pasteable examples</strong> that:</p>
+<ul>
+<li>Scale to N workers without reimplementing queue logic.</li>
+<li>Mirror MCP tool ordering so SDK and Cursor agents stay semantically aligned.</li>
+<li>Run against a launched binary <em>or</em> an existing <code>KOKO_CDP</code> endpoint.</li>
+</ul>
+<hr>
+<h2>Root Cause</h2>
+<p>Koko&#39;s architecture splits <strong>generic CDP compatibility</strong> from <strong>agent-native LP methods</strong>:</p>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph playwright_layer [Playwright-shaped SDK]
+    PG[&quot;page.goto / locators&quot;]
+    EV[&quot;page.evaluate&quot;]
+    CDP_STD[&quot;Page / DOM / Runtime CDP&quot;]
+  end
+
+  subgraph lp_layer [Koko LP domain]
+    MD[&quot;LP.getMarkdown&quot;]
+    ST[&quot;LP.getSemanticTree&quot;]
+    DF[&quot;LP.detectForms&quot;]
+    NH[&quot;LP.fillNode / clickNode / …&quot;]
+  end
+
+  PG --&gt; CDP_STD
+  EV --&gt; CDP_STD
+  MD --&gt; lp_layer
+  ST --&gt; lp_layer
+  DF --&gt; lp_layer
+  NH --&gt; lp_layer
+  lp_layer --&gt; ENGINE[&quot;Koko engine — semantic + DOM registry&quot;]
+</code></pre>
+<p><strong>Playwright parity</strong> routes through standard CDP domains implemented for compatibility.<strong>LP domain</strong> methods read Koko&#39;s DOM registry and semantic pipeline directly—faster for extraction, stable for <code>backendNodeId</code>, but <strong>only implemented in Koko</strong>, not Chromium.</p>
+<p>Gaps like <code>TargetAlreadyLoaded</code> stem from Koko&#39;s target model: creating a second page while the default target already finished initial navigation triggers <code>error.TargetAlreadyLoaded</code> in <code>target.zig</code>. Playwright&#39;s browser spawns fresh targets more liberally.</p>
+<p><code>LP.clickNode</code> hangs on some fixtures because click synthesis waits for hit-target stability and navigation side-effects that differ from Playwright&#39;s input dispatcher; submit buttons that trigger full navigation without a predictable CDP lifecycle event are the worst case (smoke deliberately avoids clicking the fixture submit button).</p>
+<hr>
+<h2>Investigation</h2>
+<h3>Playwright parity vs LP domain</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Playwright-shaped API</th>
+<th>LP / Koko-only API</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Primary consumer</td>
+<td>Ported test suites, locators</td>
+<td>AI agents, MCP, crawlers</td>
+</tr>
+<tr>
+<td>CDP path</td>
+<td>Page, DOM, Input, Network</td>
+<td>Custom <code>LP.*</code> namespace</td>
+</tr>
+<tr>
+<td>Element identity</td>
+<td>CSS / role locators (fragile across re-renders)</td>
+<td><code>backendNodeId</code> from semantic scan</td>
+</tr>
+<tr>
+<td>Navigation wait</td>
+<td><code>domcontentloaded</code>, <code>load</code>, <code>networkidle</code></td>
+<td>+ <strong><code>waitUntil: &quot;done&quot;</code></strong> (load + network idle + document complete)</td>
+</tr>
+<tr>
+<td>Page text for LLMs</td>
+<td><code>page.content()</code> (full HTML)</td>
+<td><code>page.markdown()</code>, <code>page.semanticTree()</code></td>
+</tr>
+<tr>
+<td>Forms</td>
+<td>Manual selectors</td>
+<td><code>page.detectForms()</code> → field <code>backendNodeId</code></td>
+</tr>
+<tr>
+<td>Dialogs</td>
+<td>Reactive (breaks headless auto-dismiss)</td>
+<td><code>page.armDialog()</code> → <code>LP.handleJavaScriptDialog</code></td>
+</tr>
+</tbody></table>
+<p>The SDK README maps ~40 Playwright methods to Koko equivalents. Items <strong>not</strong> ported (<code>page.route</code>, <code>frameLocator</code>, full a11y tree parity on <code>getByRole</code>) are intentional; agents should prefer <strong><code>findElement</code> + <code>NodeHandle</code></strong> for Koko deployments.</p>
+<h3>Smoke test design (<code>scripts/sdk-smoke.mjs</code>)</h3>
+<pre><code class="language-bash">cd /Users/huydev/Desktop/koko-core
+npm run build:sdk
+npm run test:sdk:smoke
+
+# Attach to running server:
+node scripts/sdk-smoke.mjs --endpoint http://127.0.0.1:9222
+
+# Optional live Google (rate-limit sensitive):
+node scripts/sdk-smoke.mjs --with-google
+
+# Budget cap (default 45s); hang → exit 3 via probe rules
+node scripts/sdk-smoke.mjs --max-sec 60
+</code></pre>
+<p><strong>Checks (9 core + 1 optional):</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Check name</th>
+<th>API under test</th>
+<th>Assertion highlights</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>goto:done</code></td>
+<td><code>page.goto(WIKI, { waitUntil: &quot;done&quot; })</code></td>
+<td>Title contains &quot;Earth&quot;</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>markdown</code></td>
+<td><code>page.markdown()</code></td>
+<td>Length &gt;200, mentions Earth</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>semanticTree:text</code></td>
+<td><code>page.semanticTree({ format: &quot;text&quot;, maxDepth: 4 })</code></td>
+<td>Non-empty string</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>structuredData</code></td>
+<td><code>page.getStructuredData()</code></td>
+<td><code>jsonLd</code> array present</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>links</code></td>
+<td><code>page.links()</code></td>
+<td>&gt;5 Wikipedia links</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>extract:wiki</code></td>
+<td><code>page.extract()</code></td>
+<td><code>title</code> + <code>linkCount &gt; 0</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>agent:fixture</code></td>
+<td><code>detectForms</code> + <code>NodeHandle.fill</code> + <code>findElement</code></td>
+<td>Fill <code>#q</code>; locate search button <code>backendNodeId</code> (<strong>no click</strong>)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>waitForSelectorHandle</code></td>
+<td><code>waitForSelectorHandle(&quot;#q&quot;)</code></td>
+<td><code>details().tagName === &quot;input&quot;</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>sessionState</code></td>
+<td><code>captureSessionState</code> / <code>restoreSessionState</code></td>
+<td><code>version === 1</code>, cookies array</td>
+</tr>
+<tr>
+<td>opt</td>
+<td><code>searchGoogle</code></td>
+<td><code>page.searchGoogle()</code></td>
+<td>≥1 SERP result (--with-google)</td>
+</tr>
+</tbody></table>
+<p><strong>2026-06-30 result:</strong> 9/9 pass, ~6.5s wall time, <code>searchGoogle</code> skipped by default.</p>
+<h3>Workflow B — crawl at scale (<code>sdk/examples/crawl-wikipedia.mjs</code>)</h3>
+<pre><code class="language-bash">npm run example:crawl
+# default: --launch --limit 8 --concurrency 2
+
+# Attach + tune:
+KOKO_CDP=http://127.0.0.1:9222 \
+  node sdk/examples/crawl-wikipedia.mjs --limit 20 --concurrency 4
+</code></pre>
+<p>Architecture:</p>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant Main
+  participant W0 as Worker 0
+  participant W1 as Worker N
+  participant V as koko serve
+
+  Main-&gt;&gt;W0: createCrawlWorker(endpoint)
+  Main-&gt;&gt;W1: createCrawlWorker(endpoint)
+  loop queue URLs
+    W0-&gt;&gt;V: goto waitUntil done
+    W0-&gt;&gt;V: TTFX + EXTRACT evaluate
+    V--&gt;&gt;W0: title linkCount ttfexMs
+  end
+</code></pre>
+<ul>
+<li>One <strong><code>createCrawlWorker</code></strong> per concurrency slot (isolated page/session).</li>
+<li>TTFX / extract expressions copied from benchmark harness (<code>#firstHeading</code>, wiki link query).</li>
+<li>Titles from Wikipedia random API with static fallback list.</li>
+<li><strong>Verified 2026-06-30:</strong> 8/8 articles, mean TTFX ~1.8s, ~64 pages/min @ c=2.</li>
+</ul>
+<p>For Chromium comparison at 100 pages, use <code>npm run bench:crawl:wikipedia:publish</code> instead.</p>
+<h3>Workflow C — MCP-style agent (<code>sdk/examples/agent-semantic.mjs</code>)</h3>
+<pre><code class="language-bash">npm run example:agent
+node sdk/examples/agent-semantic.mjs --dump-tree
+
+# Launch with profile:
+node sdk/examples/agent-semantic.mjs --launch --profile chrome-local-huys-macbook-pro
+</code></pre>
+<p>Agent loop (matches MCP tool order):</p>
+<ol>
+<li><code>goto</code> fixture with <code>waitUntil: &quot;done&quot;</code></li>
+<li><code>semanticTree</code> (text, depth 5)</li>
+<li><code>getStructuredData</code> (og:title probe)</li>
+<li><code>detectForms</code> → find field <code>q</code> with <code>backendNodeId</code></li>
+<li><strong><code>NodeHandle.fill</code></strong> — <code>page.node(id).fill(&quot;Koko agent demo&quot;)</code></li>
+<li><code>findElement({ role: &quot;button&quot;, name: &quot;search&quot; })</code> — assert button handle exists</li>
+<li>Final <code>markdown()</code> + URL for sanity</li>
+</ol>
+<p><strong>Verified 2026-06-30:</strong> full loop ~3.4s on local fixture. Cursor users should still prefer <code>koko mcp --browser-profile &lt;id&gt;</code> for daily work; this script proves SDK parity with MCP semantics.</p>
+<h3>NodeHandle model</h3>
+<p><code>NodeHandle</code> (<code>sdk/src/browser/node-handle.ts</code>) wraps a <strong><code>backendNodeId</code></strong> from LP scans—stable across semantic re-serialization unlike CSS paths.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>LP CDP method</th>
+<th>Status in smoke</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fill(text)</code></td>
+<td><code>LP.fillNode</code></td>
+<td>✅ exercised</td>
+</tr>
+<tr>
+<td><code>click()</code></td>
+<td><code>LP.clickNode</code></td>
+<td>⚠️ known hang risk — not in smoke</td>
+</tr>
+<tr>
+<td><code>hover()</code></td>
+<td><code>LP.hoverNode</code></td>
+<td>Added Jun 30 in <code>lp.zig</code></td>
+</tr>
+<tr>
+<td><code>press(key)</code></td>
+<td><code>LP.pressKey</code></td>
+<td>Supported</td>
+</tr>
+<tr>
+<td><code>selectOption(v)</code></td>
+<td><code>LP.selectOptionNode</code></td>
+<td>Supported</td>
+</tr>
+<tr>
+<td><code>check()</code> / <code>uncheck()</code></td>
+<td><code>LP.setCheckedNode</code></td>
+<td>Supported</td>
+</tr>
+<tr>
+<td><code>details()</code></td>
+<td><code>LP.getNodeDetails</code></td>
+<td>✅ via <code>waitForSelectorHandle</code></td>
+</tr>
+</tbody></table>
+<p>Jun 30 CDP additions: <code>LP.hoverNode</code>, <code>LP.pressKey</code>, <code>LP.selectOptionNode</code>, <code>LP.setCheckedNode</code> complete the action set for agent parity with MCP.</p>
+<hr>
+<h2>Solution</h2>
+<h3>Deliverables map</h3>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>scripts/sdk-smoke.mjs</code></td>
+<td>Fast regression gate; LP + session + NodeHandle</td>
+</tr>
+<tr>
+<td><code>sdk/examples/crawl-wikipedia.mjs</code></td>
+<td>Production crawl template</td>
+</tr>
+<tr>
+<td><code>sdk/examples/agent-semantic.mjs</code></td>
+<td>Agent / MCP semantic reference</td>
+</tr>
+<tr>
+<td><code>src/protocols/cdp/domains/lp.zig</code></td>
+<td>Server-side LP handlers</td>
+</tr>
+<tr>
+<td><code>npm run test:sdk:smoke</code></td>
+<td>Wired in root <code>package.json</code> with <code>prebuild:sdk</code></td>
+</tr>
+</tbody></table>
+<h3>Operational guidance</h3>
+<p><strong>Prefer one page per session</strong> when launching Koko fresh:</p>
+<pre><code class="language-ts">const page = await browser.newPage();
+await page.goto(url, { waitUntil: &quot;done&quot; });
+// Avoid second newPage() on same browser if default target already loaded
+</code></pre>
+<p><strong>Prefer fill + Enter or explicit navigation</strong> over <code>clickNode</code> on submit until hang root-caused:</p>
+<pre><code class="language-ts">const field = forms[0].fields.find(f =&gt; f.name === &quot;q&quot;);
+await page.node(field.backendNodeId).fill(&quot;query&quot;);
+// await page.node(btnId).click();  // risky today
+await page.press(&quot;Enter&quot;);
+</code></pre>
+<p><strong>Use <code>--max-sec</code></strong> in CI so wedged CDP calls cannot block pipelines indefinitely.</p>
+<hr>
+<h2>Lessons Learned</h2>
+<ol>
+<li><strong>Two SDK layers:</strong> Playwright-shaped APIs win compatibility; LP APIs win agent robustness. Document both whenever adding features.</li>
+<li><strong>Smoke must track MCP ordering</strong> — semantic tree before form fill — or Cursor and SDK diverge silently.</li>
+<li><strong><code>backendNodeId</code> &gt; CSS</strong> for agents; re-run <code>detectForms</code> after navigation if DOM changed.</li>
+<li><strong><code>waitUntil: &quot;done&quot;</code> is stricter than Playwright <code>networkidle</code></strong> — crawl TTFX numbers are comparable to MCP defaults, not to loose <code>domcontentloaded</code> scripts.</li>
+<li><strong>Do not infer click health from fill health</strong> — <code>LP.fillNode</code> and <code>LP.clickNode</code> use different synchronization paths; track click hangs as a separate bug.</li>
+<li><strong><code>searchGoogle</code> stays off by default</strong> — live SERP probes invite rate limits and captcha noise; opt in locally only.</li>
+</ol>
+<hr>
+<h2>References</h2>
+<ul>
+<li><a href="../../sdk/README.md"><code>sdk/README.md</code></a> — Playwright → Koko API map, Koko-only features</li>
+<li><a href="../../scripts/sdk-smoke.mjs"><code>scripts/sdk-smoke.mjs</code></a> — smoke implementation</li>
+<li><a href="../../sdk/examples/crawl-wikipedia.mjs"><code>sdk/examples/crawl-wikipedia.mjs</code></a> — Workflow B</li>
+<li><a href="../../sdk/examples/agent-semantic.mjs"><code>sdk/examples/agent-semantic.mjs</code></a> — Workflow C</li>
+<li><a href="../../sdk/src/browser/node-handle.ts"><code>sdk/src/browser/node-handle.ts</code></a> — NodeHandle</li>
+<li><a href="../../src/protocols/cdp/domains/lp.zig"><code>src/protocols/cdp/domains/lp.zig</code></a> — LP CDP handlers</li>
+<li><a href="../../src/protocols/cdp/domains/target.zig"><code>src/protocols/cdp/domains/target.zig</code></a> — <code>TargetAlreadyLoaded</code></li>
+<li><a href="../../sdk/examples/fixtures/agent-form.html"><code>sdk/examples/fixtures/agent-form.html</code></a> — agent smoke fixture</li>
+</ul>
+<hr>
+<h2>Related Knowledge</h2>
+<ul>
+<li><a href="../performance/benchmarks/2026-06-30-benchmark-folder.md"><code>2026-06-30-benchmark-folder.md</code></a> — <code>bench:suite</code> SDK LP benchmarks (tests 10–18)</li>
+<li><a href="../performance/benchmarks/2026-06-29-microbench-baseline.md"><code>2026-06-29-microbench-baseline.md</code></a> — engine performance context for crawl TTFX</li>
+<li><a href="../../docs/benchmarks/crawl-wikipedia-latest.md"><code>docs/benchmarks/crawl-wikipedia-latest.md</code></a> — 100-page Koko vs Chromium crawl</li>
+<li><a href="../captcha/detection/google-search-flow-architecture.md"><code>knowledge/captcha/detection/google-search-flow-architecture.md</code></a> — background for <code>searchGoogle</code> limits</li>
+</ul>
+</article>

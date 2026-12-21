@@ -1,0 +1,65 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Playwright migration</h1><p class="lead">API mapping from Playwright to Koko SDK and known gaps.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>The Koko SDK public API is modeled after Playwright. Most scripts change only the import and connection line.</p>
+
+<h2>Connection</h2>
+<table>
+  <thead><tr><th>Playwright</th><th>Koko SDK</th></tr></thead>
+  <tbody>
+    <tr><td><code>chromium.connectOverCDP(url)</code></td><td><code>Browser.connect(url)</code></td></tr>
+    <tr><td><code>chromium.launch()</code></td><td><code>Browser.launch({ profile })</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Core API map</h2>
+<table>
+  <thead><tr><th>Playwright</th><th>Koko SDK</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>browser.newContext()</code></td><td><code>browser.newContext()</code></td><td>Client-side grouping</td></tr>
+    <tr><td><code>context.newPage()</code></td><td><code>context.newPage()</code></td><td></td></tr>
+    <tr><td><code>page.goto()</code></td><td><code>page.goto()</code></td><td>+ <code>waitUntil: &quot;done&quot;</code></td></tr>
+    <tr><td><code>page.locator()</code></td><td><code>page.locator()</code></td><td>CSS selector</td></tr>
+    <tr><td><code>page.getByRole()</code></td><td><code>page.getByRole()</code></td><td>DOM heuristics</td></tr>
+    <tr><td><code>locator.click()</code></td><td><code>locator.click()</code></td><td></td></tr>
+    <tr><td><code>page.evaluate()</code></td><td><code>page.evaluate()</code></td><td></td></tr>
+    <tr><td><code>page.screenshot()</code></td><td><code>page.screenshot()</code></td><td>PNG/JPEG via CDP</td></tr>
+    <tr><td><code>page.pdf()</code></td><td><code>page.pdf()</code></td><td></td></tr>
+    <tr><td><code>page.waitForSelector()</code></td><td><code>page.waitForSelector()</code></td><td>Uses performSearch</td></tr>
+  </tbody>
+</table>
+
+<h2>Koko-only additions</h2>
+<table>
+  <thead><tr><th>API</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>page.markdown()</code></td><td>Token-efficient page text</td></tr>
+    <tr><td><code>page.semanticTree()</code></td><td>Pruned a11y DOM</td></tr>
+    <tr><td><code>page.findElement()</code></td><td>Role/name → backendNodeId</td></tr>
+    <tr><td><code>page.node()</code></td><td>NodeHandle actions</td></tr>
+    <tr><td><code>page.searchGoogle()</code></td><td>SERP extract + block detect</td></tr>
+    <tr><td><code>page.armDialog()</code></td><td>Pre-arm JS dialogs</td></tr>
+    <tr><td><code>page.extract()</code></td><td>Crawler-optimized extract</td></tr>
+    <tr><td><code>page.performanceEntries()</code></td><td>Paint, LCP, and Event Timing snapshots from the page Performance Timeline</td></tr>
+    <tr><td><code>page.on(&quot;lifecycle&quot;)</code></td><td>CDP lifecycle stream: load, network idle, and frame boundaries</td></tr>
+    <tr><td><code>captureSessionState()</code></td><td>Cookies + storage snapshot</td></tr>
+  </tbody>
+</table>
+
+<h2>Not in SDK (use CDP or MCP)</h2>
+<ul>
+  <li><code>expect()</code> assertions — use Vitest, Node assert, etc.</li>
+  <li><code>page.route()</code> / request interception</li>
+  <li><code>frameLocator()</code> / iframe switching</li>
+  <li><code>keyboard</code> / <code>mouse</code> standalone objects</li>
+  <li><code>browser.newBrowserCDPSession()</code> tracing APIs</li>
+  <li>Full <code>getByRole</code> accessibility tree parity</li>
+</ul>
+
+<h2>Migration checklist</h2>
+<ol>
+  <li>Replace <code>import { chromium }</code> with <code>import { Browser }</code></li>
+  <li>Start Koko CDP server or use <code>Browser.launch()</code></li>
+  <li>Swap <code>connectOverCDP</code> → <code>Browser.connect</code></li>
+  <li>Optionally adopt <code>waitUntil: &quot;done&quot;</code> for stricter navigation</li>
+  <li>Replace brittle selectors with <code>NodeHandle</code> for agent flows</li>
+</ol>
+</article></div>

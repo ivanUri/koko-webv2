@@ -14,6 +14,11 @@ pub fn build(b: *std.Build) void {
     module.addAnonymousImport("layout_start", .{ .root_source_file = b.path("frontend/layouts/start.html") });
     module.addAnonymousImport("layout_body", .{ .root_source_file = b.path("frontend/layouts/body.html") });
     module.addAnonymousImport("layout_end", .{ .root_source_file = b.path("frontend/layouts/end.html") });
+    module.addAnonymousImport("icon_svg", .{ .root_source_file = b.path("frontend/public/icon.svg") });
+    module.addAnonymousImport("icon_dark", .{ .root_source_file = b.path("frontend/public/icon-dark-32x32.png") });
+    module.addAnonymousImport("icon_light", .{ .root_source_file = b.path("frontend/public/icon-light-32x32.png") });
+    module.addAnonymousImport("apple_icon", .{ .root_source_file = b.path("frontend/public/apple-icon.png") });
+    module.addAnonymousImport("og_image", .{ .root_source_file = b.path("frontend/public/opengraph.png") });
     const app = b.addExecutable(.{ .name = "koko-web", .root_module = module });
     b.installArtifact(app);
     const run = b.addRunArtifact(app);

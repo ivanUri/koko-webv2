@@ -19,3 +19,11 @@ unverified until executed on the required toolchain.
 
 See [architecture](docs/ARCHITECTURE.md), [migration](docs/MIGRATION.md) and
 [roadmap](docs/ROADMAP.md).
+
+## V1 route migration
+
+The native app preserves legacy routes and adds ecosystem, architecture and
+roadmap. Original V1 route and stylesheet sources live in the migration
+reference and legacy styles folders; the runtime uses native HTML and CSS,
+not Tailwind processing or Next.js. Original articles and docs are historical
+snapshots; dashboard data is not live. Check docs/MIGRATION.md before deployment.

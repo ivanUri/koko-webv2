@@ -1,0 +1,48 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>CDP server</h1><p class="lead">Chrome DevTools Protocol server for WebSocket automation clients.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>Koko implements a <strong>CDP-compatible runtime</strong> so standard automation clients can attach over WebSocket without custom drivers.</p>
+
+<h2>Starting the server</h2>
+<p>For everyday use, prefer <code>Browser.launch()</code> from the SDK — see <a href="/docs/quickstart">Quick start</a>. Run a standalone server when you need a long-lived CDP endpoint:</p>
+<pre><code>koko serve --host 127.0.0.1 --port 9222</code></pre>
+<p>From a dev checkout: <code>zig build run -- serve --host 127.0.0.1 --port 9222</code></p>
+
+<h2>HTTP discovery</h2>
+<table>
+  <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /json/version</code></td><td>Browser metadata + WebSocket debugger URL</td></tr>
+    <tr><td><code>GET /json/list</code></td><td>List open page targets</td></tr>
+    <tr><td><code>GET /json/new</code></td><td>Create new page target</td></tr>
+  </tbody>
+</table>
+
+<h2>WebSocket session</h2>
+<p>Clients connect to the <code>webSocketDebuggerUrl</code> from <code>/json/version</code>. Messages follow standard CDP JSON-RPC framing with method names like <code>Page.navigate</code>, <code>Runtime.evaluate</code>, <code>DOM.getDocument</code>.</p>
+
+<h2>Flattened target tracking</h2>
+<p>The Koko SDK enables flattened session routing by default on <code>Browser.connect()</code> — multiple targets can share one WebSocket with session IDs, matching modern Chromium CDP behavior.</p>
+
+<h2>Standard domains</h2>
+<ul>
+  <li><code>Page</code> — navigation, screenshots, PDF</li>
+  <li><code>Runtime</code> — JavaScript evaluation</li>
+  <li><code>DOM</code> — node queries, performSearch</li>
+  <li><code>Input</code> — keyboard and mouse dispatch</li>
+  <li><code>Network</code> — request tracking</li>
+</ul>
+
+<h2>Koko-specific domain</h2>
+<p>The custom <code>LP</code> namespace provides agent-oriented APIs. See <a href="/docs/lp-domain">LP CDP domain</a>.</p>
+
+<h2>Third-party clients</h2>
+<p>Any CDP client can connect — including Playwright <code>chromium.connectOverCDP()</code>, Puppeteer, or raw WebSocket scripts. For Playwright-shaped ergonomics, prefer the Koko SDK.</p>
+
+<h2>Lifecycle and instrumentation</h2>
+<p>Enable <code>Page.setLifecycleEventsEnabled</code> to receive <code>Page.lifecycleEvent</code> notifications for <code>DOMContentLoaded</code>, <code>load</code>, <code>networkAlmostIdle</code>, and <code>networkIdle</code>. Koko&#x27;s SDK consumes the same lifecycle ledger for navigation waits.</p>
+<pre><code>await session.send(&quot;Page.setLifecycleEventsEnabled&quot;, { enabled: true });
+await session.send(&quot;Page.addScriptToEvaluateOnNewDocument&quot;, {
+  source: &quot;window.__probeReady = true;&quot;,
+});</code></pre>
+
+<p>The page runtime now exposes Performance Timeline entries for paint, largest contentful paint, and Event Timing. Read them through <code>performance.getEntries()</code> or the SDK&#x27;s <code>page.performanceEntries()</code>; payloads are page evidence, not synthetic server timings.</p>
+</article></div>

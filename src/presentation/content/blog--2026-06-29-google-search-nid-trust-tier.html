@@ -1,0 +1,321 @@
+<article class="blog-content"><a href="/blog">Engineering notes</a><h1>Google Search Trust Tier Is Gated by Mature `NID` Cookie, Not Guest Cookies</h1><p class="lead">June 29, 2026 · Koko dev · 8 min read</p><p class="muted">Published V1 article archive.</p><h1>Google Search Trust Tier Is Gated by Mature <code>NID</code> Cookie, Not Guest Cookies</h1>
+<blockquote>
+<p><strong>Phase 6</strong> in the canonical investigation: <a href="../captcha/detection/google-search-investigation-journey.md"><code>google-search-investigation-journey.md</code></a>. This note is the technical ablation detail behind the warmup conclusion — <em>cookie quality beats cookie count</em>.</p>
+</blockquote>
+<h2>Summary</h2>
+<p>Koko cold-start Google Search without cookies always receives the <strong>long path</strong>: ~91 KB bootstrap HTML with <code>sclm=false</code>, inline <code>knitsail</code>, and a client-side redirect to <code>sei</code> or <code>sg_ss</code>. Injecting a <strong>session <code>NID</code> cookie exported from the user&#39;s real Chrome profile</strong> flips hop-1 to the <strong>short path</strong>: ~266–331 KB direct SERP HTML, no gate variables, no <code>knitsail</code> references, and a single document hop. Guest or fresh-Chrome <code>NID</code> does <strong>not</strong> flip the tier. <code>DV</code>, <code>AEC</code>, <code>__Secure-BUCKET</code>, and <code>__Secure-STRP</code> are helpful session hygiene but are <strong>not sufficient alone</strong> without a mature <code>NID</code>. The unlock is server-side trust tier selection driven by cookie payload semantics, not client-side fingerprint parity or wire-header cosmetics.</p>
+<hr>
+<h2>Problem</h2>
+<p>After weeks of CreepJS parity work, TLS/JA4 alignment, knitsail survival fixes, and <code>pageT</code> tuning, Koko and Chrome still diverged sharply on the <strong>same machine, same IP, same query</strong> when Koko started with an empty cookie jar:</p>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Hop-1 body</th>
+<th><code>sclm</code></th>
+<th>Document hops</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Koko (no cookies)</td>
+<td>~91 KB</td>
+<td><code>false</code></td>
+<td>search → sei</td>
+<td>long (knitsail)</td>
+</tr>
+<tr>
+<td>Chrome curl (user session cookies)</td>
+<td>~271 KB</td>
+<td>absent</td>
+<td>1</td>
+<td>short (SERP)</td>
+</tr>
+<tr>
+<td>Koko (user session cookies)</td>
+<td>~266 KB</td>
+<td>absent</td>
+<td>1</td>
+<td>short (SERP)</td>
+</tr>
+</tbody></table>
+<p>The symptom looked like a client detection failure. Koko&#39;s antidetect profile could pass many CreepJS sections while still receiving bootstrap gate HTML. Chrome on the same network, with a warmed profile, got a full results page on the first navigation.</p>
+<p>Initial hypothesis: <em>Koko lacks cookies; export Chrome&#39;s jar and parity will follow.</em> That was partially true — but <strong>which cookies</strong> and <strong>what trust state they encode</strong> mattered far more than simply having <em>any</em> <code>NID</code> present. A guest Chrome spawn that had visited Google once still produced long-path HTML even with four freshly issued cookies. Only the mature <code>NID</code> from a daily-driver Chrome profile flipped the tier.</p>
+<p>From a browser architecture standpoint, this is not a rendering bug. Google Search hop-1 is a <strong>server-chosen document type</strong> delivered over HTTP before any significant client JavaScript runs. The HTML shape — bootstrap shell versus full SERP — is decided by Google&#39;s edge using session signals embedded in the cookie jar. Koko&#39;s HTTP stack (curl-impersonate, policy-driven headers, cookie injection at session init) was behaving correctly; the missing ingredient was <strong>trust-encoded session state</strong> that Google&#39;s backend recognizes as an established browser profile.</p>
+<hr>
+<h2>Root Cause</h2>
+<p>Google applies <strong>server-side trust tier selection</strong> on cold <code>GET /search</code> requests. The primary gate is the <strong><code>NID</code> cookie payload</strong> — a large, periodically rotated value that encodes profile maturity, visit history, and risk scoring state. This is opaque to the client; you cannot infer tier from cookie name alone or from byte length alone (guest <code>NID</code> ≈ 231 chars, mature <code>NID</code> ≈ 280 chars — similar size, different encoded trust).</p>
+<h3>Tier behavior observed</h3>
+<table>
+<thead>
+<tr>
+<th>Cookie state</th>
+<th>Hop-1 outcome</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Mature <code>NID</code></strong> (exported from user&#39;s daily Chrome)</td>
+<td>Full SERP on hop-1 (~266–331 KB)</td>
+</tr>
+<tr>
+<td><strong>Guest <code>NID</code></strong> (fresh Chrome, first visit)</td>
+<td>Bootstrap gate HTML (<code>sclm=false</code>, <code>ussv=&#39;&#39;</code>, <code>sp=&#39;&#39;</code>) regardless of <code>AEC</code>, <code>__Secure-BUCKET</code>, <code>__Secure-STRP</code></td>
+</tr>
+<tr>
+<td><strong>No cookies</strong></td>
+<td>Same as guest — long bootstrap path</td>
+</tr>
+<tr>
+<td><strong><code>DV</code> alone</strong></td>
+<td>Does not flip tier; with mature <code>NID</code>, <code>DV</code> is optional for short path</td>
+</tr>
+</tbody></table>
+<p>Ablation proved <strong><code>NID</code>-only</strong> is sufficient for short path when sourced from a real profile. Removing <code>NID</code> from an otherwise complete five-cookie jar restored long path. Removing <code>DV</code>, <code>AEC</code>, <code>BUCKET</code>, or <code>STRP</code> while keeping mature <code>NID</code> left short path intact.</p>
+<h3>Koko wire behavior (correct, secondary gaps noted)</h3>
+<p>Koko loads cookies via <code>--cookie</code> at session initialization (<code>src/runtime/cookies.zig</code>). Policy <code>omitCookies: in_session</code> in <code>browser/policies/google-search.json</code> withholds cookies only on <code>sei</code>/<code>sg_ss</code> in-session hops — matching guest Chrome HAR captures. This is <strong>not</strong> why cold Koko fails; cold Koko fails because hop-1 never receives a mature <code>NID</code> in the first place.</p>
+<p>Secondary wire gaps (<code>Sec-Fetch-Site</code>, <code>Sec-Fetch-User</code>) do not block short path when mature <code>NID</code> is present — hygiene only.</p>
+<p>Hop-1 tier is chosen <strong>before</strong> inline bootstrap runs (see <a href="../captcha/detection/google-search-flow-architecture.md"><code>google-search-flow-architecture.md</code></a>). Client <code>knitsail</code>/<code>pageT</code> work cannot upgrade server-assigned bootstrap HTML without the right session cookies.</p>
+<hr>
+<h2>Investigation</h2>
+<p>After wire and knitsail fixes plateaued (journey Phase 5–6), we ran controlled cookie ablation.</p>
+<h3>1. User curl reproduction</h3>
+<pre><code class="language-bash">curl &#39;https://www.google.com/search?q=Koko&#39; \
+  -b &#39;NID=532=SYUsm-...; DV=...; AEC=...; __Secure-BUCKET=CFc; __Secure-STRP=...&#39;
+</code></pre>
+<p>Result: <code>200</code>, ~271 KB, <code>knitsail=0</code>, SERP title — short path without Koko JS.</p>
+<h3>2. Koko A/B (<code>test-koko-chrome-cookies.mjs</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Hop-1 body</th>
+<th><code>sclm</code></th>
+<th>Hops</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No cookie</td>
+<td>91 KB</td>
+<td><code>false</code></td>
+<td>2 (→ sei)</td>
+</tr>
+<tr>
+<td>User 5 cookies</td>
+<td>266 KB</td>
+<td>null</td>
+<td>1</td>
+</tr>
+</tbody></table>
+<p>Same Koko binary, same profile, same query — only cookie jar differed. Definitive proof that session state gates tier.</p>
+<h3>3. Cookie ablation (<code>probe-cookie-ablation.mjs</code>)</h3>
+<p><strong>Base: <code>chrome-real-cookies.json</code> (user session)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Tier</th>
+<th>Body</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>none</td>
+<td>long-bootstrap+sei</td>
+<td>91 KB</td>
+<td>baseline</td>
+</tr>
+<tr>
+<td>all-5</td>
+<td>short-direct</td>
+<td>266 KB</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>NID-only</strong></td>
+<td><strong>short-direct</strong></td>
+<td>267 KB</td>
+<td><strong>sufficient</strong></td>
+</tr>
+<tr>
+<td>DV-only</td>
+<td>long-bootstrap+sei</td>
+<td>91 KB</td>
+<td>insufficient</td>
+</tr>
+<tr>
+<td>NID+DV</td>
+<td>short-direct</td>
+<td>266 KB</td>
+<td></td>
+</tr>
+<tr>
+<td>all-minus-NID</td>
+<td>long-bootstrap+sei</td>
+<td>91 KB</td>
+<td>NID required</td>
+</tr>
+<tr>
+<td>all-minus-DV</td>
+<td>short-direct</td>
+<td>329 KB</td>
+<td>DV optional</td>
+</tr>
+<tr>
+<td>all-minus-AEC/BUCKET/STRP</td>
+<td>short-direct</td>
+<td>266 KB</td>
+<td>optional</td>
+</tr>
+</tbody></table>
+<p><strong>Base: <code>chrome-cookies.json</code> (fresh Chrome guest)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Tier</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>all-4 / NID-only / any subset</td>
+<td>long-bootstrap+sei</td>
+<td>~91 KB</td>
+</tr>
+</tbody></table>
+<p>Guest <code>NID</code> never flips tier regardless of combination. Encoded trust state differs from mature profile export.</p>
+<h3>4. Long vs short hop-1 HTML signatures</h3>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Long path</th>
+<th>Short path</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Body size</td>
+<td>~91 KB</td>
+<td>~266–331 KB</td>
+</tr>
+<tr>
+<td><code>sclm</code></td>
+<td><code>false</code> or <code>true</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td><code>ussv</code> / <code>sp</code></td>
+<td><code>&#39;&#39;</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td><code>knitsail</code> refs</td>
+<td>3+</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>knitsail.a</code> in hop-1 HTML</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Document hops</td>
+<td>2 (search → sei)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Script count (curl)</td>
+<td>—</td>
+<td>~17</td>
+</tr>
+</tbody></table>
+<p>These signatures became the fast diagnostic: <code>wc -c</code> on hop-1 response body tells you tier before parsing JavaScript.</p>
+<h3>5. What we ruled out</h3>
+<p>TLS/JA4 mismatch alone, CreepJS green sections, and client-side faking of <code>ussv</code>/<code>sp</code>/<code>sclm</code> — tier is server-decided.</p>
+<hr>
+<h2>Solution</h2>
+<h3>Immediate (operations)</h3>
+<ol>
+<li><p>Export cookies from <strong>real Chrome profile</strong> before Koko search:</p>
+<pre><code class="language-bash">node google-search-debug/scripts/export-chrome-cookies.mjs --chrome-attach
+</code></pre>
+</li>
+<li><p>Start Koko with session restore:</p>
+<pre><code class="language-bash">zig-out/bin/koko serve --browser-profile &lt;id&gt; \
+  --cookie google-search-debug/tmp/chrome-real-cookies.json \
+  --cookie-jar google-search-debug/tmp/session-cookies.json
+</code></pre>
+</li>
+<li><p>Re-export when <code>NID</code> / <code>__Secure-STRP</code> expire (typically days to weeks depending on account activity).</p>
+</li>
+<li><p>Persist <code>--cookie-jar</code> across runs so rotated cookies survive restarts.</p>
+</li>
+</ol>
+<h3>Product (future)</h3>
+<ul>
+<li>Auto-sync cookie jar from attached Chrome CDP at session start.</li>
+<li>Surface tier diagnostic in debug UI: hop-1 body size + <code>sclm</code> presence.</li>
+<li>Do <strong>not</strong> attempt to synthesize mature <code>NID</code> — it is server-issued and cryptographically bound to profile history.</li>
+</ul>
+<h3>Wire parity (lower priority when NID present)</h3>
+<ul>
+<li>First-hop <code>Sec-Fetch-Site: none</code> — revisit policy <code>priorOrigin</code> forcing <code>same-origin</code>.</li>
+<li>First-hop <code>Sec-Fetch-User: ?1</code> — currently blocked by <code>curlDefaultsOnly: first_hop</code> + guest HAR policy.</li>
+</ul>
+<hr>
+<h2>Lessons Learned</h2>
+<ol>
+<li><strong>Measure hop-1 body size before debugging knitsail</strong> — ~91 KB means cold tier.</li>
+<li><strong>Cookie presence ≠ cookie trust</strong> — ablate guest vs mature <code>NID</code>.</li>
+<li><strong>CreepJS green is layer 4; session cookies are layer 0</strong> (journey doc).</li>
+<li><strong>Do not fake <code>sclm</code>/<code>ussv</code>/<code>sp</code></strong> — warm the jar instead.</li>
+<li><strong><code>NID</code> is necessary; <code>DV</code> is optional</strong> on the tested profile.</li>
+<li><strong>Run <code>probe-cookie-ablation.mjs</code> when tier regresses</strong> — jar expiry vs engine regression.</li>
+</ol>
+<hr>
+<h2>Verification</h2>
+<pre><code class="language-bash">cd /Users/huydev/Desktop/koko-core
+
+# Ablation (11 cases, ~3 min)
+node google-search-debug/scripts/probe-cookie-ablation.mjs \
+  --base google-search-debug/tmp/chrome-real-cookies.json
+
+# A/B no-cookie vs session cookies
+node google-search-debug/scripts/test-koko-chrome-cookies.mjs \
+  --no-export --cookie-file google-search-debug/tmp/chrome-real-cookies.json
+
+# Quick tier sniff on live navigation
+node google-search-debug/scripts/run-google-search-with-session.mjs --query &quot;Koko&quot;
+</code></pre>
+<p><strong>Pass criteria:</strong></p>
+<ul>
+<li><code>NID-only</code> ablation case → <code>short-direct</code>, body &gt; 250 KB, <code>sclm</code> absent.</li>
+<li><code>all-minus-NID</code> → <code>long-bootstrap+sei</code>, body ~91 KB.</li>
+<li>Guest jar base → all cases long path regardless of subset.</li>
+</ul>
+<p><strong>Artifacts:</strong></p>
+<ul>
+<li><code>google-search-debug/tmp/cookie-ablation-*/report.json</code></li>
+<li><code>google-search-debug/tmp/cookie-ab-*/report.json</code></li>
+<li><code>google-search-debug/tmp/chrome-real-cookies.json</code></li>
+</ul>
+<hr>
+<h2>References</h2>
+<ul>
+<li><a href="../captcha/detection/google-search-investigation-journey.md"><code>google-search-investigation-journey.md</code></a> — Phase 6 warmup conclusion</li>
+<li><a href="../captcha/detection/google-search-flow-architecture.md"><code>google-search-flow-architecture.md</code></a> — multi-hop state machine</li>
+<li><a href="../captcha/detection/google-search-signal-inventory.md"><code>google-search-signal-inventory.md</code></a> — signal catalog</li>
+<li><code>browser/policies/google-search.json</code> — <code>omitCookies: in_session</code>, first-hop policy</li>
+<li><code>src/runtime/cookies.zig</code> — <code>--cookie</code> load format</li>
+<li><code>google-search-debug/scripts/export-chrome-cookies.mjs</code></li>
+<li><code>google-search-debug/scripts/probe-cookie-ablation.mjs</code></li>
+<li><code>google-search-debug/scripts/test-koko-chrome-cookies.mjs</code></li>
+</ul>
+<hr>
+<h2>Related Knowledge</h2>
+<ul>
+<li><a href="./2026-06-29-google-search-bootstrap-divergence.md">Google Search bootstrap divergence</a> — long-path symptom catalog (superseded as root-cause narrative)</li>
+<li><a href="./2026-06-29-google-search-knitsail-window-keys-prune.md">Google Search knitsail window-keys prune</a> — client-side long-path prerequisite</li>
+<li><a href="../fingerprint/navigator/creepjs-navigator-parity.md">CreepJS navigator parity</a> — fingerprint layer (secondary to session tier)</li>
+<li><a href="../fingerprint/tls/creepjs-tls-ja3-ja4-parity.md">CreepJS TLS JA3/JA4 parity</a> — wire hygiene (necessary, not sufficient)</li>
+</ul>
+</article>

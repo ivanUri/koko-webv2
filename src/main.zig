@@ -37,6 +37,29 @@ test "native website routes" {
     try std.testing.expect(page.header("content-security-policy") != null);
 }
 
+test "every migrated content route resolves and dynamic unknowns fail" {
+    const legacy = @import("presentation/legacy_pages.zig");
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    for (legacy.all) |page| {
+        var response = try client.get(page.path, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.ok, response.status);
+        try std.testing.expect(response.body.len > 0);
+    }
+    for ([_][]const u8{ "/docs/unknown", "/blog/unknown", "/blog/category/unknown" }) |path| {
+        var response = try client.get(path, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.not_found, response.status);
+    }
+    for ([_][]const u8{ "/feed.xml", "/sitemap.xml", "/opengraph-image", "/icon.svg", "/apple-icon.png" }) |path| {
+        var response = try client.get(path, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.ok, response.status);
+        try std.testing.expect(response.body.len > 0);
+    }
+}
+
 test {
     _ = @import("domain/projects.zig");
 }

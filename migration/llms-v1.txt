@@ -1,0 +1,26 @@
+# Koko
+
+> Open-source AI-native browser runtime for programmable web execution and evidence-backed SPA inspection.
+
+Koko is under active development. Consult current documentation, project status and source before relying on specific capabilities.
+
+## Product
+
+- [Core](https://kokoio.com/core): Lightweight browser runtime built with Zig and V8.
+- [Observatory](https://kokoio.com/observatory): SPA runtime inspection product in development.
+- [SDK](https://kokoio.com/sdk): TypeScript browser automation.
+- [Use cases](https://kokoio.com/use-cases): AI agents, crawling, extraction and inspection.
+- [Comparisons](https://kokoio.com/compare): Runtime design goals and evaluation.
+
+## Documentation and evidence
+
+- [Documentation](https://kokoio.com/docs)
+- [Quick start](https://kokoio.com/docs/quickstart)
+- [Web API compatibility](https://kokoio.com/compatibility): SPA Core inventory and implementation evidence; source presence is not verified behavior.
+- [Benchmarks](https://kokoio.com/benchmarks)
+- [Project status](https://kokoio.com/status)
+- [Engineering notes](https://kokoio.com/blog)
+- [Releases and updates](https://kokoio.com/changelog)
+- [Core source](https://github.com/ivanUri/koko-core)
+- [SDK source](https://github.com/ivanUri/koko-sdk)
+- [Observatory source](https://github.com/ivanUri/koko-observatory)

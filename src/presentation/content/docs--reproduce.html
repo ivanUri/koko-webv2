@@ -1,0 +1,39 @@
+<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Reproduce locally</h1><p class="lead">Commands to run Koko benchmarks on your machine.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<p>All benchmarks run locally from the Koko repo. Results are machine-specific — compare trends, not absolute numbers across hardware.</p>
+
+<h2>Prerequisites</h2>
+<pre><code>zig build
+npx playwright install chromium   # first time only
+npm run build:sdk                 # auto-run before bench scripts</code></pre>
+
+<h2>Microbench (local fixtures)</h2>
+<pre><code>npm run bench:compare:publish</code></pre>
+<p>Runs comparison and writes report to <code>docs/benchmarks/latest.md</code>. Raw JSON: <code>code-check/tmp/benchmarks/run.json</code>.</p>
+
+<h2>Wikipedia crawl</h2>
+<pre><code>npm run bench:crawl:wikipedia:publish</code></pre>
+<p>100 live Wikipedia URLs at concurrency 8. Report: <code>docs/benchmarks/crawl-wikipedia-latest.md</code>.</p>
+
+<h2>Density sweep</h2>
+<pre><code>npm run bench:density:publish</code></pre>
+<p>Concurrency sweep for sessions-per-GB curves.</p>
+
+<h2>Google agent compare</h2>
+<pre><code>npm run bench:google:agent:publish</code></pre>
+<p>Agent-style Google search workflows (when configured).</p>
+
+<h2>Full suite</h2>
+<pre><code>npm run bench:suite</code></pre>
+
+<h2>Fixtures</h2>
+<p>Local static pages in <code>koko-test/</code>:</p>
+<ul>
+  <li><code>minimal.html</code> — bare page</li>
+  <li><code>dom-heavy.html</code> — large DOM for query benchmarks</li>
+  <li><code>js-compute.html</code> — JSON/hash loops</li>
+  <li><code>mixed.html</code> — combined workload</li>
+</ul>
+
+<h2>Historical reports</h2>
+<p>Dated snapshots in <code>docs/benchmarks/</code> — e.g. <code>2026-06-29.md</code>.</p>
+</article></div>
