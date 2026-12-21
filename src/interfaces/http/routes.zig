@@ -6,7 +6,7 @@ const legacy = @import("../../presentation/legacy_pages.zig");
 fn secure(response: w.Response) w.Response {
     var result = response;
     result.headers = &.{
-        .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+        .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
         .{ .name = "x-content-type-options", .value = "nosniff" },
         .{ .name = "referrer-policy", .value = "no-referrer" },
         .{ .name = "x-robots-tag", .value = "noindex, nofollow" },
@@ -55,9 +55,10 @@ const assets = [_]w.web.assets.File{
     .{ .path = "/icon-light-32x32.png", .content_type = "image/png", .bytes = @embedFile("icon_light"), .cache = .revalidate },
     .{ .path = "/apple-icon.png", .content_type = "image/png", .bytes = @embedFile("apple_icon"), .cache = .revalidate },
     .{ .path = "/opengraph-image", .content_type = "image/png", .bytes = @embedFile("og_image"), .cache = .revalidate },
-    .{ .path = "/fonts/Geist-Variable.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_sans"), .cache = .revalidate },
-    .{ .path = "/fonts/GeistMono-Variable.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_mono"), .cache = .revalidate },
+    .{ .path = "/fonts/InterVariable.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_sans"), .cache = .revalidate },
+    .{ .path = "/fonts/JetBrainsMono-Regular.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_mono"), .cache = .revalidate },
     .{ .path = "/fonts/GeistPixel-Line.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_pixel"), .cache = .revalidate },
+    .{ .path = "/assets/site.js", .content_type = "text/javascript; charset=utf-8", .bytes = @embedFile("site_js"), .cache = .revalidate },
     .{ .path = "/assets/site.css", .content_type = "text/css; charset=utf-8", .bytes = @embedFile("site_css"), .cache = .revalidate },
 };
 // The complete asset allowlist needs more comptime validation than the default quota.
@@ -98,11 +99,12 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/apple-icon.png", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/opengraph-image", .handler = asset_handler },
-    .{ .method = .GET, .pattern = "/fonts/Geist-Variable.woff2", .handler = asset_handler },
-    .{ .method = .GET, .pattern = "/fonts/GeistMono-Variable.woff2", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/fonts/InterVariable.woff2", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/fonts/JetBrainsMono-Regular.woff2", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/fonts/GeistPixel-Line.woff2", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/health", .handler = health },
     .{ .method = .GET, .pattern = "/api/v1/projects", .handler = projects },
+    .{ .method = .GET, .pattern = "/assets/site.js", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/assets/site.css", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/robots.txt", .handler = robots },
 };

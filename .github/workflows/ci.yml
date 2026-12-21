@@ -22,6 +22,7 @@ jobs:
         with:
           version: 0.17.1
       - run: node scripts/check-migration.mjs
+      - run: node --check frontend/scripts/site.js
       - run: zig build
       - run: zig build test --summary all
       - run: zig build test -Doptimize=ReleaseSafe --summary all

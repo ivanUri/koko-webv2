@@ -22,7 +22,7 @@ pub fn main(init: std.process.Init) !void {
 test "native website routes" {
     const app = try w.App.init(&routes.all, &.{});
     const client = w.TestClient.init(std.testing.allocator, app);
-    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/robots.txt" }) |path| {
+    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt" }) |path| {
         var response = try client.get(path, &.{});
         defer response.deinit();
         try std.testing.expectEqual(w.Status.ok, response.status);
@@ -34,7 +34,12 @@ test "native website routes" {
     var page = try client.get("/", &.{});
     defer page.deinit();
     try std.testing.expect(std.mem.indexOf(u8, page.body, "The AI-native browser runtime") != null);
-    try std.testing.expect(page.header("content-security-policy") != null);
+    const csp = page.header("content-security-policy") orelse return error.MissingCsp;
+    try std.testing.expect(std.mem.indexOf(u8, csp, "script-src 'self'") != null);
+    try std.testing.expect(std.mem.indexOf(u8, csp, "font-src 'self'") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "/assets/site.js") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "mobile-menu") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "hero-wave") != null);
 }
 
 test "every migrated content route resolves and dynamic unknowns fail" {

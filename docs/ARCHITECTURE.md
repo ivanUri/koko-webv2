@@ -59,3 +59,20 @@ One executable behind a TLS reverse proxy when production gates pass.
 Public indexing and migrations are blocked in this foundation. Do not add
 PostgreSQL, queues, authentication or distributed infrastructure without an
 actual application requirement.
+
+## V1 visual and interaction parity
+
+The native SSR frontend uses the same typography roles as V1: locally
+embedded Inter for prose/headings, JetBrains Mono for code/labels, Geist
+Pixel Line only for the landing hero. Dark mode remains the V1 default.
+The shared shell uses a 1280px container, 16/24/32px responsive gutters,
+and a sticky header with a native disclosure menu.
+
+`frontend/scripts/site.js` is optional progressive enhancement (no React,
+Next.js, or third-party runtime): ASCII wave, active navigation, steps,
+SDK code tabs, clipboard, expandable documentation, historical API filters
+and pagination, benchmark metric filters and blog category links. The
+original static content remains readable without scripting. All assets are
+embedded and allowlisted; CSP permits only same-origin scripts and fonts.
+The compatibility and benchmark dashboards still use checked-in historical
+snapshots, not current runtime results.

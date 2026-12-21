@@ -19,9 +19,10 @@ pub fn build(b: *std.Build) void {
     module.addAnonymousImport("icon_light", .{ .root_source_file = b.path("frontend/public/icon-light-32x32.png") });
     module.addAnonymousImport("apple_icon", .{ .root_source_file = b.path("frontend/public/apple-icon.png") });
     module.addAnonymousImport("og_image", .{ .root_source_file = b.path("frontend/public/opengraph.png") });
-    module.addAnonymousImport("font_sans", .{ .root_source_file = b.path("frontend/public/fonts/Geist-Variable.woff2") });
-    module.addAnonymousImport("font_mono", .{ .root_source_file = b.path("frontend/public/fonts/GeistMono-Variable.woff2") });
+    module.addAnonymousImport("font_sans", .{ .root_source_file = b.path("frontend/public/fonts/InterVariable.woff2") });
+    module.addAnonymousImport("font_mono", .{ .root_source_file = b.path("frontend/public/fonts/JetBrainsMono-Regular.woff2") });
     module.addAnonymousImport("font_pixel", .{ .root_source_file = b.path("frontend/public/fonts/GeistPixel-Line.woff2") });
+    module.addAnonymousImport("site_js", .{ .root_source_file = b.path("frontend/scripts/site.js") });
     const app = b.addExecutable(.{ .name = "koko-web", .root_module = module });
     b.installArtifact(app);
     const run = b.addRunArtifact(app);
