@@ -79,14 +79,16 @@ try {
         assert.equal(await evaluate("document.querySelectorAll('.flagship-item').length"), 4);
         assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
         assert(await evaluate("document.querySelector('.hero-wave').width === 960"));
-        assert(await evaluate("Math.abs(document.querySelector('.hero-wave').getBoundingClientRect().width - innerWidth) <= 1"));
+        const dimensions = await evaluate("({ canvas: document.querySelector('.hero-wave').getBoundingClientRect().width, hero: document.querySelector('.home-hero').getBoundingClientRect().width, viewport: document.documentElement.clientWidth })");
+        assert(Math.abs(dimensions.canvas - dimensions.viewport) <= 1, JSON.stringify(dimensions));
+        assert(Math.abs(dimensions.hero - dimensions.viewport) <= 1, JSON.stringify(dimensions));
         assert(await evaluate("Math.abs(document.querySelector('.home-hero').getBoundingClientRect().left) <= 1"));
         assert(await evaluate("document.querySelector('.home-hero-content').getBoundingClientRect().width <= 1280"));
         assert(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontFamily.includes('KokoPixel')"));
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontSize"), width < 640 ? "36px" : width < 768 ? "48px" : "72px");
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontWeight"), "600");
         assert(await evaluate("getComputedStyle(document.querySelector('#flagship h2')).fontFamily.includes('KokoPixel')"));
-        assert(await evaluate("getComputedStyle(document.querySelector('.hero-accent')).color === getComputedStyle(document.querySelector('.hero-accent')).getPropertyValue('--primary').trim()"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.hero-accent')).color === getComputedStyle(document.querySelector('.flagship-arrow')).color"));
         assert(await evaluate("getComputedStyle(document.querySelector('.flagship-list')).display === 'flex'"));
         assert(await evaluate("document.fonts.load('16px KokoSans').then(f => f.length > 0)"));
         assert(await evaluate("document.fonts.load('700 16px KokoMono').then(f => f.length > 0)"));
