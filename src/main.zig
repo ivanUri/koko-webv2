@@ -33,14 +33,14 @@ test "native website routes" {
     try std.testing.expectEqual(w.Status.not_found, missing.status);
     var page = try client.get("/", &.{});
     defer page.deinit();
-    try std.testing.expect(std.mem.indexOf(u8, page.body, "Foundations<br>for the") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "Native foundations for<br>the modern") != null);
     const csp = page.header("content-security-policy") orelse return error.MissingCsp;
     try std.testing.expect(std.mem.indexOf(u8, csp, "script-src 'self'") != null);
     try std.testing.expect(std.mem.indexOf(u8, csp, "font-src 'self'") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "/assets/site.js") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "mobile-menu") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "hero-wave") != null);
-    try std.testing.expect(std.mem.indexOf(u8, page.body, "system-map") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "foundation-strip") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "component-directory") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "/blog/2026-06-29-microbench-baseline") != null);
 }

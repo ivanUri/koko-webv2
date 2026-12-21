@@ -47,15 +47,24 @@ pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
     return layout(allocator, if (is_home) "Koko — Native web infrastructure" else "Koko ecosystem", out.written());
 }
 
-/// The homepage is an editorial overview; the full ecosystem page retains its catalog UI.
+/// Compact ASCII illustrations are decorative; the project name remains the link label.
+fn foundationArt(slug: []const u8) []const u8 {
+    if (std.mem.eql(u8, slug, "core")) return "   ┌──────┐\n  ╱      ╱│\n ┌──────┐ │\n │      │ ╱\n └──────┘";
+    if (std.mem.eql(u8, slug, "web-framework")) return "       ┌──□\n       │\n □─────┼──□\n       │\n       └──□";
+    if (std.mem.eql(u8, slug, "storage")) return "    ╱────╲\n  ╱        ╲\n  ╲────────╱\n  ╲────────╱\n    ╲────╱";
+    return "{  · · ·  }";
+}
+
+/// V1-inspired centered editorial overview; the ecosystem route retains its catalog UI.
 fn renderHomeCatalog(writer: *std.Io.Writer) !void {
-    try writer.writeAll("<section id=\"flagship\" class=\"landing-section landing-container landing-foundations\"><div class=\"foundation-intro\"><p class=\"pillar-role\">Flagship</p><h2>Four foundations.<br>One ecosystem.</h2><p>Each project owns a distinct part of the stack. Use them independently, or bring them together for your application.</p><a class=\"landing-link\" href=\"/architecture\">Explore architecture →</a></div><div class=\"flagship-list\">");
+    try writer.writeAll("<section id=\"flagship\" class=\"landing-section landing-container landing-foundations\"><div class=\"foundation-intro\"><p class=\"section-kicker\">// ECOSYSTEM</p><h2>One ecosystem. Four foundations.</h2><p>A cohesive set of projects for building, running and evolving web applications.</p></div><div class=\"flagship-list\">");
     for (catalog.all) |project| {
-        if (std.mem.eql(u8, project.group, catalog.groups[0].name)) try card(writer, project, true);
+        if (!std.mem.eql(u8, project.group, catalog.groups[0].name)) continue;
+        try writer.print("<a class=\"flagship-item\" href=\"/projects/{s}\"><pre class=\"foundation-art\" aria-hidden=\"true\">{s}</pre><div class=\"flagship-name\"><h3>{s}</h3><p>{s}</p></div><span class=\"flagship-arrow\"><span>Explore</span> <span aria-hidden=\"true\">→</span></span></a>", .{ project.slug, foundationArt(project.slug), project.name, project.description });
     }
-    try writer.writeAll("</div></section><section id=\"features\" class=\"landing-band landing-components\"><div class=\"landing-container\"><div class=\"landing-section-head\"><div><h2>Build with the pieces you need.</h2><p>Developer tools, native libraries, applications and experimental work.</p></div><a class=\"landing-link\" href=\"/ecosystem\">All projects →</a></div><div class=\"component-directory\">");
+    try writer.writeAll("</div></section><section id=\"features\" class=\"landing-section landing-container landing-components\"><div class=\"foundation-intro\"><h2>Build with Koko.</h2><p>Libraries, tools and applications for a native, modular developer experience.</p></div><div class=\"landing-build-grid\"><div class=\"component-directory\">");
     for (catalog.groups[1..]) |group| {
-        try writer.print("<section id=\"{s}\" class=\"directory-group\"><h3>{s}</h3><p>{s}</p><div class=\"directory-list\">", .{ group.id, groupName(group.name), group.description });
+        try writer.print("<section id=\"{s}\" class=\"directory-group\"><h3>{s}</h3><div class=\"directory-list\">", .{ group.id, groupName(group.name) });
         for (catalog.all) |project| {
             if (!std.mem.eql(u8, project.group, group.name)) continue;
             try writer.print("<a class=\"directory-item\" href=\"/projects/{s}\"><div><strong>{s}</strong><p>{s}</p>", .{ project.slug, project.name, project.description });
@@ -64,7 +73,9 @@ fn renderHomeCatalog(writer: *std.Io.Writer) !void {
         }
         try writer.writeAll("</div></section>");
     }
-    try writer.writeAll("</div></div></section>");
+    try writer.writeAll("<a class=\"landing-link directory-all\" href=\"/ecosystem\">All projects →</a></div>");
+    try writer.writeAll(@embedFile("content/home/sdk.html"));
+    try writer.writeAll("</div></section>");
 }
 
 fn renderCatalog(writer: *std.Io.Writer, show_nav: bool) !void {

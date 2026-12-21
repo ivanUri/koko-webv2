@@ -77,12 +77,17 @@ try {
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/") {
         assert.equal(await evaluate("document.querySelectorAll('.flagship-item').length"), 4);
-        assert.equal(await evaluate("document.querySelectorAll('.orbit-label').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.foundation-strip a').length"), 4);
         assert.equal(await evaluate("document.querySelectorAll('.directory-item').length"), 8);
+        assert.equal(await evaluate("document.querySelectorAll('.foundation-art').length"), 4);
+        assert(await evaluate("getComputedStyle(document.querySelector('.home-hero-inner')).textAlign === 'center'"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.foundation-intro')).textAlign === 'center'"));
+        assert(await evaluate("[...document.querySelectorAll('.foundation-art, .foundation-strip a, .flagship-name, .sdk-window')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.foundation-strip')).gridTemplateColumns.split(' ').length"), width < 768 ? 2 : 4);
         assert.equal(await evaluate("document.querySelectorAll('.landing-notes > a').length"), 3);
         assert(await evaluate("document.querySelectorAll('h1').length === 1"));
-        assert(await evaluate("[...document.querySelectorAll('.orbit-label, .directory-item, .landing-notes > a')].every(a=>a.getAttribute('href').startsWith('/'))"));
-        assert(await evaluate("document.querySelector('.system-map').getBoundingClientRect().width >= 260"));
+        assert(await evaluate("[...document.querySelectorAll('.foundation-strip a, .directory-item, .landing-notes > a')].every(a=>a.getAttribute('href').startsWith('/'))"));
+        assert(await evaluate("document.querySelector('.foundation-strip').getBoundingClientRect().width >= 260"));
         assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
         assert(await evaluate("document.querySelector('.hero-wave').width === 960"));
         const dimensions = await evaluate("({ canvas: document.querySelector('.hero-wave').getBoundingClientRect().width, hero: document.querySelector('.home-hero').getBoundingClientRect().width, viewport: document.documentElement.clientWidth })");

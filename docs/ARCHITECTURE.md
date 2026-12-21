@@ -84,12 +84,13 @@ snapshots, not current runtime results.
 
 ## Homepage editorial layout
 
-The landing route introduces the ecosystem rather than a single browser runtime:
-the full-width ASCII hero and conceptual four-foundation map lead into the
-flagship list, component directory, historical evidence, developer examples,
-and engineering notes. The map represents project roles, not implemented
-dependency edges. Project links and classifications come from the same domain
-catalog as the ecosystem page. The other routes and their visual tokens remain
+The landing route introduces the ecosystem in the V1 visual language: a
+centered full-width ASCII hero, a shared four-foundation navigation strip and
+four editorial rows with decorative ASCII illustrations. The compact grouped
+directory sits beside the interactive SDK example (the real SDK, not illustrative
+packages from the design mockup). Historical evidence, quickstart and engineering
+notes remain accessible below. Project links and classifications come from the
+same domain catalog as the ecosystem page. Other routes and visual tokens remain
 unchanged. Static homepage sections are embedded from
-`src/presentation/content/home/`. UI smoke tests capture real native-rendered
-desktop and mobile screenshots as a CI artifact for visual review.
+`src/presentation/content/home/`. UI smoke tests capture native-rendered desktop
+and mobile screenshots as a CI artifact for visual review.
