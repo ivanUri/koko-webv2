@@ -33,7 +33,7 @@ test "native website routes" {
     try std.testing.expectEqual(w.Status.not_found, missing.status);
     var page = try client.get("/", &.{});
     defer page.deinit();
-    try std.testing.expect(std.mem.indexOf(u8, page.body, "Native infrastructure") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "The AI-native browser runtime") != null);
     try std.testing.expect(page.header("content-security-policy") != null);
 }
 
