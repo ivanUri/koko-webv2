@@ -48,26 +48,29 @@
       const cols = 120, rows = 40, chars = "█▓▒░ ";
       canvas.width = cols * 8; canvas.height = rows * 12;
       let visible = true, frame = 0, previous = 0;
+      const palette = Array.from({ length: 128 }, (_, i) => {
+        const n = i / 127;
+        return `oklch(${.5 + n * .3} 0.15 ${170 + n * 30} / ${.3 + n * .7})`;
+      });
       const draw = (time) => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.font = "12px KokoMono, monospace";
-        // Quantize the color ramp; avoid allocating a CSS color per character.
-        const palette = ["#168c84", "#239c8e", "#36ac9d", "#58c3b0", "#80dfc3"];
+        // V1 OKLCH ramp, cached rather than rebuilding colors on every frame.
         for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
           const a = Math.sin(x * .08 + time) * Math.cos(y * .12 + time * .5);
           const b = Math.sin(x * .05 - time * .7) * Math.sin(y * .08 + time * .3);
           const c = Math.cos(x * .03 + y * .03 + time * .4);
           const n = ((a + b + c) / 3 + 1) / 2;
-          const index = Math.min(4, Math.floor(n * 5));
+          const index = Math.min(4, Math.floor(n * (chars.length - 1)));
           if (chars[index] === " ") continue;
-          ctx.fillStyle = palette[index];
+          ctx.fillStyle = palette[Math.max(0, Math.min(127, Math.round(n * 127)))];
           ctx.fillText(chars[index], x * 8, y * 12 + 12);
         }
       };
       const tick = (now) => {
         frame = 0;
         if (!visible || document.hidden || reduced.matches) return;
-        if (now - previous >= 33) { draw(now / 1800); previous = now; }
+        if (now - previous >= 33) { draw(now / 1000 * 1.8); previous = now; }
         frame = requestAnimationFrame(tick);
       };
       const update = () => {

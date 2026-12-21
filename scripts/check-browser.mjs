@@ -70,15 +70,27 @@ try {
     await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete"`), path);
     await evaluate("document.fonts.ready.then(() => true)");
   }
-  for (const width of [390, 768, 1440]) {
+  for (const width of [390, 768, 1440, 1920]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     for (const path of ["/", "/ecosystem", "/compatibility", "/benchmarks", "/docs/quickstart", "/blog"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/") {
-        assert.equal(await evaluate("document.querySelectorAll('.flagship-card').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.flagship-item').length"), 4);
         assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
         assert(await evaluate("document.querySelector('.hero-wave').width === 960"));
+        assert(await evaluate("Math.abs(document.querySelector('.hero-wave').getBoundingClientRect().width - innerWidth) <= 1"));
+        assert(await evaluate("Math.abs(document.querySelector('.home-hero').getBoundingClientRect().left) <= 1"));
+        assert(await evaluate("document.querySelector('.home-hero-content').getBoundingClientRect().width <= 1280"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontFamily.includes('KokoPixel')"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontSize"), width < 640 ? "36px" : width < 768 ? "48px" : "72px");
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontWeight"), "600");
+        assert(await evaluate("getComputedStyle(document.querySelector('#flagship h2')).fontFamily.includes('KokoPixel')"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.hero-accent')).color === getComputedStyle(document.querySelector('.hero-accent')).getPropertyValue('--primary').trim()"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.flagship-list')).display === 'flex'"));
+        assert(await evaluate("document.fonts.load('16px KokoSans').then(f => f.length > 0)"));
+        assert(await evaluate("document.fonts.load('700 16px KokoMono').then(f => f.length > 0)"));
+        assert(await evaluate("document.fonts.load('600 48px KokoPixel').then(f => f.length > 0)"));
         assert(await evaluate("document.querySelectorAll('.steps article')[1].click(); document.querySelector('#how-it-works code').innerText.includes('serve')"));
         assert(await evaluate("[...document.querySelectorAll('.sdk-window button')].find(b=>b.innerText==='Agent').click(); document.querySelector('.sdk-window code').innerText.includes('semanticTree')"));
         if (width === 390) assert(await evaluate("document.querySelector('.mobile-menu summary').click(); document.querySelector('.mobile-menu').open"));
@@ -94,7 +106,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (18 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (24 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();

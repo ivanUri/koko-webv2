@@ -22,7 +22,7 @@ pub fn main(init: std.process.Init) !void {
 test "native website routes" {
     const app = try w.App.init(&routes.all, &.{});
     const client = w.TestClient.init(std.testing.allocator, app);
-    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt" }) |path| {
+    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt" }) |path| {
         var response = try client.get(path, &.{});
         defer response.deinit();
         try std.testing.expectEqual(w.Status.ok, response.status);
@@ -89,7 +89,7 @@ test "ecosystem exposes every project in its designated group" {
             defer std.testing.allocator.free(href);
             try std.testing.expect(std.mem.indexOf(u8, response.body, href) != null);
         }
-        try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-card") != null);
+        try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-item") != null);
     }
     var api = try client.get("/api/v1/projects", &.{});
     defer api.deinit();

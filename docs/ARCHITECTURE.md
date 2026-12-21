@@ -63,10 +63,15 @@ actual application requirement.
 ## V1 visual and interaction parity
 
 The native SSR frontend uses the same typography roles as V1: locally
-embedded Inter for prose/headings, JetBrains Mono for code/labels, Geist
-Pixel Line only for the landing hero. Dark mode remains the V1 default.
+embedded Inter for prose, variable JetBrains Mono for code/labels, and
+Geist Pixel Line for all heading levels, including the landing hero.
+Inter and JetBrains Mono use the Google Fonts source families used by V1;
+the original build artifacts of V1 were not available, so the exact font
+file revisions from that deployment are not asserted. Dark mode remains the V1 default.
 The shared shell uses a 1280px container, 16/24/32px responsive gutters,
-and a sticky header with a native disclosure menu.
+and a sticky header with a native disclosure menu. The hero canvas and grid
+are full viewport width; only the content wrapper is constrained. Flagship
+projects use a single separator-divided architecture list.
 
 `frontend/scripts/site.js` is optional progressive enhancement (no React,
 Next.js, or third-party runtime): ASCII wave, active navigation, steps,

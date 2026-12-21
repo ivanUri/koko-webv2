@@ -22,9 +22,11 @@ fn roleName(role: []const u8) []const u8 {
 }
 
 fn card(writer: *std.Io.Writer, project: catalog.Project, flagship: bool) !void {
-    try writer.print("<a class=\"project {s}\" href=\"/projects/{s}\"><span class=\"pillar-role\">{s}</span><strong>{s}</strong><p>{s}</p>", .{
-        if (flagship) "flagship-card" else "project-card", project.slug, roleName(project.role), project.name, project.description,
-    });
+    if (flagship) {
+        try writer.print("<a class=\"flagship-item\" href=\"/projects/{s}\"><span class=\"pillar-role\">{s}</span><div class=\"flagship-name\"><h3>{s}</h3><p>{s}</p></div><span class=\"flagship-arrow\" aria-hidden=\"true\">→</span></a>", .{ project.slug, roleName(project.role), project.name, project.description });
+        return;
+    }
+    try writer.print("<a class=\"project project-card\" href=\"/projects/{s}\"><span class=\"pillar-role\">{s}</span><h3>{s}</h3><p>{s}</p>", .{ project.slug, roleName(project.role), project.name, project.description });
     if (project.status) |status| try writer.print("<span class=\"project-status\">{s}</span>", .{status});
     try writer.writeAll("<span class=\"project-more\">Explore project <span aria-hidden=\"true\">→</span></span></a>");
 }
@@ -33,13 +35,9 @@ pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
     var out: std.Io.Writer.Allocating = .init(allocator);
     defer out.deinit();
     if (is_home) {
-        try out.writer.writeAll("<section class=\"home-hero\"><div class=\"hero-art\" aria-hidden=\"true\">" ++
-            "    .  .  .  .  .  .  .  .  .  .  .  .  .  .  .\n" ++
-            "  .    .    .    .    .    .    .    .    .    .\n" ++
-            "    .  .  .  .  .  .  .  .  .  .  .  .  .  .  .\n" ++
-            "</div><canvas class=\"hero-wave\" aria-hidden=\"true\"></canvas><div class=\"home-hero-inner\"><div class=\"eyebrow\">// KOKO RUNTIME</div><h1>The AI-native browser runtime<br>built for <span class=\"text-gradient\">agents.</span></h1><p class=\"lead\">Execute, inspect and understand the modern web. Lightweight, CDP-native, MCP-ready — programmable web infrastructure without the Chromium monolith.</p><div class=\"hero-actions\"><a class=\"action\" href=\"/docs\">Get started <span aria-hidden=\"true\">→</span></a><a class=\"action action-outline\" href=\"https://github.com/ivanUri/koko-core\">View on GitHub</a></div></div><div class=\"hero-stats\"><div><strong>0.22×</strong><span>navigation time on local benchmark fixtures.</span><small>SPEED</small></div><div><strong>CDP</strong><span>compatible automation API.</span><small>PROTOCOL</small></div><div><strong>MCP</strong><span>native agent tools.</span><small>AGENTS</small></div><div><strong>Zig</strong><span>low-level runtime control.</span><small>ENGINE</small></div></div></section>");
+        try out.writer.writeAll("<section class=\"home-hero\"><canvas class=\"hero-wave\" aria-hidden=\"true\"></canvas><div class=\"home-hero-content\"><div class=\"home-hero-inner\"><h1><span class=\"hero-title-line\">The AI-native browser runtime</span><br>built for <span class=\"hero-accent\">agents.</span></h1><p class=\"lead\">Execute, inspect and understand the modern web. Lightweight, CDP-native, MCP-ready — programmable web infrastructure without the Chromium monolith.</p><div class=\"hero-actions\"><a class=\"action\" href=\"/docs\">Get started <span aria-hidden=\"true\">→</span></a><a class=\"action action-outline\" href=\"https://github.com/ivanUri/koko-core\">View on GitHub</a></div></div><div class=\"hero-stats\"><div><div><strong>0.22×</strong> <span>navigation time on local benchmark fixtures.</span></div><small>SPEED</small></div><div><div><strong>CDP</strong> <span>compatible automation API.</span></div><small>PROTOCOL</small></div><div><div><strong>MCP</strong> <span>native agent tools.</span></div><small>AGENTS</small></div><div><div><strong>Zig</strong> <span>low-level runtime control.</span></div><small>ENGINE</small></div></div></div></section>");
         try out.writer.writeAll("<div class=\"catalog-shell\">");
-        try renderCatalog(&out.writer);
+        try renderCatalog(&out.writer, false);
         try out.writer.writeAll("</div>");
         try out.writer.writeAll("<section id=\"features\" class=\"home-section\"><div class=\"split-heading\"><div><div class=\"eyebrow\">// RUNTIME</div><h2>Browser infrastructure<br>for machine execution.</h2><p>Koko treats the browser as a controlled execution runtime — observable, embeddable, and automation-native. Built for AI agents, crawling, and scalable web interaction.</p></div><pre class=\"ascii-display\">      ┌─────────┐\n    ┌─┘  ◉ ◌ ◉  └─┐\n    │  ◌  ◉  ◌  │\n    └─┐  ◉ ◌ ◉  ┌─┘\n      └─────────┘</pre></div><div class=\"feature-grid\"><article><pre>GET /api\n────────►</pre><h3>CDP-Compatible Runtime</h3><p>Connect over Chrome DevTools Protocol, existing CDP clients, or raw WebSocket automation.</p></article><article><pre>┌───────┐\n│ ◉ ◌ ◉ │\n└───────┘</pre><h3>MCP for AI Agents</h3><p>Native tools for goto, markdown, links, evaluate, and semantic tree browsing.</p></article><article><pre>┌─┐  ┌─┐\n│A├─►│B│\n└─┘  └┬┘</pre><h3>Controlled Execution</h3><p>Explicit navigation contracts, timeouts, lifecycle state, and deterministic waits.</p></article><article><pre>╔═══╗\n║ ◈ ║\n╚═══╝</pre><h3>Journey Observability</h3><p>Inspect network, DOM, runtime, and browser signals as a live journey.</p></article><article><pre>│▄ ▄ ▄│\n│█ █ █│\n└─────┘</pre><h3>Deterministic Export</h3><p>Export the page you observed as HTML, Markdown, or JSON for long-running crawls.</p></article><article><pre>   .--.\n  / () \\\n  \\    /\n   '--'</pre><h3>Profiles &amp; Sessions</h3><p>Reuse cookies, headers, storage state, and fingerprint settings across runs.</p></article></div></section>");
         try out.writer.writeAll("<section id=\"how-it-works\" class=\"home-section home-muted\"><div class=\"eyebrow\">// HOW IT WORKS</div><h2>Three steps to<br>programmable browsing.</h2><div class=\"how-grid\"><div class=\"steps\"><article><b>01</b><div><h3>Build the runtime</h3><p>Compile Koko with Zig. One binary, full control over the headless browser engine and CDP server.</p></div></article><article><b>02</b><div><h3>Start CDP server</h3><p>Launch the CDP-compatible server. Agents and SDK clients connect over WebSocket.</p></div></article><article><b>03</b><div><h3>Connect &amp; automate</h3><p>Use the Koko SDK or any CDP client with locators, MCP tools, and extraction APIs.</p></div></article></div><div class=\"code-window\"><div class=\"window-bar\"><i></i><i></i><i></i><span>quickstart.ts</span></div><pre><code><span class=\"code-dim\">1</span> import { Browser } from \"koko-sdk\";\n<span class=\"code-dim\">2</span>\n<span class=\"code-dim\">3</span> const browser = await Browser.connect(\n<span class=\"code-dim\">4</span>   \"http://127.0.0.1:9222\"\n<span class=\"code-dim\">5</span> );\n<span class=\"code-dim\">6</span> const page = await browser.newPage();\n<span class=\"code-dim\">7</span> await page.goto(\"https://example.com\");</code></pre><div class=\"code-status\">● Ready</div></div></div></section>");
@@ -53,19 +51,21 @@ pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
     } else {
         try out.writer.writeAll("<div class=\"ecosystem-hero\"><h1>The Koko ecosystem</h1><p class=\"lead\">Discover the foundations, developer tools, libraries, products and research behind Koko.</p><div class=\"hero-actions\"><a href=\"/architecture\">View architecture →</a></div></div>");
     }
-    if (!is_home) try renderCatalog(&out.writer);
+    if (!is_home) try renderCatalog(&out.writer, true);
     return layout(allocator, if (is_home) "Koko — Native web infrastructure" else "Koko ecosystem", out.written());
 }
 
-fn renderCatalog(writer: *std.Io.Writer) !void {
-    try writer.writeAll("<nav class=\"ecosystem-nav\" aria-label=\"Project categories\">");
-    for (catalog.groups) |group| {
-        try writer.print("<a href=\"#{s}\">{s}</a>", .{ group.id, groupName(group.name) });
+fn renderCatalog(writer: *std.Io.Writer, show_nav: bool) !void {
+    if (show_nav) {
+        try writer.writeAll("<nav class=\"ecosystem-nav\" aria-label=\"Project categories\">");
+        for (catalog.groups) |group| {
+            try writer.print("<a href=\"#{s}\">{s}</a>", .{ group.id, groupName(group.name) });
+        }
+        try writer.writeAll("</nav>");
     }
-    try writer.writeAll("</nav>");
     for (catalog.groups, 0..) |group, i| {
         try writer.print("<section id=\"{s}\" class=\"ecosystem-section\"><div class=\"section-heading\"><h2>{s}</h2><p>{s}</p></div><div class=\"{s}\">", .{
-            group.id, groupName(group.name), group.description, if (i == 0) "flagship-grid" else "project-grid",
+            group.id, groupName(group.name), group.description, if (i == 0) "flagship-list" else "project-grid",
         });
         for (catalog.all) |project| {
             if (std.mem.eql(u8, project.group, group.name)) try card(writer, project, i == 0);
@@ -81,7 +81,7 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project) ![]const u
     if (project.status) |status| try out.writer.print("<p class=\"project-status\">{s}</p>", .{status});
     try out.writer.print("<div class=\"hero-actions\"><a class=\"action\" href=\"{s}\">View source on GitHub</a>", .{project.repository});
     if (project.documentation) |url| try out.writer.print("<a href=\"{s}\">Project overview →</a>", .{url});
-    try out.writer.writeAll("</div></div><section class=\"ecosystem-section\"><div class=\"section-heading\"><h2>Explore the ecosystem</h2><p>Discover the other foundational projects and how they fit together.</p></div><div class=\"flagship-grid\">");
+    try out.writer.writeAll("</div></div><section class=\"ecosystem-section\"><div class=\"section-heading\"><h2>Explore the ecosystem</h2><p>Discover the other foundational projects and how they fit together.</p></div><div class=\"flagship-list\">");
     for (catalog.all) |other| {
         if (std.mem.eql(u8, other.group, catalog.groups[0].name) and !std.mem.eql(u8, other.slug, project.slug)) try card(&out.writer, other, true);
     }
@@ -92,7 +92,7 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project) ![]const u
 pub fn architecture(allocator: std.mem.Allocator) ![]const u8 {
     var out: std.Io.Writer.Allocating = .init(allocator);
     defer out.deinit();
-    try out.writer.writeAll("<div class=\"ecosystem-hero\"><h1>Architecture</h1><p class=\"lead\">Independent modules, explicit interfaces and native execution. Four pillars define the direction of Koko, not a mandatory dependency stack.</p></div><section class=\"ecosystem-section\"><div class=\"section-heading\"><h2>Four pillars</h2></div><div class=\"flagship-grid\">");
+    try out.writer.writeAll("<div class=\"ecosystem-hero\"><h1>Architecture</h1><p class=\"lead\">Independent modules, explicit interfaces and native execution. Four pillars define the direction of Koko, not a mandatory dependency stack.</p></div><section class=\"ecosystem-section\"><div class=\"section-heading\"><h2>Four pillars</h2></div><div class=\"flagship-list\">");
     for (catalog.all) |project| {
         if (std.mem.eql(u8, project.group, catalog.groups[0].name)) try card(&out.writer, project, true);
     }
