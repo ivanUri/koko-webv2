@@ -48,7 +48,8 @@ pub fn find(slug: []const u8) ?Project {
 }
 
 test "project registry uses unique slugs and known groups" {
-    var counts = [_]usize{0} ** groups.len;
+    var counts: [groups.len]usize = undefined;
+    @memset(&counts, 0);
     for (all, 0..) |project, i| {
         for (all[0..i]) |previous| {
             try std.testing.expect(!std.mem.eql(u8, project.slug, previous.slug));
