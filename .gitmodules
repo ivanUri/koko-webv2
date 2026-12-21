@@ -1,0 +1,3 @@
+[submodule "vendor/kokow"]
+	path = vendor/kokow
+	url = https://github.com/ivanUri/kokoW.git

@@ -1,0 +1,8 @@
+.{
+    .name = .koko_webv2,
+    .version = "0.1.0",
+    .fingerprint = 0xf91b4817e3a8e426,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{ .kokow = .{ .path = "vendor/kokow" } },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "frontend", "vendor", "docs", "README.md" },
+}
