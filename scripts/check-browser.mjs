@@ -82,6 +82,9 @@ try {
         assert.equal(await evaluate("document.querySelectorAll('.foundation-art').length"), 4);
         assert(await evaluate("getComputedStyle(document.querySelector('.home-hero-inner')).textAlign === 'center'"));
         assert(await evaluate("getComputedStyle(document.querySelector('.foundation-intro')).textAlign === 'center'"));
+        assert(await evaluate("Math.abs(document.querySelector('.foundation-intro .section-kicker').getBoundingClientRect().left - document.querySelector('.foundation-intro').getBoundingClientRect().left) < 2"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1 br')).display === 'none'"), width < 1024);
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.foundation-strip strong')).fontWeight"), "600");
         assert(await evaluate("[...document.querySelectorAll('.foundation-art, .foundation-strip a, .flagship-name, .sdk-window')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.foundation-strip')).gridTemplateColumns.split(' ').length"), width < 768 ? 2 : 4);
         assert.equal(await evaluate("document.querySelectorAll('.landing-notes > a').length"), 3);
