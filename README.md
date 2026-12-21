@@ -27,3 +27,12 @@ roadmap. Original V1 route and stylesheet sources live in the migration
 reference and legacy styles folders; the runtime uses native HTML and CSS,
 not Tailwind processing or Next.js. Original articles and docs are historical
 snapshots; dashboard data is not live. Check docs/MIGRATION.md before deployment.
+
+## Public ecosystem
+
+Four flagship projects (Koko Core, KokoW, KokoB and Koko IDL) anchor the
+site. Developer tools, libraries and protocols, applications and research
+follow in separate groups. Edit `src/domain/projects.zig` to update the
+catalog used by the homepage, ecosystem, project pages and JSON API.
+The original V1 routes remain available; the public website repository
+itself is not listed as an ecosystem product.

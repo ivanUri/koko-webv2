@@ -57,6 +57,12 @@ const assets = [_]w.web.assets.File{
     .{ .path = "/opengraph-image", .content_type = "image/png", .bytes = @embedFile("og_image"), .cache = .revalidate },
     .{ .path = "/assets/site.css", .content_type = "text/css; charset=utf-8", .bytes = @embedFile("site_css"), .cache = .revalidate },
 };
+// The complete asset allowlist needs more comptime validation than the default quota.
+const asset_handler = blk: {
+    @setEvalBranchQuota(100_000);
+    break :blk w.web.assets.handler(&assets);
+};
+
 pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/", .handler = home },
     .{ .method = .GET, .pattern = "/ecosystem", .handler = ecosystem },
@@ -84,13 +90,13 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/feed.xml", .handler = feed },
     .{ .method = .GET, .pattern = "/sitemap.xml", .handler = sitemap },
     .{ .method = .GET, .pattern = "/llms.txt", .handler = llms },
-    .{ .method = .GET, .pattern = "/icon.svg", .handler = w.web.assets.handler(&assets) },
-    .{ .method = .GET, .pattern = "/icon-dark-32x32.png", .handler = w.web.assets.handler(&assets) },
-    .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = w.web.assets.handler(&assets) },
-    .{ .method = .GET, .pattern = "/apple-icon.png", .handler = w.web.assets.handler(&assets) },
-    .{ .method = .GET, .pattern = "/opengraph-image", .handler = w.web.assets.handler(&assets) },
+    .{ .method = .GET, .pattern = "/icon.svg", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/icon-dark-32x32.png", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/apple-icon.png", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/opengraph-image", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/health", .handler = health },
     .{ .method = .GET, .pattern = "/api/v1/projects", .handler = projects },
-    .{ .method = .GET, .pattern = "/assets/site.css", .handler = w.web.assets.handler(&assets) },
+    .{ .method = .GET, .pattern = "/assets/site.css", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/robots.txt", .handler = robots },
 };

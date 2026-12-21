@@ -1,0 +1,3 @@
+# Preserve exact source bytes of the V1 migration archive on every platform.
+frontend/styles/legacy/** -text
+migration/v1-router/** -text

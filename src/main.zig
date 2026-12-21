@@ -63,3 +63,45 @@ test "every migrated content route resolves and dynamic unknowns fail" {
 test {
     _ = @import("domain/projects.zig");
 }
+
+test "ecosystem exposes every project in its designated group" {
+    const catalog = @import("application/catalog.zig");
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    for ([_][]const u8{ "/", "/ecosystem" }) |url| {
+        var response = try client.get(url, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.ok, response.status);
+        var offset: usize = 0;
+        for (catalog.groups) |group| {
+            const anchor = try std.fmt.allocPrint(std.testing.allocator, "id=\"{s}\"", .{group.id});
+            defer std.testing.allocator.free(anchor);
+            const pos = std.mem.indexOf(u8, response.body[offset..], anchor) orelse return error.MissingGroup;
+            offset += pos + anchor.len;
+        }
+        for (catalog.all) |project| {
+            const href = try std.fmt.allocPrint(std.testing.allocator, "href=\"/projects/{s}\"", .{project.slug});
+            defer std.testing.allocator.free(href);
+            try std.testing.expect(std.mem.indexOf(u8, response.body, href) != null);
+        }
+        try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-card") != null);
+    }
+    var api = try client.get("/api/v1/projects", &.{});
+    defer api.deinit();
+    var map = try client.get("/sitemap.xml", &.{});
+    defer map.deinit();
+    try std.testing.expectEqual(w.Status.ok, api.status);
+    try std.testing.expectEqual(w.Status.ok, map.status);
+    for (catalog.all) |project| {
+        const path = try std.fmt.allocPrint(std.testing.allocator, "/projects/{s}", .{project.slug});
+        defer std.testing.allocator.free(path);
+        var detail = try client.get(path, &.{});
+        defer detail.deinit();
+        try std.testing.expectEqual(w.Status.ok, detail.status);
+        try std.testing.expect(std.mem.indexOf(u8, detail.body, project.name) != null);
+        try std.testing.expect(std.mem.indexOf(u8, detail.body, project.repository) != null);
+        try std.testing.expect(std.mem.indexOf(u8, api.body, project.slug) != null);
+        try std.testing.expect(std.mem.indexOf(u8, map.body, path) != null);
+        if (project.status) |status| try std.testing.expect(std.mem.indexOf(u8, detail.body, status) != null);
+    }
+}

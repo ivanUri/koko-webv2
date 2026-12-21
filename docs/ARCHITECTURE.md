@@ -16,9 +16,25 @@ handlers. SSR reads approved, versioned content snapshots. No Node.js runtime.
 | src/main.zig | composition, listener, shutdown | HTTP adapter, KokoW |
 | scripts | build-time data sync and validation | GitHub API / approved source |
 
-The sample registry is a single authoritative static Zig catalog. Project
-status, benchmark and release evidence are separate from descriptions and
-must carry source revision and verification dates. Never invent a maturity score.
+The project registry is a single authoritative static Zig catalog shared by
+the homepage, ecosystem, project detail views, architecture and JSON API.
+The ordered groups represent the public portfolio:
+
+| Group | Projects |
+|---|---|
+| Flagship | Koko Core (execution), KokoW (application), KokoB (storage), Koko IDL (compiler and contracts) |
+| Developer Tools | Koko SDK, Koko Observatory |
+| Libraries & Protocols | Koko WebSocket, Koko MCP, Koko Markdown, Koko V8 |
+| Applications | KokoWatch (in development) |
+| Research & Labs | Koko Captcha (experimental) |
+
+The catalog excludes internal website repositories, forks and unrelated
+projects. Group labels and roles are editorial classifications, not verified
+release or integration status. Benchmark and release evidence must carry
+source revisions and verification dates. Never invent a maturity score.
+Existing project slugs and the JSON array response shape remain stable;
+group labels reflect the new taxonomy and role/status/documentation are
+additional fields. Update the project sitemap when adding a project.
 
 ## Rendering and security
 
