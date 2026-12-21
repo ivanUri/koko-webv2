@@ -1,0 +1,104 @@
+// Native UI smoke test, using Chrome's built-in DevTools Protocol and Node 22.
+// No browser automation package or frontend dependency is required.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const port = 18080;
+const origin = `http://127.0.0.1:${port}`;
+const profile = await mkdtemp(join(tmpdir(), "koko-ui-"));
+const server = spawn("zig-out/bin/koko-web", [String(port)], { stdio: "ignore" });
+const chrome = spawn(process.env.CHROME_BIN || "google-chrome", [
+  "--headless", "--no-sandbox", "--disable-dev-shm-usage", "--no-first-run",
+  "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
+], { stdio: "ignore" });
+let socket;
+let browserError;
+chrome.on("error", error => { browserError = error; });
+server.on("error", error => { browserError = error; });
+
+async function until(fn, label) {
+  for (let i = 0; i < 100; i++) {
+    if (browserError) throw browserError;
+    try { const result = await fn(); if (result) return result; } catch {}
+    await sleep(100);
+  }
+  throw new Error(`Timed out: ${label}`);
+}
+
+try {
+  await until(async () => (await fetch(origin + "/health")).ok, "native server");
+  const debugPort = await until(async () => Number((await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]), "Chrome");
+  const target = await until(async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find(t => t.type === "page"), "Chrome page");
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener("open", resolve, { once: true });
+    socket.addEventListener("error", reject, { once: true });
+  });
+  let id = 0;
+  const pending = new Map();
+  const errors = [];
+  socket.addEventListener("message", event => {
+    const message = JSON.parse(event.data);
+    if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.text);
+    if (message.method === "Log.entryAdded" && message.params.entry.level === "error") errors.push(message.params.entry.text);
+    if (message.id && pending.has(message.id)) {
+      const { resolve, reject } = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    }
+  });
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const key = ++id; pending.set(key, { resolve, reject });
+    socket.send(JSON.stringify({ id: key, method, params }));
+  });
+  const evaluate = async expression => {
+    const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+    return result.result.value;
+  };
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Log.enable");
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  async function navigate(path) {
+    await send("Page.navigate", { url: origin + path });
+    await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete"`), path);
+    await evaluate("document.fonts.ready.then(() => true)");
+  }
+  for (const width of [390, 768, 1440]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    for (const path of ["/", "/ecosystem", "/compatibility", "/benchmarks", "/docs/quickstart", "/blog"]) {
+      await navigate(path);
+      assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
+      if (path === "/") {
+        assert.equal(await evaluate("document.querySelectorAll('.flagship-card').length"), 4);
+        assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
+        assert(await evaluate("document.querySelector('.hero-wave').width === 960"));
+        assert(await evaluate("document.querySelectorAll('.steps article')[1].click(); document.querySelector('#how-it-works code').innerText.includes('serve')"));
+        assert(await evaluate("[...document.querySelectorAll('.sdk-window button')].find(b=>b.innerText==='Agent').click(); document.querySelector('.sdk-window code').innerText.includes('semanticTree')"));
+        if (width === 390) assert(await evaluate("document.querySelector('.mobile-menu summary').click(); document.querySelector('.mobile-menu').open"));
+      }
+      if (path === "/compatibility") {
+        assert.equal(await evaluate("document.querySelectorAll('.dashboard-table tbody tr').length"), 50);
+        assert(await evaluate("document.querySelector('.dash-pagination').innerText.includes('1204 matching APIs')"));
+        assert(await evaluate("[...document.querySelectorAll('.dash-pagination button')].find(b=>b.innerText==='Next').click(); document.querySelector('.dash-pagination').innerText.includes('Page 2')"));
+        assert(await evaluate("const s=document.querySelector('.filter-controls input');s.value='Document.querySelector';s.dispatchEvent(new Event('input'));document.querySelector('.dashboard-table tbody').innerText.includes('Document.querySelector')"));
+      }
+      if (path === "/benchmarks") assert(await evaluate("[...document.querySelectorAll('.filter-tabs button')].find(b=>b.innerText==='Latency').click(); document.querySelectorAll('tbody tr[hidden]').length>0"));
+      if (path === "/docs/quickstart") assert(await evaluate("document.querySelector('.sidebar details') !== null"));
+    }
+  }
+  assert.deepEqual(errors, [], "No browser runtime or resource errors");
+  console.log("PASS: native browser smoke (18 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+} finally {
+  socket?.close();
+  chrome.kill();
+  server.kill();
+  await sleep(300);
+  await rm(profile, { recursive: true, force: true }).catch(() => {});
+}

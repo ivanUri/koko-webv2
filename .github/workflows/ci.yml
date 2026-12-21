@@ -24,5 +24,11 @@ jobs:
       - run: node scripts/check-migration.mjs
       - run: node --check frontend/scripts/site.js
       - run: zig build
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Linux'
+        with:
+          node-version: 22
+      - run: node scripts/check-browser.mjs
+        if: runner.os == 'Linux'
       - run: zig build test --summary all
       - run: zig build test -Doptimize=ReleaseSafe --summary all
