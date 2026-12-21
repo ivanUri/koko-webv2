@@ -2,7 +2,7 @@
 // No browser automation package or frontend dependency is required.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -77,6 +77,12 @@ try {
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/") {
         assert.equal(await evaluate("document.querySelectorAll('.flagship-item').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.orbit-label').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.directory-item').length"), 8);
+        assert.equal(await evaluate("document.querySelectorAll('.landing-notes > a').length"), 3);
+        assert(await evaluate("document.querySelectorAll('h1').length === 1"));
+        assert(await evaluate("[...document.querySelectorAll('.orbit-label, .directory-item, .landing-notes > a')].every(a=>a.getAttribute('href').startsWith('/'))"));
+        assert(await evaluate("document.querySelector('.system-map').getBoundingClientRect().width >= 260"));
         assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
         assert(await evaluate("document.querySelector('.hero-wave').width === 960"));
         const dimensions = await evaluate("({ canvas: document.querySelector('.hero-wave').getBoundingClientRect().width, hero: document.querySelector('.home-hero').getBoundingClientRect().width, viewport: document.documentElement.clientWidth })");
@@ -93,6 +99,17 @@ try {
         assert(await evaluate("document.fonts.load('16px KokoSans').then(f => f.length > 0)"));
         assert(await evaluate("document.fonts.load('700 16px KokoMono').then(f => f.length > 0)"));
         assert(await evaluate("document.fonts.load('600 48px KokoPixel').then(f => f.length > 0)"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const size = await send("Page.getLayoutMetrics");
+          const { data } = await send("Page.captureScreenshot", {
+            format: "png", captureBeyondViewport: true,
+            clip: { x: 0, y: 0, width: size.cssContentSize.width, height: size.cssContentSize.height, scale: 1 }
+          });
+          await writeFile(`ui-screenshots/home-${width}.png`, Buffer.from(data, "base64"));
+          const hero = await send("Page.captureScreenshot", { format: "png" });
+          await writeFile(`ui-screenshots/hero-${width}.png`, Buffer.from(hero.data, "base64"));
+        }
         assert(await evaluate("document.querySelectorAll('.steps article')[1].click(); document.querySelector('#how-it-works code').innerText.includes('serve')"));
         assert(await evaluate("[...document.querySelectorAll('.sdk-window button')].find(b=>b.innerText==='Agent').click(); document.querySelector('.sdk-window code').innerText.includes('semanticTree')"));
         if (width === 390) assert(await evaluate("document.querySelector('.mobile-menu summary').click(); document.querySelector('.mobile-menu').open"));

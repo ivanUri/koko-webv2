@@ -30,5 +30,11 @@ jobs:
           node-version: 22
       - run: node scripts/check-browser.mjs
         if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && always()
+        with:
+          name: homepage-review
+          path: ui-screenshots/
+          if-no-files-found: warn
       - run: zig build test --summary all
       - run: zig build test -Doptimize=ReleaseSafe --summary all

@@ -1,0 +1,13 @@
+<section id="how-it-works" class="landing-section landing-container landing-how"><div class="landing-section-head"><div><h2>Run your first browser session.</h2><p>Build the runtime, start a CDP server, and connect the SDK.</p></div><a class="landing-link" href="/docs/quickstart">Quick start →</a></div><div class="how-grid"><div class="steps"><article><b>01</b><div><h3>Build the runtime</h3><p>Compile Koko with Zig. One binary, full control over the headless browser engine and CDP server.</p></div></article><article><b>02</b><div><h3>Start CDP server</h3><p>Launch the CDP-compatible server. Agents and SDK clients connect over WebSocket.</p></div></article><article><b>03</b><div><h3>Connect &amp; automate</h3><p>Use the Koko SDK or any CDP client with locators, MCP tools, and extraction APIs.</p></div></article></div><div class="code-window"><div class="window-bar"><i></i><i></i><i></i><span>quickstart.ts</span></div><pre><code><span class="code-dim">1</span> import { Browser } from "koko-sdk";
+<span class="code-dim">2</span>
+<span class="code-dim">3</span> const browser = await Browser.connect(
+<span class="code-dim">4</span>   "http://127.0.0.1:9222"
+<span class="code-dim">5</span> );
+<span class="code-dim">6</span> const page = await browser.newPage();
+<span class="code-dim">7</span> await page.goto("https://example.com");</code></pre><div class="code-status">Example command sequence</div></div></div></section>
+<section id="developers" class="landing-section landing-container landing-sdk"><div class="split-heading developer-heading"><div><h2>Build with the SDK.</h2><p>Connect over CDP, automate pages, and extract agent-friendly state — without pulling in a full Chromium stack.</p><div class="developer-list"><b>Browser automation API <span>Browser, Context, Page, Locator, and wait strategies.</span></b><b>Koko-only agent APIs <span>markdown(), semanticTree(), detectForms(), and backendNodeId handles.</span></b><b>Direct CDP transport <span>Lightweight WebSocket CDP client.</span></b></div><a class="landing-link" href="/sdk">SDK documentation →</a></div><div class="code-window sdk-window"><div class="window-bar"><span>Connect</span><span>Agent</span><span>Launch</span></div><pre><code><span class="code-dim">1</span> import { Browser } from "koko-sdk";
+<span class="code-dim">2</span>
+<span class="code-dim">3</span> const browser = await Browser.connect(
+<span class="code-dim">4</span>   "http://127.0.0.1:9222"
+<span class="code-dim">5</span> );
+<span class="code-dim">6</span> const page = await browser.newPage();</code></pre><div class="code-status">$ npm install koko-sdk</div></div></div></section>
