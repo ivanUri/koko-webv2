@@ -37,6 +37,12 @@ Published V1 blog articles were selected by the published manifest rather
 than copying private unpublished content. Production SEO cutover is still
 blocked; audit links, metadata, content accuracy, rendering and accessibility.
 
+The immutable SEO/support resources (`feed.xml`, `sitemap.xml`, `llms.txt` and
+`robots.txt`) now use the same allowlisted embedded asset bundle as CSS, JS,
+fonts and icons. They carry explicit media types, bounded revalidation ETags,
+HEAD behavior and conditional `304 Not Modified` handling; production indexing
+remains intentionally disabled until the release gates above pass.
+
 ## Native template engine integration
 
 The KokoW main branch is pinned to the rendering-engine commit used by this

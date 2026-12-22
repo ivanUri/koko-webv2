@@ -33,21 +33,9 @@ fn health(ctx: *w.Context) !w.Response {
 fn projects(ctx: *w.Context) !w.Response {
     return w.Response.json(ctx.allocator, catalog.all);
 }
-fn robots(_: *w.Context) !w.Response {
-    return w.Response.text("User-agent: *\nDisallow: /\n");
-}
 fn migrated(ctx: *w.Context) !w.Response {
     const page = legacy.find(ctx.request.path) orelse return secure(w.Response.html(try pages.legacy(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>"))).withStatus(.not_found);
     return secure(w.Response.html(try pages.legacy(ctx.allocator, page.title, page.body)));
-}
-fn feed(_: *w.Context) !w.Response {
-    return .{ .content_type = "application/rss+xml; charset=utf-8", .body = @embedFile("../../presentation/content/feed.xml") };
-}
-fn llms(_: *w.Context) !w.Response {
-    return w.Response.text(@embedFile("../../presentation/content/llms.txt"));
-}
-fn sitemap(_: *w.Context) !w.Response {
-    return .{ .content_type = "application/xml; charset=utf-8", .body = @embedFile("../../presentation/content/sitemap.xml") };
 }
 const assets = [_]w.web.assets.File{
     .{ .path = "/icon.svg", .content_type = "image/svg+xml", .bytes = @embedFile("icon_svg"), .cache = .revalidate },
@@ -61,6 +49,10 @@ const assets = [_]w.web.assets.File{
     .{ .path = "/fonts/GeistPixel-Line.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_pixel"), .cache = .revalidate },
     .{ .path = "/assets/site.js", .content_type = "text/javascript; charset=utf-8", .bytes = @embedFile("site_js"), .cache = .revalidate },
     .{ .path = "/assets/site.css", .content_type = "text/css; charset=utf-8", .bytes = @embedFile("site_css"), .cache = .revalidate },
+    .{ .path = "/feed.xml", .content_type = "application/rss+xml; charset=utf-8", .bytes = @embedFile("../../presentation/content/feed.xml"), .cache = .revalidate },
+    .{ .path = "/sitemap.xml", .content_type = "application/xml; charset=utf-8", .bytes = @embedFile("../../presentation/content/sitemap.xml"), .cache = .revalidate },
+    .{ .path = "/llms.txt", .content_type = "text/plain; charset=utf-8", .bytes = @embedFile("../../presentation/content/llms.txt"), .cache = .revalidate },
+    .{ .path = "/robots.txt", .content_type = "text/plain; charset=utf-8", .bytes = "User-agent: *\nDisallow: /\n", .cache = .revalidate },
 };
 // The complete asset allowlist needs more comptime validation than the default quota.
 const asset_handler = blk: {
@@ -92,9 +84,9 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/blog", .handler = migrated },
     .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
     .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = migrated },
-    .{ .method = .GET, .pattern = "/feed.xml", .handler = feed },
-    .{ .method = .GET, .pattern = "/sitemap.xml", .handler = sitemap },
-    .{ .method = .GET, .pattern = "/llms.txt", .handler = llms },
+    .{ .method = .GET, .pattern = "/feed.xml", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/sitemap.xml", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/llms.txt", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon.svg", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon-dark-32x32.png", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = asset_handler },
@@ -108,5 +100,5 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/api/v1/projects", .handler = projects },
     .{ .method = .GET, .pattern = "/assets/site.js", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/assets/site.css", .handler = asset_handler },
-    .{ .method = .GET, .pattern = "/robots.txt", .handler = robots },
+    .{ .method = .GET, .pattern = "/robots.txt", .handler = asset_handler },
 };

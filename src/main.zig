@@ -22,12 +22,23 @@ pub fn main(init: std.process.Init) !void {
 test "native website routes" {
     const app = try w.App.init(&routes.all, &.{});
     const client = w.TestClient.init(std.testing.allocator, app);
-    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt" }) |path| {
+    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt", "/feed.xml", "/sitemap.xml", "/llms.txt" }) |path| {
         var response = try client.get(path, &.{});
         defer response.deinit();
         try std.testing.expectEqual(w.Status.ok, response.status);
         try std.testing.expect(response.body.len > 0);
     }
+    var feed = try client.get("/feed.xml", &.{});
+    defer feed.deinit();
+    const etag = feed.header("etag") orelse return error.MissingStaticEtag;
+    try std.testing.expectEqualStrings("application/rss+xml; charset=utf-8", feed.header("content-type") orelse "");
+    var conditional = try client.get("/feed.xml", &.{.{ .name = "if-none-match", .value = etag }});
+    defer conditional.deinit();
+    try std.testing.expectEqual(w.Status.not_modified, conditional.status);
+    var head = try client.head("/sitemap.xml", &.{});
+    defer head.deinit();
+    try std.testing.expectEqual(w.Status.ok, head.status);
+    try std.testing.expectEqual(@as(usize, 0), head.body.len);
     var missing = try client.get("/projects/unknown", &.{});
     defer missing.deinit();
     try std.testing.expectEqual(w.Status.not_found, missing.status);
