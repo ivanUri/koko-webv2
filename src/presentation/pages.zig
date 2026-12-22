@@ -26,9 +26,9 @@ const GroupView = struct {
 };
 
 const CatalogViews = struct {
-    all: []ProjectView,
-    flagships: []ProjectView,
-    groups: []GroupView,
+    all: []const ProjectView,
+    flagships: []const ProjectView,
+    groups: []const GroupView,
 };
 
 const HomeModel = struct {
@@ -97,68 +97,88 @@ fn foundationArt(slug: []const u8) []const u8 {
     return "{  · · ·  }";
 }
 
-fn makeView(allocator: std.mem.Allocator, project: catalog.Project, flagship: bool) !ProjectView {
-    const href_bytes = try std.fmt.allocPrint(allocator, "/projects/{s}", .{project.slug});
-    const documentation = if (project.documentation) |value| try w.SafeUrl.init(value) else null;
+fn makeStaticView(comptime project: catalog.Project, comptime flagship: bool) ProjectView {
+    const href = std.fmt.comptimePrint("/projects/{s}", .{project.slug});
     return .{
         .slug = project.slug,
         .name = project.name,
         .group = groupName(project.group),
         .role = roleName(project.role),
         .description = project.description,
-        .href = try w.SafeUrl.init(href_bytes),
-        .repository = try w.SafeUrl.init(project.repository),
+        .href = w.SafeUrl.initComptime(href),
+        .repository = w.SafeUrl.initComptime(project.repository),
         .status = project.status,
-        .documentation = documentation,
+        .documentation = if (project.documentation) |value| w.SafeUrl.initComptime(value) else null,
         .art = if (flagship) foundationArt(project.slug) else null,
         .card_class = if (flagship) "flagship-item" else "project project-card",
     };
 }
 
-fn buildViews(allocator: std.mem.Allocator) !CatalogViews {
-    const views = try allocator.alloc(ProjectView, catalog.all.len);
-    var flagship_count: usize = 0;
-    for (catalog.all) |project| {
-        if (std.mem.eql(u8, project.group, catalog.groups[0].name)) flagship_count += 1;
+const static_all: [catalog.all.len]ProjectView = blk: {
+    var views: [catalog.all.len]ProjectView = undefined;
+    for (catalog.all, 0..) |project, view_index| {
+        views[view_index] = makeStaticView(project, std.mem.eql(u8, project.group, catalog.groups[0].name));
     }
-    const flagships = try allocator.alloc(ProjectView, flagship_count);
-    var flagship_index: usize = 0;
-    for (catalog.all, 0..) |project, i| {
-        const flagship = std.mem.eql(u8, project.group, catalog.groups[0].name);
-        views[i] = try makeView(allocator, project, flagship);
-        if (flagship) {
-            flagships[flagship_index] = views[i];
-            flagship_index += 1;
-        }
-    }
+    break :blk views;
+};
 
-    const groups = try allocator.alloc(GroupView, catalog.groups.len);
+const flagship_count = blk: {
+    var count: usize = 0;
+    for (catalog.all) |project| {
+        if (std.mem.eql(u8, project.group, catalog.groups[0].name)) count += 1;
+    }
+    break :blk count;
+};
+
+const static_flagships: [flagship_count]ProjectView = blk: {
+    var views: [flagship_count]ProjectView = undefined;
+    var flagship_index: usize = 0;
+    for (catalog.all) |project| {
+        if (!std.mem.eql(u8, project.group, catalog.groups[0].name)) continue;
+        views[flagship_index] = makeStaticView(project, true);
+        flagship_index += 1;
+    }
+    if (flagship_index != views.len) @compileError("catalog flagship count changed; update static view bound");
+    break :blk views;
+};
+
+const static_groups: [catalog.groups.len]GroupView = blk: {
+    var result: [catalog.groups.len]GroupView = undefined;
     for (catalog.groups, 0..) |group, group_index| {
+        var start: usize = 0;
         var count: usize = 0;
-        for (catalog.all) |project| {
-            if (std.mem.eql(u8, project.group, group.name)) count += 1;
-        }
-        const grouped = try allocator.alloc(ProjectView, count);
-        var grouped_index: usize = 0;
+        var ended = false;
         for (catalog.all, 0..) |project, project_index| {
-            if (!std.mem.eql(u8, project.group, group.name)) continue;
-            grouped[grouped_index] = views[project_index];
-            grouped_index += 1;
+            const matches = std.mem.eql(u8, project.group, group.name);
+            if (matches and ended) @compileError("catalog projects must remain grouped for static views");
+            if (matches) {
+                if (count == 0) start = project_index;
+                count += 1;
+            } else if (count != 0) {
+                ended = true;
+            }
         }
-        groups[group_index] = .{
+        const anchor = std.fmt.comptimePrint("#{s}", .{group.id});
+        result[group_index] = .{
             .id = group.id,
-            .anchor = try w.SafeUrl.init(try std.fmt.allocPrint(allocator, "#{s}", .{group.id})),
+            .anchor = w.SafeUrl.initComptime(anchor),
             .name = groupName(group.name),
             .description = group.description,
             .layout = if (group_index == 0) "flagship-list" else "project-grid",
-            .projects = grouped,
+            .projects = static_all[start .. start + count],
         };
     }
-    return .{ .all = views, .flagships = flagships, .groups = groups };
-}
+    break :blk result;
+};
+
+const static_views = CatalogViews{
+    .all = &static_all,
+    .flagships = &static_flagships,
+    .groups = &static_groups,
+};
 
 pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
-    const views = try buildViews(allocator);
+    const views = static_views;
     if (is_home) {
         const model = HomeModel{
             .title = "Koko - Native web infrastructure",
@@ -177,33 +197,32 @@ pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
 }
 
 pub fn detail(allocator: std.mem.Allocator, project: catalog.Project) ![]const u8 {
-    const views = try buildViews(allocator);
     var current: ?ProjectView = null;
-    for (views.all) |view| {
+    for (static_views.all) |view| {
         if (std.mem.eql(u8, view.slug, project.slug)) current = view;
     }
     const selected = current orelse return error.UnknownProject;
     const selected_is_flagship = std.mem.eql(u8, selected.group, catalog.groups[0].name);
-    const related = try allocator.alloc(ProjectView, views.flagships.len - @as(usize, @intFromBool(selected_is_flagship)));
+    var related_storage: [static_views.flagships.len]ProjectView = undefined;
     var related_index: usize = 0;
-    for (views.flagships) |view| {
+    for (static_views.flagships) |view| {
         if (std.mem.eql(u8, view.slug, selected.slug)) continue;
-        related[related_index] = view;
+        related_storage[related_index] = view;
         related_index += 1;
     }
-    const model = DetailModel{ .title = selected.name, .project = selected, .related = related };
+    const expected_related = static_views.flagships.len - @as(usize, @intFromBool(selected_is_flagship));
+    if (related_index != expected_related) return error.InvalidCatalog;
+    const model = DetailModel{ .title = selected.name, .project = selected, .related = related_storage[0..related_index] };
     return DetailPage.renderAlloc(allocator, &model);
 }
 
 pub fn architecture(allocator: std.mem.Allocator) ![]const u8 {
-    const views = try buildViews(allocator);
-    const model = ArchitectureModel{ .title = "Koko architecture", .flagships = views.flagships };
+    const model = ArchitectureModel{ .title = "Koko architecture", .flagships = static_views.flagships };
     return ArchitecturePage.renderAlloc(allocator, &model);
 }
 
 pub fn architectureStreaming(ctx: *w.Context) !w.Response {
-    const views = try buildViews(ctx.allocator);
-    const model = ArchitectureModel{ .title = "Koko architecture", .flagships = views.flagships };
+    const model = ArchitectureModel{ .title = "Koko architecture", .flagships = static_views.flagships };
     return ArchitecturePage.streaming(ctx.allocator, model);
 }
 

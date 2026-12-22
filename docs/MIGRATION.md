@@ -42,8 +42,9 @@ blocked; audit links, metadata, content accuracy, rendering and accessibility.
 The KokoW main branch is pinned to the rendering-engine commit used by this
 application. src/presentation/templates/ now owns the typed layout,
 homepage, ecosystem/catalog, project-detail, architecture and legacy-shell
-templates. Catalog data is transformed into request-arena view models with
-checked SafeUrl values; no request path parses template source. The
+templates. Catalog data is transformed into immutable compile-time view models
+with checked SafeUrl values; no request path rebuilds the catalog view model or
+parses template source. The
 architecture page uses streaming SSR, while buffered routes keep the existing
 Response.html contract. The static content fragments remain embedded and
 trusted because they are checked-in application assets.
@@ -52,7 +53,15 @@ The repeatable rendering comparison is zig build render-bench; its measured
 Windows result is recorded in the progress ledger with the toolchain and
 iteration count.
 
-Measured 2026-12-22 on Windows x64 with Zig 0.17.1, 10,000 iterations:
-allocPrint output 23 bytes, p50/p95/p99 1600/3000/3200 ns and 578,854 RPS;
-comptime template output 23 bytes, p50/p95/p99 1600/3000/3300 ns and 578,295
-RPS. This is a small equivalent render, not a claim about every page.
+Measured 2026-12-22 on Windows x64 with Zig 0.17.1, 10,000 iterations. The
+benchmark checks output equality for buffered/streaming small renders and
+reports static embedded, nested component, large embedded docs and four-worker
+concurrent cases. One representative run produced: small baseline 23 bytes,
+p50/p95/p99 1500/2800/3100 ns, 634,960 RPS; direct template 23 bytes,
+1600/2900/3200 ns, 593,940 RPS; static embedded 41 bytes,
+1300/2700/3000 ns, 690,903 RPS; home catalog 335 bytes,
+3300/4700/5000 ns, 291,951 RPS; large docs 4,310 bytes,
+2200/3800/5200 ns, 411,575 RPS; nested template 183 bytes,
+3300/4700/5000 ns, 290,903 RPS; streaming 23 bytes,
+4100/5800/7300 ns, 233,561 RPS; concurrent x4 23 bytes,
+11400/42800/64900 ns, 236,165 RPS. Results are machine-local, not an SLA.

@@ -39,6 +39,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{.{ .name = "kokow", .module = framework.module("kokow") }},
     });
+    render_bench_module.addAnonymousImport("docs_content", .{ .root_source_file = b.path("src/presentation/content/docs--methodology.html") });
     const render_bench = b.addExecutable(.{ .name = "koko-web-render-bench", .root_module = render_bench_module });
     const run_render_bench = b.addRunArtifact(render_bench);
     run_render_bench.step.dependOn(&render_bench.step);

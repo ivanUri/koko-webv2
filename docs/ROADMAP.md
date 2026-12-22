@@ -15,8 +15,11 @@
   generation or KokoB only where a concrete use case demands them.
 
 The rendering benchmark is available as zig build render-bench. It reports
-actual p50/p95/p99 latency, output size and throughput for a small equivalent
-allocPrint versus comptime-template case; it is not a claim about all pages.
+actual p50/p95/p99 latency, output size, throughput and allocation counts for
+static embedded bytes, small dynamic templates, nested components, large
+embedded docs, buffered versus streaming output and four-worker concurrency.
+It checks output equality for the equivalent small buffered/streaming cases;
+results remain machine-local and are not an SLA.
 
 Record commands, actual results, revision and platform. A CI configuration or
 source implementation is not verification.
