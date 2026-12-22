@@ -40,9 +40,12 @@ additional fields. Update the project sitemap when adding a project.
 
 Server-side HTML is sufficient for navigation and project discovery. Optional
 TypeScript may enhance interactions; use progressive enhancement. Do not create
-a frontend framework. Current fragment renderer accepts trusted static strings
-only; external data requires context-specific escaping and explicit sanitization
-before being rendered. Preserve a bounded request arena; no cross-request borrows.
+a frontend framework. Presentation uses KokoW's pinned comptime template engine.
+Typed view models render directly to a Writer; ordinary values are escaped, raw
+fragments require TrustedHtml, and href/src/action values require SafeUrl.
+Buffered pages use Response.html while the architecture route exercises
+Response.streaming with request-owned view state. Preserve a bounded request
+arena; no cross-request borrows.
 Static asset routes use KokoW's allowlisted embedded bundle.
 
 ## Dependency strategy

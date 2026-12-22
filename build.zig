@@ -32,4 +32,15 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = module });
     const run_tests = b.addRunArtifact(tests);
     b.step("test", "Run application tests").dependOn(&run_tests.step);
+
+    const render_bench_module = b.createModule(.{
+        .root_source_file = b.path("benchmarks/render.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{.{ .name = "kokow", .module = framework.module("kokow") }},
+    });
+    const render_bench = b.addExecutable(.{ .name = "koko-web-render-bench", .root_module = render_bench_module });
+    const run_render_bench = b.addRunArtifact(render_bench);
+    run_render_bench.step.dependOn(&render_bench.step);
+    b.step("render-bench", "Compare allocPrint and comptime template rendering").dependOn(&run_render_bench.step);
 }

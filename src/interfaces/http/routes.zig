@@ -20,7 +20,7 @@ fn ecosystem(ctx: *w.Context) !w.Response {
     return secure(w.Response.html(try pages.index(ctx.allocator, false)));
 }
 fn architecture(ctx: *w.Context) !w.Response {
-    return secure(w.Response.html(try pages.architecture(ctx.allocator)));
+    return secure(try pages.architectureStreaming(ctx));
 }
 fn project(ctx: *w.Context) !w.Response {
     const slug = ctx.param("slug") orelse return w.Response.text("Not found").withStatus(.not_found);
@@ -37,8 +37,8 @@ fn robots(_: *w.Context) !w.Response {
     return w.Response.text("User-agent: *\nDisallow: /\n");
 }
 fn migrated(ctx: *w.Context) !w.Response {
-    const page = legacy.find(ctx.request.path) orelse return secure(w.Response.html(try pages.layout(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>"))).withStatus(.not_found);
-    return secure(w.Response.html(try pages.layout(ctx.allocator, page.title, page.body)));
+    const page = legacy.find(ctx.request.path) orelse return secure(w.Response.html(try pages.legacy(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>"))).withStatus(.not_found);
+    return secure(w.Response.html(try pages.legacy(ctx.allocator, page.title, page.body)));
 }
 fn feed(_: *w.Context) !w.Response {
     return .{ .content_type = "application/rss+xml; charset=utf-8", .body = @embedFile("../../presentation/content/feed.xml") };

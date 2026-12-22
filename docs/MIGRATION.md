@@ -36,3 +36,23 @@ native tables and details replace the dashboard interactions.
 Published V1 blog articles were selected by the published manifest rather
 than copying private unpublished content. Production SEO cutover is still
 blocked; audit links, metadata, content accuracy, rendering and accessibility.
+
+## Native template engine integration
+
+The KokoW main branch is pinned to the rendering-engine commit used by this
+application. src/presentation/templates/ now owns the typed layout,
+homepage, ecosystem/catalog, project-detail, architecture and legacy-shell
+templates. Catalog data is transformed into request-arena view models with
+checked SafeUrl values; no request path parses template source. The
+architecture page uses streaming SSR, while buffered routes keep the existing
+Response.html contract. The static content fragments remain embedded and
+trusted because they are checked-in application assets.
+
+The repeatable rendering comparison is zig build render-bench; its measured
+Windows result is recorded in the progress ledger with the toolchain and
+iteration count.
+
+Measured 2026-12-22 on Windows x64 with Zig 0.17.1, 10,000 iterations:
+allocPrint output 23 bytes, p50/p95/p99 1600/3000/3200 ns and 578,854 RPS;
+comptime template output 23 bytes, p50/p95/p99 1600/3000/3300 ns and 578,295
+RPS. This is a small equivalent render, not a claim about every page.
