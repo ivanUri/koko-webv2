@@ -16,7 +16,7 @@ Toolchain: Zig 0.17.1, matching the pinned KokoW submodule. No Node.js,
 React or Next.js runtime. The starter listens on loopback, is marked noindex
 and is not a production deployment. On Windows x64 with Zig 0.17.1, the
 Debug and ReleaseSafe test gates pass 5/5 against the pinned KokoW commit
-`2941e5f`. Browser smoke remains environment-blocked when `google-chrome` is
+`b0bae9a`. Browser smoke remains environment-blocked when `google-chrome` is
 not installed.
 
 See [architecture](docs/ARCHITECTURE.md), [migration](docs/MIGRATION.md) and

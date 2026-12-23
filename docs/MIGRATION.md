@@ -74,9 +74,9 @@ p50/p95/p99 1500/2800/3100 ns, 634,960 RPS; direct template 23 bytes,
 
 ## KokoW integration verification — 2026-12-23
 
-The `vendor/kokow` gitlink is pinned to KokoW `2941e5f` after the runtime core
-stabilization and Koko-IDL artifact synchronization batch. On Windows x64 with
-Zig 0.17.1, both local application gates passed:
+The `vendor/kokow` gitlink is pinned to KokoW `b0bae9a` after the runtime core,
+Koko-IDL artifact synchronization and listener-admission stabilization batches.
+On Windows x64 with Zig 0.17.1, both local application gates passed:
 
 | Command | Result |
 |---|---|
