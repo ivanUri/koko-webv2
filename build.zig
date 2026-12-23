@@ -11,9 +11,6 @@ pub fn build(b: *std.Build) void {
         .imports = &.{.{ .name = "kokow", .module = framework.module("kokow") }},
     });
     module.addAnonymousImport("site_css", .{ .root_source_file = b.path("frontend/styles/site.css") });
-    module.addAnonymousImport("layout_start", .{ .root_source_file = b.path("frontend/layouts/start.html") });
-    module.addAnonymousImport("layout_body", .{ .root_source_file = b.path("frontend/layouts/body.html") });
-    module.addAnonymousImport("layout_end", .{ .root_source_file = b.path("frontend/layouts/end.html") });
     module.addAnonymousImport("icon_svg", .{ .root_source_file = b.path("frontend/public/icon.svg") });
     module.addAnonymousImport("icon_dark", .{ .root_source_file = b.path("frontend/public/icon-dark-32x32.png") });
     module.addAnonymousImport("icon_light", .{ .root_source_file = b.path("frontend/public/icon-light-32x32.png") });

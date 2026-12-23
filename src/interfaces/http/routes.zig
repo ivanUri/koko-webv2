@@ -4,44 +4,86 @@ const pages = @import("../../presentation/pages.zig");
 const legacy = @import("../../presentation/legacy_pages.zig");
 const blog = @import("../../presentation/blog.zig");
 
-fn secure(response: w.Response) w.Response {
+const metadata = @import("../../seo/metadata.zig");
+const seo = @import("../../seo/runtime.zig");
+
+const security_headers = [_]w.Header{
+    .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+    .{ .name = "x-content-type-options", .value = "nosniff" },
+    .{ .name = "referrer-policy", .value = "no-referrer" },
+};
+const nonindex_headers = security_headers ++ [_]w.Header{
+    .{ .name = "x-robots-tag", .value = "noindex, nofollow" },
+};
+
+fn secure(ctx: *w.Context, response: w.Response, indexable: bool) !w.Response {
     var result = response;
-    result.headers = &.{
-        .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
-        .{ .name = "x-content-type-options", .value = "nosniff" },
-        .{ .name = "referrer-policy", .value = "no-referrer" },
-        .{ .name = "x-robots-tag", .value = "noindex, nofollow" },
-    };
+    const headers: []const w.Header = if (seo.isProduction() and indexable) &security_headers else &nonindex_headers;
+    if (response.headers.len == 0) {
+        result.headers = headers;
+    } else {
+        const merged = try ctx.allocator.alloc(w.Header, response.headers.len + headers.len);
+        @memcpy(merged[0..response.headers.len], response.headers);
+        @memcpy(merged[response.headers.len..], headers);
+        result.headers = merged;
+    }
     return result;
 }
+
+fn pageNotFound(ctx: *w.Context) !w.Response {
+    const seo_head = try seo.headFor(ctx.allocator, metadata.not_found);
+    const html = try pages.legacy(ctx.allocator, seo_head, "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>");
+    return secure(ctx, w.Response.html(html).withStatus(.not_found), false);
+}
+
 fn home(ctx: *w.Context) !w.Response {
-    return secure(w.Response.html(try pages.index(ctx.allocator, true)));
+    const meta = metadata.lookup("/") orelse unreachable;
+    return secure(ctx, w.Response.html(try pages.index(ctx.allocator, true, try seo.headFor(ctx.allocator, meta))), meta.indexable);
 }
 fn ecosystem(ctx: *w.Context) !w.Response {
-    return secure(w.Response.html(try pages.index(ctx.allocator, false)));
+    const meta = metadata.lookup("/ecosystem") orelse unreachable;
+    return secure(ctx, w.Response.html(try pages.index(ctx.allocator, false, try seo.headFor(ctx.allocator, meta))), meta.indexable);
 }
 fn architecture(ctx: *w.Context) !w.Response {
-    return secure(try pages.architectureStreaming(ctx));
+    const meta = metadata.lookup("/architecture") orelse unreachable;
+    return secure(ctx, try pages.architectureStreaming(ctx, try seo.headFor(ctx.allocator, meta)), meta.indexable);
 }
 fn project(ctx: *w.Context) !w.Response {
-    const slug = ctx.param("slug") orelse return w.Response.text("Not found").withStatus(.not_found);
-    const item = catalog.find(slug) orelse return w.Response.text("Not found").withStatus(.not_found);
-    return secure(w.Response.html(try pages.detail(ctx.allocator, item)));
+    const slug = ctx.param("slug") orelse return pageNotFound(ctx);
+    const item = catalog.find(slug) orelse return pageNotFound(ctx);
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    return secure(ctx, w.Response.html(try pages.detail(ctx.allocator, item, try seo.headFor(ctx.allocator, meta))), meta.indexable);
 }
 fn health(ctx: *w.Context) !w.Response {
-    return w.Response.json(ctx.allocator, .{ .status = "ok" });
+    return secure(ctx, try w.Response.json(ctx.allocator, .{ .status = "ok" }), false);
 }
 fn projects(ctx: *w.Context) !w.Response {
-    return w.Response.json(ctx.allocator, catalog.all);
+    return secure(ctx, try w.Response.json(ctx.allocator, catalog.all), false);
 }
 fn migrated(ctx: *w.Context) !w.Response {
-    const page = legacy.find(ctx.request.path) orelse return secure(w.Response.html(try pages.legacy(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>"))).withStatus(.not_found);
-    return secure(w.Response.html(try pages.legacy(ctx.allocator, page.title, page.body)));
+    const page = legacy.find(ctx.request.path) orelse return pageNotFound(ctx);
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    return secure(ctx, w.Response.html(try pages.legacy(ctx.allocator, try seo.headFor(ctx.allocator, meta), page.body)), meta.indexable);
 }
 fn blogIndex(ctx: *w.Context) !w.Response {
-    const html = try blog.render(ctx.allocator, ctx.param("slug")) orelse return secure(w.Response.html(try pages.legacy(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/blog\">Return to engineering notes</a></p>"))).withStatus(.not_found);
-    return secure(w.Response.html(html));
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    const html = try blog.render(ctx.allocator, ctx.param("slug"), try seo.headFor(ctx.allocator, meta)) orelse return pageNotFound(ctx);
+    return secure(ctx, w.Response.html(html), meta.indexable);
 }
+// Only known canonical HTML routes are redirected. Unknown URLs keep a
+// genuine 404 and no request-provided host is used in Location.
+fn fallback(ctx: *w.Context) !w.Response {
+    const path = ctx.request.path;
+    if (path.len > 1 and path[path.len - 1] == '/') {
+        if (metadata.lookup(path[0 .. path.len - 1])) |entry| {
+            const headers = try ctx.allocator.alloc(w.Header, 1);
+            headers[0] = .{ .name = "location", .value = entry.path };
+            return secure(ctx, .{ .status = @enumFromInt(308), .headers = headers }, entry.indexable);
+        }
+    }
+    return pageNotFound(ctx);
+}
+
 const assets = [_]w.web.assets.File{
     .{ .path = "/icon.svg", .content_type = "image/svg+xml", .bytes = @embedFile("icon_svg"), .cache = .revalidate },
     .{ .path = "/icon-dark-32x32.png", .content_type = "image/png", .bytes = @embedFile("icon_dark"), .cache = .revalidate },
@@ -54,10 +96,6 @@ const assets = [_]w.web.assets.File{
     .{ .path = "/fonts/GeistPixel-Line.woff2", .content_type = "font/woff2", .bytes = @embedFile("font_pixel"), .cache = .revalidate },
     .{ .path = "/assets/site.js", .content_type = "text/javascript; charset=utf-8", .bytes = @embedFile("site_js"), .cache = .revalidate },
     .{ .path = "/assets/site.css", .content_type = "text/css; charset=utf-8", .bytes = @embedFile("site_css"), .cache = .revalidate },
-    .{ .path = "/feed.xml", .content_type = "application/rss+xml; charset=utf-8", .bytes = @embedFile("../../presentation/content/feed.xml"), .cache = .revalidate },
-    .{ .path = "/sitemap.xml", .content_type = "application/xml; charset=utf-8", .bytes = @embedFile("../../presentation/content/sitemap.xml"), .cache = .revalidate },
-    .{ .path = "/llms.txt", .content_type = "text/plain; charset=utf-8", .bytes = @embedFile("../../presentation/content/llms.txt"), .cache = .revalidate },
-    .{ .path = "/robots.txt", .content_type = "text/plain; charset=utf-8", .bytes = "User-agent: *\nDisallow: /\n", .cache = .revalidate },
 };
 // The complete asset allowlist needs more comptime validation than the default quota.
 const asset_handler = blk: {
@@ -89,9 +127,9 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/blog", .handler = blogIndex },
     .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
     .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = blogIndex },
-    .{ .method = .GET, .pattern = "/feed.xml", .handler = asset_handler },
-    .{ .method = .GET, .pattern = "/sitemap.xml", .handler = asset_handler },
-    .{ .method = .GET, .pattern = "/llms.txt", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/feed.xml", .handler = seo.resource },
+    .{ .method = .GET, .pattern = "/sitemap.xml", .handler = seo.resource },
+    .{ .method = .GET, .pattern = "/llms.txt", .handler = seo.resource },
     .{ .method = .GET, .pattern = "/icon.svg", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon-dark-32x32.png", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = asset_handler },
@@ -105,5 +143,6 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/api/v1/projects", .handler = projects },
     .{ .method = .GET, .pattern = "/assets/site.js", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/assets/site.css", .handler = asset_handler },
-    .{ .method = .GET, .pattern = "/robots.txt", .handler = asset_handler },
+    .{ .method = .GET, .pattern = "/robots.txt", .handler = seo.resource },
+    .{ .method = .GET, .pattern = "/*path", .handler = fallback },
 };

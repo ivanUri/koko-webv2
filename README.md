@@ -13,8 +13,10 @@ zig build run -- 8080
 ```
 
 Toolchain: Zig 0.17.1, matching the pinned KokoW submodule. No Node.js,
-React or Next.js runtime. The starter listens on loopback, is marked noindex
-and is not a production deployment. On Windows x64 with Zig 0.17.1, the
+React or Next.js runtime. The server listens on loopback and defaults to preview mode (noindex).
+To enable production indexing for the canonical origin, use
+`zig build run -- 8080 --production` only behind the configured HTTPS proxy.
+See [technical SEO and release checks](docs/SEO.md). On Windows x64 with Zig 0.17.1, the
 Debug and ReleaseSafe test gates pass 5/5 against the pinned KokoW commit
 `b0bae9a`. Browser smoke remains environment-blocked when `google-chrome` is
 not installed.

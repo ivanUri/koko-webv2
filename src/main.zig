@@ -1,17 +1,22 @@
 const std = @import("std");
 const w = @import("kokow");
 const routes = @import("interfaces/http/routes.zig");
+const seo = @import("seo/runtime.zig");
 
 pub fn main(init: std.process.Init) !void {
     const args = try init.minimal.args.toSlice(init.arena.allocator());
     const port: u16 = if (args.len > 1) try std.fmt.parseInt(u16, args[1], 10) else 8080;
     if (port == 0) return error.InvalidPort;
+    if (args.len > 3) return error.InvalidArguments;
+    const production = args.len == 3 and std.mem.eql(u8, args[2], "--production");
+    if (args.len == 3 and !production) return error.InvalidArguments;
+    try seo.prepare(init.arena.allocator(), production);
     const address = try std.Io.net.IpAddress.parse("127.0.0.1", port);
     const app = try w.App.init(&routes.all, &.{});
     var controller = w.server.ShutdownController.init(init.io);
     var signals = try w.runtime.signals.ProcessSignals.install(&controller);
     defer signals.deinit();
-    std.log.info("Koko Web V2 (development) on http://127.0.0.1:{d}", .{port});
+    std.log.info("Koko Web V2 ({s}) on http://127.0.0.1:{d}", .{ if (production) "production" else "preview", port });
     try w.server.serveWithShutdown(init.io, init.gpa, address, app, .{
         .request_timeout_ms = 5000,
         .write_timeout_ms = 5000,
@@ -84,6 +89,9 @@ test "every migrated content route resolves and dynamic unknowns fail" {
 
 test {
     _ = @import("domain/projects.zig");
+    _ = @import("seo/metadata.zig");
+    _ = @import("seo/head.zig");
+    _ = @import("seo/discovery.zig");
 }
 
 test "ecosystem exposes every project in its designated group" {
@@ -120,10 +128,9 @@ test "ecosystem exposes every project in its designated group" {
     }
     var api = try client.get("/api/v1/projects", &.{});
     defer api.deinit();
-    var map = try client.get("/sitemap.xml", &.{});
-    defer map.deinit();
+    const map = try @import("seo/discovery.zig").sitemap(std.testing.allocator, true);
+    defer std.testing.allocator.free(map);
     try std.testing.expectEqual(w.Status.ok, api.status);
-    try std.testing.expectEqual(w.Status.ok, map.status);
     for (catalog.all) |project| {
         const path = try std.fmt.allocPrint(std.testing.allocator, "/projects/{s}", .{project.slug});
         defer std.testing.allocator.free(path);
@@ -133,7 +140,7 @@ test "ecosystem exposes every project in its designated group" {
         try std.testing.expect(std.mem.indexOf(u8, detail.body, project.name) != null);
         try std.testing.expect(std.mem.indexOf(u8, detail.body, project.repository) != null);
         try std.testing.expect(std.mem.indexOf(u8, api.body, project.slug) != null);
-        try std.testing.expect(std.mem.indexOf(u8, map.body, path) != null);
+        try std.testing.expect(std.mem.indexOf(u8, map, path) != null);
         if (project.status) |status| try std.testing.expect(std.mem.indexOf(u8, detail.body, status) != null);
     }
 }

@@ -81,7 +81,7 @@ const topic_links = blk: {
 };
 
 const Model = struct {
-    title: []const u8,
+    seo_head: w.TrustedHtml,
     description: []const u8,
     heading: []const u8,
     count: []const u8,
@@ -92,7 +92,7 @@ const Model = struct {
 
 const BlogPage = w.web.template.Layout(@embedFile("templates/layout.html"), @embedFile("templates/blog.html"), Model);
 
-pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8) !?[]const u8 {
+pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, seo_head: w.TrustedHtml) !?[]const u8 {
     var selected: ?usize = null;
     if (slug) |value| {
         for (topics, 0..) |topic, i| {
@@ -129,7 +129,7 @@ pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8) !?[]const u8 {
     var count_buffer: [40]u8 = undefined;
     const count_label = try std.fmt.bufPrint(&count_buffer, "{d} {s}", .{ count, if (count == 1) "article" else "articles" });
     const model = Model{
-        .title = if (selected) |i| topics[i].label else "Engineering notes",
+        .seo_head = seo_head,
         .description = if (selected) |i| topics[i].description else "Published development stories and benchmark context.",
         .heading = if (selected) |i| topics[i].label else "All posts",
         .count = count_label,

@@ -33,7 +33,7 @@ const CatalogViews = struct {
 };
 
 const HomeModel = struct {
-    title: []const u8,
+    seo_head: w.TrustedHtml,
     hero: w.TrustedHtml,
     evidence: w.TrustedHtml,
     developers: w.TrustedHtml,
@@ -44,24 +44,24 @@ const HomeModel = struct {
 };
 
 const CatalogModel = struct {
-    title: []const u8,
+    seo_head: w.TrustedHtml,
     show_nav: bool,
     groups: []const GroupView,
 };
 
 const DetailModel = struct {
-    title: []const u8,
+    seo_head: w.TrustedHtml,
     project: ProjectView,
     related: []const ProjectView,
 };
 
 const ArchitectureModel = struct {
-    title: []const u8,
+    seo_head: w.TrustedHtml,
     flagships: []const ProjectView,
 };
 
 const LegacyModel = struct {
-    title: []const u8,
+    seo_head: w.TrustedHtml,
     body: w.TrustedHtml,
 };
 
@@ -71,17 +71,6 @@ const CatalogPage = w.web.template.Layout(layout_source, @embedFile("templates/e
 const DetailPage = w.web.template.Layout(layout_source, @embedFile("templates/detail.html"), DetailModel);
 const ArchitecturePage = w.web.template.Layout(layout_source, @embedFile("templates/architecture.html"), ArchitectureModel);
 const LegacyPage = w.web.template.Layout(layout_source, @embedFile("templates/legacy.html"), LegacyModel);
-
-fn secure(response: w.Response) w.Response {
-    var result = response;
-    result.headers = &.{
-        .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
-        .{ .name = "x-content-type-options", .value = "nosniff" },
-        .{ .name = "referrer-policy", .value = "no-referrer" },
-        .{ .name = "x-robots-tag", .value = "noindex, nofollow" },
-    };
-    return result;
-}
 
 fn groupName(name: []const u8) []const u8 {
     return name;
@@ -182,11 +171,11 @@ const static_views = CatalogViews{
     .groups = &static_groups,
 };
 
-pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
+pub fn index(allocator: std.mem.Allocator, is_home: bool, seo_head: w.TrustedHtml) ![]const u8 {
     const views = static_views;
     if (is_home) {
         const model = HomeModel{
-            .title = "Koko - Native web infrastructure",
+            .seo_head = seo_head,
             .hero = w.web.template.trusted(@embedFile("content/home/hero.html")),
             .evidence = w.web.template.trusted(@embedFile("content/home/evidence.html")),
             .developers = w.web.template.trusted(@embedFile("content/home/developers.html")),
@@ -197,11 +186,11 @@ pub fn index(allocator: std.mem.Allocator, is_home: bool) ![]const u8 {
         };
         return HomePage.renderAlloc(allocator, &model);
     }
-    const model = CatalogModel{ .title = "Koko ecosystem", .show_nav = true, .groups = views.groups };
+    const model = CatalogModel{ .seo_head = seo_head, .show_nav = true, .groups = views.groups };
     return CatalogPage.renderAlloc(allocator, &model);
 }
 
-pub fn detail(allocator: std.mem.Allocator, project: catalog.Project) ![]const u8 {
+pub fn detail(allocator: std.mem.Allocator, project: catalog.Project, seo_head: w.TrustedHtml) ![]const u8 {
     var current: ?ProjectView = null;
     for (static_views.all) |view| {
         if (std.mem.eql(u8, view.slug, project.slug)) current = view;
@@ -217,21 +206,21 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project) ![]const u
     }
     const expected_related = static_views.flagships.len - @as(usize, @intFromBool(selected_is_flagship));
     if (related_index != expected_related) return error.InvalidCatalog;
-    const model = DetailModel{ .title = selected.name, .project = selected, .related = related_storage[0..related_index] };
+    const model = DetailModel{ .seo_head = seo_head, .project = selected, .related = related_storage[0..related_index] };
     return DetailPage.renderAlloc(allocator, &model);
 }
 
-pub fn architecture(allocator: std.mem.Allocator) ![]const u8 {
-    const model = ArchitectureModel{ .title = "Koko architecture", .flagships = static_views.flagships };
+pub fn architecture(allocator: std.mem.Allocator, seo_head: w.TrustedHtml) ![]const u8 {
+    const model = ArchitectureModel{ .seo_head = seo_head, .flagships = static_views.flagships };
     return ArchitecturePage.renderAlloc(allocator, &model);
 }
 
-pub fn architectureStreaming(ctx: *w.Context) !w.Response {
-    const model = ArchitectureModel{ .title = "Koko architecture", .flagships = static_views.flagships };
+pub fn architectureStreaming(ctx: *w.Context, seo_head: w.TrustedHtml) !w.Response {
+    const model = ArchitectureModel{ .seo_head = seo_head, .flagships = static_views.flagships };
     return ArchitecturePage.streaming(ctx.allocator, model);
 }
 
-pub fn legacy(allocator: std.mem.Allocator, title: []const u8, body: []const u8) ![]const u8 {
-    const model = LegacyModel{ .title = title, .body = w.web.template.trusted(body) };
+pub fn legacy(allocator: std.mem.Allocator, seo_head: w.TrustedHtml, body: []const u8) ![]const u8 {
+    const model = LegacyModel{ .seo_head = seo_head, .body = w.web.template.trusted(body) };
     return LegacyPage.renderAlloc(allocator, &model);
 }
