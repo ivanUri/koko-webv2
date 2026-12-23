@@ -71,3 +71,19 @@ p50/p95/p99 1500/2800/3100 ns, 634,960 RPS; direct template 23 bytes,
 3300/4700/5000 ns, 290,903 RPS; streaming 23 bytes,
 4100/5800/7300 ns, 233,561 RPS; concurrent x4 23 bytes,
 11400/42800/64900 ns, 236,165 RPS. Results are machine-local, not an SLA.
+
+## KokoW integration verification — 2026-12-23
+
+The `vendor/kokow` gitlink is pinned to KokoW `715a41c` after the runtime core
+stabilization batch. On Windows x64 with Zig 0.17.1, both local application
+gates passed:
+
+| Command | Result |
+|---|---|
+| `zig build test --summary all` | PASS: 5/5 tests |
+| `zig build -Doptimize=ReleaseSafe test --summary all` | PASS: 5/5 tests |
+| `node scripts/check-browser.mjs` | BLOCKED: `google-chrome` is not installed on this host |
+
+The browser result is an environment limitation, not a passing claim. The
+submodule update is independent of the existing untracked `zig-pkg/` directory
+in this worktree, which was preserved unchanged.
