@@ -1,1 +1,40 @@
-<div class="ecosystem-hero"><h1>The Koko ecosystem</h1><p class="lead">Discover the foundations, developer tools, libraries, products and research behind Koko.</p><div class="hero-actions"><a href="/architecture">View architecture →</a></div></div>{% if show_nav %}<nav class="ecosystem-nav" aria-label="Project categories">{% for group in groups %}<a href="{{ group.anchor }}">{{ group.name }}</a>{% endfor %}</nav>{% endif %}{% for group in groups %}<section id="{{ group.id }}" class="ecosystem-section"><div class="section-heading"><h2>{{ group.name }}</h2><p>{{ group.description }}</p></div><div class="{{ group.layout }}">{% for project in group.projects %}<a class="{{ project.card_class }}" href="{{ project.href }}">{% if project.art %}<pre class="foundation-art" aria-hidden="true">{{ project.art }}</pre>{% endif %}<span class="pillar-role">{{ project.role }}</span><h3>{{ project.name }}</h3><p>{{ project.description }}</p>{% if project.status %}<span class="project-status">{{ project.status }}</span>{% endif %}<span class="project-more">Explore project <span aria-hidden="true">→</span></span></a>{% endfor %}</div></section>{% endfor %}
+<section class="registry" aria-labelledby="registry-title">
+  <div class="registry-intro">
+    <div>
+      <h1 id="registry-title">The Koko ecosystem<span>.</span></h1>
+      <p>Independent native infrastructure for the web, built with Zig.</p>
+      <a class="landing-link" href="/architecture">View architecture <span aria-hidden="true">→</span></a>
+    </div>
+    <pre class="registry-art" aria-hidden="true">·
+│···· core
+│···· apps
+│···· storage
+└···· contracts</pre>
+  </div>
+  {% if show_nav %}
+  <nav class="registry-nav" aria-label="Project categories">
+    {% for group in groups %}<a href="{{ group.anchor }}">{{ group.name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  <div class="registry-directory">
+    <table class="registry-table" role="table" aria-label="Koko project registry">
+      <thead role="rowgroup">
+        <tr role="row"><th scope="col" role="columnheader">Group</th><th scope="col" role="columnheader">Project</th><th scope="col" role="columnheader">Purpose</th><th scope="col" role="columnheader">Status</th></tr>
+      </thead>
+      {% for group in groups %}
+      <tbody id="{{ group.id }}" class="registry-group" role="rowgroup">
+        {% for project in group.projects %}
+        <tr class="registry-row" role="row">
+          {% if project.starts_group %}
+          <th rowspan="{{ group.rowspan }}" scope="rowgroup" role="rowheader" class="registry-group-name">{{ group.name }}</th>
+          {% endif %}
+          <th scope="row" role="rowheader" class="registry-project"><a href="{{ project.href }}">{{ project.name }}<span aria-hidden="true">→</span></a></th>
+          <td class="registry-purpose" role="cell">{{ project.description }}</td>
+          <td class="registry-status" role="cell" data-status="{{ project.registry_status }}">{{ project.registry_status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+</section>

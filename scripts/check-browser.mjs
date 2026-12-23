@@ -123,6 +123,32 @@ try {
         assert(await evaluate("[...document.querySelectorAll('.sdk-window button')].find(b=>b.innerText==='Agent').click(); document.querySelector('.sdk-window code').innerText.includes('semanticTree')"));
         if (width === 390) assert(await evaluate("document.querySelector('.mobile-menu summary').click(); document.querySelector('.mobile-menu').open"));
       }
+      if (path === "/ecosystem") {
+        assert.equal(await evaluate("document.querySelectorAll('.registry-row').length"), 12);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-group').length"), 5);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-nav a').length"), 5);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-group-name').length"), 5);
+        assert(await evaluate("[...document.querySelectorAll('.registry-group')].every(g=>Number(g.querySelector('.registry-group-name').getAttribute('rowspan'))===g.querySelectorAll('.registry-row').length)"));
+        assert(await evaluate("[...document.querySelectorAll('.registry-nav a')].every(a=>document.querySelector(a.getAttribute('href')))"));
+        assert(await evaluate("[...document.querySelectorAll('.registry-project a')].every(a=>a.getAttribute('href').startsWith('/projects/'))"));
+        assert.equal(await evaluate("new Set([...document.querySelectorAll('.registry-project a')].map(a=>a.getAttribute('href'))).size"), 12);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-status').length"), 12);
+        assert(await evaluate("document.querySelector('#applications .registry-status').textContent.includes('In development')"));
+        assert(await evaluate("document.querySelector('#research .registry-status').textContent.includes('Experimental')"));
+        assert(await evaluate("document.querySelector('.registry').getBoundingClientRect().width <= 1050"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.registry-intro h1')).fontFamily.includes('KokoPixel')"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.registry-table')).display"), width < 900 ? "block" : "table");
+        assert(await evaluate("[...document.querySelectorAll('.registry-row,.registry-project,.registry-purpose')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const size = await send("Page.getLayoutMetrics");
+          const { data } = await send("Page.captureScreenshot", {
+            format: "png", captureBeyondViewport: true,
+            clip: { x: 0, y: 0, width: size.cssContentSize.width, height: size.cssContentSize.height, scale: 1 }
+          });
+          await writeFile(`ui-screenshots/ecosystem-${width}.png`, Buffer.from(data, "base64"));
+        }
+      }
       if (path === "/blog" || path.startsWith("/blog/category/")) {
         const expected = path === "/blog" ? 5 : path.endsWith("/performance") ? 1 : 0;
         assert.equal(await evaluate("document.querySelectorAll('.journal-post').length"), expected);

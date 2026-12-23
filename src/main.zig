@@ -106,7 +106,17 @@ test "ecosystem exposes every project in its designated group" {
             defer std.testing.allocator.free(href);
             try std.testing.expect(std.mem.indexOf(u8, response.body, href) != null);
         }
-        try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-item") != null);
+        if (std.mem.eql(u8, url, "/ecosystem")) {
+            try std.testing.expect(std.mem.indexOf(u8, response.body, "registry-table") != null);
+            try std.testing.expectEqual(catalog.all.len, std.mem.count(u8, response.body, "class=\"registry-row\""));
+            try std.testing.expectEqual(catalog.groups.len, std.mem.count(u8, response.body, "class=\"registry-group-name\""));
+            try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-item") == null);
+            for (catalog.all) |project| {
+                if (project.status) |status| try std.testing.expect(std.mem.indexOf(u8, response.body, status) != null);
+            }
+        } else {
+            try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-item") != null);
+        }
     }
     var api = try client.get("/api/v1/projects", &.{});
     defer api.deinit();

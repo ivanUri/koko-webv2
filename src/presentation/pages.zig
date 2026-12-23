@@ -13,7 +13,8 @@ const ProjectView = struct {
     status: ?[]const u8,
     documentation: ?w.SafeUrl,
     art: ?[]const u8,
-    card_class: []const u8,
+    starts_group: bool,
+    registry_status: []const u8,
 };
 
 const GroupView = struct {
@@ -21,7 +22,7 @@ const GroupView = struct {
     anchor: w.SafeUrl,
     name: []const u8,
     description: []const u8,
-    layout: []const u8,
+    rowspan: []const u8,
     projects: []const ProjectView,
 };
 
@@ -97,7 +98,7 @@ fn foundationArt(slug: []const u8) []const u8 {
     return "{  · · ·  }";
 }
 
-fn makeStaticView(comptime project: catalog.Project, comptime flagship: bool) ProjectView {
+fn makeStaticView(comptime project: catalog.Project, comptime flagship: bool, comptime starts_group: bool) ProjectView {
     const href = std.fmt.comptimePrint("/projects/{s}", .{project.slug});
     return .{
         .slug = project.slug,
@@ -110,14 +111,17 @@ fn makeStaticView(comptime project: catalog.Project, comptime flagship: bool) Pr
         .status = project.status,
         .documentation = if (project.documentation) |value| w.SafeUrl.initComptime(value) else null,
         .art = if (flagship) foundationArt(project.slug) else null,
-        .card_class = if (flagship) "flagship-item" else "project project-card",
+        .starts_group = starts_group,
+        .registry_status = project.status orelse "—",
     };
 }
 
 const static_all: [catalog.all.len]ProjectView = blk: {
+    @setEvalBranchQuota(50_000);
     var views: [catalog.all.len]ProjectView = undefined;
     for (catalog.all, 0..) |project, view_index| {
-        views[view_index] = makeStaticView(project, std.mem.eql(u8, project.group, catalog.groups[0].name));
+        const starts_group = view_index == 0 or !std.mem.eql(u8, project.group, catalog.all[view_index - 1].group);
+        views[view_index] = makeStaticView(project, std.mem.eql(u8, project.group, catalog.groups[0].name), starts_group);
     }
     break :blk views;
 };
@@ -135,7 +139,7 @@ const static_flagships: [flagship_count]ProjectView = blk: {
     var flagship_index: usize = 0;
     for (catalog.all) |project| {
         if (!std.mem.eql(u8, project.group, catalog.groups[0].name)) continue;
-        views[flagship_index] = makeStaticView(project, true);
+        views[flagship_index] = makeStaticView(project, true, flagship_index == 0);
         flagship_index += 1;
     }
     if (flagship_index != views.len) @compileError("catalog flagship count changed; update static view bound");
@@ -143,6 +147,7 @@ const static_flagships: [flagship_count]ProjectView = blk: {
 };
 
 const static_groups: [catalog.groups.len]GroupView = blk: {
+    @setEvalBranchQuota(50_000);
     var result: [catalog.groups.len]GroupView = undefined;
     for (catalog.groups, 0..) |group, group_index| {
         var start: usize = 0;
@@ -164,7 +169,7 @@ const static_groups: [catalog.groups.len]GroupView = blk: {
             .anchor = w.SafeUrl.initComptime(anchor),
             .name = groupName(group.name),
             .description = group.description,
-            .layout = if (group_index == 0) "flagship-list" else "project-grid",
+            .rowspan = std.fmt.comptimePrint("{d}", .{count}),
             .projects = static_all[start .. start + count],
         };
     }
