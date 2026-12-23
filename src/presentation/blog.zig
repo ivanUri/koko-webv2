@@ -67,6 +67,7 @@ const TopicLink = struct {
 };
 
 const topic_links = blk: {
+    @setEvalBranchQuota(30_000);
     var links: [topics.len]TopicLink = undefined;
     for (topics, 0..) |topic, i| {
         links[i] = .{
