@@ -70,27 +70,23 @@ try {
     await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete"`), path);
     await evaluate("document.fonts.ready.then(() => true)");
   }
-  for (const width of [390, 768, 1440, 1920]) {
+  for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     for (const path of ["/", "/ecosystem", "/compatibility", "/benchmarks", "/docs/quickstart", "/blog"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/") {
         assert.equal(await evaluate("document.querySelectorAll('.flagship-item').length"), 4);
-        assert.equal(await evaluate("document.querySelectorAll('.foundation-strip a').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.foundation-strip').length"), 0);
         assert.equal(await evaluate("document.querySelectorAll('.directory-item').length"), 8);
         assert.equal(await evaluate("document.querySelectorAll('.foundation-art').length"), 4);
         assert(await evaluate("getComputedStyle(document.querySelector('.home-hero-inner')).textAlign === 'center'"));
-        assert(await evaluate("getComputedStyle(document.querySelector('.foundation-intro')).textAlign === 'center'"));
-        assert(await evaluate("Math.abs(document.querySelector('.foundation-intro .section-kicker').getBoundingClientRect().left - document.querySelector('.foundation-intro').getBoundingClientRect().left) < 2"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.landing-foundations .foundation-intro')).textAlign === 'left'"));
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1 br')).display === 'none'"), width < 1024);
-        assert.equal(await evaluate("getComputedStyle(document.querySelector('.foundation-strip strong')).fontWeight"), "600");
-        assert(await evaluate("[...document.querySelectorAll('.foundation-art, .foundation-strip a, .flagship-name, .sdk-window')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
-        assert.equal(await evaluate("getComputedStyle(document.querySelector('.foundation-strip')).gridTemplateColumns.split(' ').length"), width < 768 ? 2 : 4);
+        assert(await evaluate("[...document.querySelectorAll('.foundation-art, .flagship-item, .flagship-name, .sdk-window')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
         assert.equal(await evaluate("document.querySelectorAll('.landing-notes > a').length"), 3);
         assert(await evaluate("document.querySelectorAll('h1').length === 1"));
-        assert(await evaluate("[...document.querySelectorAll('.foundation-strip a, .directory-item, .landing-notes > a')].every(a=>a.getAttribute('href').startsWith('/'))"));
-        assert(await evaluate("document.querySelector('.foundation-strip').getBoundingClientRect().width >= 260"));
+        assert(await evaluate("[...document.querySelectorAll('.flagship-item, .directory-item, .landing-notes > a')].every(a=>a.getAttribute('href').startsWith('/'))"));
         assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
         assert(await evaluate("document.querySelector('.hero-wave').width === 960"));
         const dimensions = await evaluate("({ canvas: document.querySelector('.hero-wave').getBoundingClientRect().width, hero: document.querySelector('.home-hero').getBoundingClientRect().width, viewport: document.documentElement.clientWidth })");
@@ -102,8 +98,13 @@ try {
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontSize"), width < 640 ? "36px" : width < 768 ? "48px" : "72px");
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1')).fontWeight"), "600");
         assert(await evaluate("getComputedStyle(document.querySelector('#flagship h2')).fontFamily.includes('KokoPixel')"));
-        assert(await evaluate("getComputedStyle(document.querySelector('.hero-accent')).color === getComputedStyle(document.querySelector('.flagship-arrow')).color"));
         assert(await evaluate("getComputedStyle(document.querySelector('.flagship-list')).display === 'flex'"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.landing-foundations')).gridTemplateColumns.split(' ').length"), width < 768 ? 1 : 2);
+        assert(await evaluate("document.querySelector('.landing-foundations').getBoundingClientRect().width <= 1024"));
+        assert(await evaluate("document.querySelector('.flagship-list').getBoundingClientRect().width <= 550"));
+        assert(await evaluate("Math.abs(document.querySelector('.landing-foundations').getBoundingClientRect().left * 2 + document.querySelector('.landing-foundations').getBoundingClientRect().width - document.documentElement.clientWidth) <= 2"));
+        assert(await evaluate("document.querySelector('.sdk-window code').innerText.includes('w.Route')"));
+        assert(await evaluate("document.querySelector('.home-hero .action').getAttribute('href') === '/ecosystem'"));
         assert(await evaluate("document.fonts.load('16px KokoSans').then(f => f.length > 0)"));
         assert(await evaluate("document.fonts.load('700 16px KokoMono').then(f => f.length > 0)"));
         assert(await evaluate("document.fonts.load('600 48px KokoPixel').then(f => f.length > 0)"));
@@ -133,7 +134,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (24 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (36 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();

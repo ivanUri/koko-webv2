@@ -40,31 +40,34 @@
   scroll();
   addEventListener("scroll", scroll, { passive: true });
 
-  // Original V1 ASCII wave, with bounded frame rate and no offscreen animation.
+  // Full-bleed ASCII wave surface, with bounded frame rate and no offscreen animation.
   const canvas = $(".hero-wave");
   if (canvas) {
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      const cols = 120, rows = 40, chars = "█▓▒░ ";
+      const cols = 120, rows = 40;
       canvas.width = cols * 8; canvas.height = rows * 12;
       let visible = true, frame = 0, previous = 0;
-      const palette = Array.from({ length: 128 }, (_, i) => {
-        const n = i / 127;
-        return `oklch(${.5 + n * .3} 0.15 ${170 + n * 30} / ${.3 + n * .7})`;
+      const palette = Array.from({ length: 24 }, (_, i) => {
+        const n = i / 23;
+        return `oklch(${.48 + n * .28} 0.15 170 / ${.24 + n * .68})`;
       });
       const draw = (time) => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.font = "12px KokoMono, monospace";
-        // V1 OKLCH ramp, cached rather than rebuilding colors on every frame.
-        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-          const a = Math.sin(x * .08 + time) * Math.cos(y * .12 + time * .5);
-          const b = Math.sin(x * .05 - time * .7) * Math.sin(y * .08 + time * .3);
-          const c = Math.cos(x * .03 + y * .03 + time * .4);
-          const n = ((a + b + c) / 3 + 1) / 2;
-          const index = Math.min(4, Math.floor(n * (chars.length - 1)));
-          if (chars[index] === " ") continue;
-          ctx.fillStyle = palette[Math.max(0, Math.min(127, Math.round(n * 127)))];
-          ctx.fillText(chars[index], x * 8, y * 12 + 12);
+        ctx.font = "11px KokoMono, monospace";
+        for (let row = 0; row < 24; row++) {
+          const depth = row / 23;
+          for (let col = 0; col < cols; col++) {
+            const x = col / (cols - 1);
+            const edge = Math.pow(Math.abs(x - .5) * 2, 1.4);
+            const wave = Math.sin(x * 11 + time * .5 + depth * 3) * 25
+              + Math.cos(x * 19 - time * .4 + depth * 2) * 14;
+            const y = canvas.height * (.56 + depth * .35 - edge * .30)
+              + wave * (1 - depth * .45);
+            const intensity = Math.max(0, Math.min(23, Math.round((1 - depth * .65) * (10 + edge * 9 + Math.sin(x * 11 + time * .5) * 4))));
+            ctx.fillStyle = palette[intensity];
+            ctx.fillText((row + col) % 7 === 0 ? "+" : "·", col * 8, y);
+          }
         }
       };
       const tick = (now) => {
@@ -142,7 +145,10 @@
   }
   const sdk = $(".sdk-window");
   if (sdk) {
+    const zigCode = $("code", sdk);
+    const zigTokens = Array.from(zigCode.childNodes, node => node.cloneNode(true));
     const examples = [
+      ["main.zig", $("code", sdk).textContent, "KokoW · Route definition"],
       ["Connect", 'import { Browser } from "koko-sdk";\n\nconst browser = await Browser.connect(\n  "http://127.0.0.1:9222"\n);\nconst page = await browser.newPage();'],
       ["Agent", 'const md = await page.markdown();\nconst tree = await page.semanticTree({\n  format: "text", maxDepth: 4\n});\nconst [search] = await page.findElement({\n  role: "combobox", name: "search"\n});\nawait page.node(search.backendNodeId!).fill("Koko");'],
       ["Launch", 'const launched = await Browser.launch({\n  profile: "my-local-profile"\n});\nconst page = await launched.browser.newPage();\nawait page.goto("https://example.com");\nawait launched.close();']
@@ -154,7 +160,9 @@
     function select(index) {
       active = index;
       tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === active)));
-      $("code", sdk).textContent = examples[index][1];
+      if (index === 0) zigCode.replaceChildren(...zigTokens.map(node => node.cloneNode(true)));
+      else zigCode.textContent = examples[index][1];
+      $(".code-status", sdk).textContent = examples[index][2] || "$ npm install koko-sdk";
     }
     bar.append(...tabs);
     addCopy(bar, () => examples[active][1]);

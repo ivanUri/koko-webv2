@@ -51,7 +51,10 @@ test "native website routes" {
     try std.testing.expect(std.mem.indexOf(u8, page.body, "/assets/site.js") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "mobile-menu") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "hero-wave") != null);
-    try std.testing.expect(std.mem.indexOf(u8, page.body, "foundation-strip") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "foundation-strip") == null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "foundations-title") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "flagship-list") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "KokoW · Route definition") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "component-directory") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "/blog/2026-06-29-microbench-baseline") != null);
 }

@@ -1,11 +1,19 @@
-<section id="developers" class="landing-sdk landing-sdk-example" aria-label="Koko SDK example">
-  <p class="section-kicker">// EXAMPLE (TYPESCRIPT)</p>
-  <div class="code-window sdk-window"><div class="window-bar"><span>Connect</span><span>Agent</span><span>Launch</span></div><pre><code>import { Browser } from "koko-sdk";
+<section id="developers" class="landing-sdk landing-sdk-example" aria-label="Koko developer examples">
+  <div class="code-window sdk-window">
+    <div class="window-bar"><span>main.zig</span><span>Connect</span><span>Agent</span><span>Launch</span></div>
+    <pre><code><span class="code-keyword">const</span> w = <span class="code-keyword">@import</span>(<span class="code-string">"kokow"</span>);
 
-const browser = await Browser.connect(
-  "http://127.0.0.1:9222"
-);
-const page = await browser.newPage();</code></pre><div class="code-status">$ npm install koko-sdk</div></div>
-  <p class="sdk-summary">Connect over CDP, automate pages and extract agent-friendly state without pulling in a full Chromium stack.</p>
-  <a class="landing-link" href="/sdk">SDK documentation →</a>
+<span class="code-keyword">fn</span> home(_: *w.Context) !w.Response {
+    <span class="code-keyword">return</span> w.Response.text(<span class="code-string">"Hello from Koko!"</span>);
+}
+
+<span class="code-keyword">const</span> routes = [_]w.Route{
+    .{ .method = .GET, .pattern = <span class="code-string">"/"</span>,
+       .handler = home, .operation_id = <span class="code-string">"home"</span> },
+};</code></pre>
+    <div class="code-status">KokoW · Route definition</div>
+  </div>
+  <p class="sdk-summary">Define a native Zig route with KokoW, or connect to Koko Core using the TypeScript SDK.</p>
+  <a class="landing-link" href="/projects/web-framework">Explore KokoW →</a>
+  <a class="landing-link sdk-doc-link" href="/sdk">SDK documentation →</a>
 </section>
