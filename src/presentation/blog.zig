@@ -66,6 +66,8 @@ const TopicLink = struct {
     href: w.SafeUrl,
 };
 
+const all_posts_href = w.SafeUrl.initComptime("/blog");
+
 const topic_links = blk: {
     @setEvalBranchQuota(30_000);
     var links: [topics.len]TopicLink = undefined;
@@ -105,7 +107,7 @@ pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8) !?[]const u8 {
     var links: [topics.len + 1]TopicView = undefined;
     links[0] = .{
         .label = "All posts",
-        .href = w.SafeUrl.initComptime("/blog"),
+        .href = all_posts_href,
         .current = if (selected == null) "page" else "false",
     };
     for (topic_links, 0..) |link, i| {
