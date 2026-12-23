@@ -72,7 +72,7 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/compatibility", "/benchmarks", "/docs/quickstart", "/blog"]) {
+    for (const path of ["/", "/ecosystem", "/compatibility", "/benchmarks", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/") {
@@ -123,6 +123,28 @@ try {
         assert(await evaluate("[...document.querySelectorAll('.sdk-window button')].find(b=>b.innerText==='Agent').click(); document.querySelector('.sdk-window code').innerText.includes('semanticTree')"));
         if (width === 390) assert(await evaluate("document.querySelector('.mobile-menu summary').click(); document.querySelector('.mobile-menu').open"));
       }
+      if (path === "/blog" || path.startsWith("/blog/category/")) {
+        const expected = path === "/blog" ? 5 : path.endsWith("/performance") ? 1 : 0;
+        assert.equal(await evaluate("document.querySelectorAll('.journal-post').length"), expected);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list a').length"), 10);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list [aria-current=page]').length"), 1);
+        assert.equal(await evaluate("document.querySelector('.journal-topic-list [aria-current=page]').getAttribute('href')"), path);
+        assert.equal(await evaluate("document.querySelector('.journal-count').textContent.trim()"), expected + (expected === 1 ? " article" : " articles"));
+        assert.equal(await evaluate("Boolean(document.querySelector('.journal-empty'))"), expected === 0);
+        assert(await evaluate("document.querySelector('.journal').getBoundingClientRect().width <= 1080"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.journal-intro h1')).fontFamily.includes('KokoPixel')"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.journal-layout')).gridTemplateColumns.split(' ').length"), width < 900 ? 1 : 2);
+        assert(await evaluate("document.querySelector('.journal-rss').getAttribute('href') === '/feed.xml'"));
+        if (path === "/blog" && (width === 390 || width === 1440)) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const size = await send("Page.getLayoutMetrics");
+          const { data } = await send("Page.captureScreenshot", {
+            format: "png", captureBeyondViewport: true,
+            clip: { x: 0, y: 0, width: size.cssContentSize.width, height: size.cssContentSize.height, scale: 1 }
+          });
+          await writeFile(`ui-screenshots/blog-${width}.png`, Buffer.from(data, "base64"));
+        }
+      }
       if (path === "/compatibility") {
         assert.equal(await evaluate("document.querySelectorAll('.dashboard-table tbody tr').length"), 50);
         assert(await evaluate("document.querySelector('.dash-pagination').innerText.includes('1204 matching APIs')"));
@@ -134,7 +156,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (36 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (48 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();

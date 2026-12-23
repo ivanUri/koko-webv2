@@ -2,6 +2,7 @@ const w = @import("kokow");
 const catalog = @import("../../application/catalog.zig");
 const pages = @import("../../presentation/pages.zig");
 const legacy = @import("../../presentation/legacy_pages.zig");
+const blog = @import("../../presentation/blog.zig");
 
 fn secure(response: w.Response) w.Response {
     var result = response;
@@ -36,6 +37,10 @@ fn projects(ctx: *w.Context) !w.Response {
 fn migrated(ctx: *w.Context) !w.Response {
     const page = legacy.find(ctx.request.path) orelse return secure(w.Response.html(try pages.legacy(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/\">Return home</a></p>"))).withStatus(.not_found);
     return secure(w.Response.html(try pages.legacy(ctx.allocator, page.title, page.body)));
+}
+fn blogIndex(ctx: *w.Context) !w.Response {
+    const html = try blog.render(ctx.allocator, ctx.param("slug")) orelse return secure(w.Response.html(try pages.legacy(ctx.allocator, "Not found", "<h1>Page not found</h1><p><a href=\"/blog\">Return to engineering notes</a></p>"))).withStatus(.not_found);
+    return secure(w.Response.html(html));
 }
 const assets = [_]w.web.assets.File{
     .{ .path = "/icon.svg", .content_type = "image/svg+xml", .bytes = @embedFile("icon_svg"), .cache = .revalidate },
@@ -81,9 +86,9 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/compatibility", .handler = migrated },
     .{ .method = .GET, .pattern = "/docs", .handler = migrated },
     .{ .method = .GET, .pattern = "/docs/:slug", .handler = migrated },
-    .{ .method = .GET, .pattern = "/blog", .handler = migrated },
+    .{ .method = .GET, .pattern = "/blog", .handler = blogIndex },
     .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
-    .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = migrated },
+    .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = blogIndex },
     .{ .method = .GET, .pattern = "/feed.xml", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/sitemap.xml", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/llms.txt", .handler = asset_handler },

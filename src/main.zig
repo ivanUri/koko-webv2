@@ -127,3 +127,30 @@ test "ecosystem exposes every project in its designated group" {
         if (project.status) |status| try std.testing.expect(std.mem.indexOf(u8, detail.body, status) != null);
     }
 }
+
+test "journal index and every topic are rendered on the server" {
+    const blog = @import("presentation/blog.zig");
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var index = try client.get("/blog", &.{});
+    defer index.deinit();
+    try std.testing.expectEqual(w.Status.ok, index.status);
+    try std.testing.expectEqual(@as(usize, 5), std.mem.count(u8, index.body, "class=\"journal-post\""));
+    try std.testing.expect(std.mem.indexOf(u8, index.body, "5 articles") != null);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "aria-current=\"page\""));
+    try std.testing.expect(std.mem.indexOf(u8, index.body, "href=\"/feed.xml\"") != null);
+    for (blog.topics) |topic| {
+        const path = try std.fmt.allocPrint(std.testing.allocator, "/blog/category/{s}", .{topic.slug});
+        defer std.testing.allocator.free(path);
+        var response = try client.get(path, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.ok, response.status);
+        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, response.body, "aria-current=\"page\""));
+        const active = try std.fmt.allocPrint(std.testing.allocator, "href=\"{s}\" aria-current=\"page\"", .{path});
+        defer std.testing.allocator.free(active);
+        try std.testing.expect(std.mem.indexOf(u8, response.body, active) != null);
+        const count = std.mem.count(u8, response.body, "class=\"journal-post\"");
+        const empty = std.mem.indexOf(u8, response.body, "No published articles in this category.") != null;
+        try std.testing.expectEqual(count == 0, empty);
+    }
+}

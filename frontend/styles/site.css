@@ -596,3 +596,55 @@ main:has(.home-hero){width:100%;max-width:none;padding:0}
   .landing-foundations .flagship-name h3{font-size:1.25rem}
 }
 @media(prefers-reduced-motion:reduce){.landing-foundations .flagship-arrow{transition:none}}
+
+/* Engineering journal: one bounded, editorial layout for the index and topics. */
+.journal{max-width:1080px;margin-inline:auto;min-width:0}
+.journal-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;padding-block:20px 34px;border-bottom:1px solid var(--border)}
+.journal-intro h1{font-family:var(--font-heading);font-size:clamp(2.25rem,5vw,3.75rem);line-height:1.1;margin:0 0 14px;letter-spacing:-.025em;font-weight:600}
+.journal-intro h1 span{color:var(--primary)}
+.journal-intro p{max-width:65ch;color:var(--muted-foreground);font-size:1.0625rem;line-height:1.6;margin:0}
+.journal-art{color:var(--primary);font:400 .875rem/1.2 var(--font-mono);white-space:pre;overflow-wrap:normal;margin:0;opacity:.72;user-select:none}
+.journal-utilities{display:flex;justify-content:flex-end;padding-block:12px 30px}
+.journal-rss{font:400 .8125rem/1.5 var(--font-mono)}
+.journal-layout{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:40px;align-items:start}
+.journal-topics{display:block;width:100%;max-width:none;padding:0;margin:0;min-width:0;position:sticky;top:108px}
+.journal-topics h2{font:400 1.375rem/1.3 var(--font-heading);margin:0 0 20px;color:var(--foreground)}
+.journal-topic-list{display:grid;list-style:none;margin:0;padding:0;gap:3px}
+.journal-topic-list li{min-width:0}
+.journal-topic-list a{display:block;border-left:2px solid transparent;padding:7px 10px 7px 13px;font:400 .875rem/1.45 var(--font-mono);color:var(--muted-foreground);text-decoration:none;transition:color .15s,border-color .15s}
+.journal-topic-list a[aria-current="page"]{color:var(--primary);border-left-color:var(--primary)}
+.journal-topic-list a:hover,.journal-topic-list a:focus-visible{color:var(--foreground)}
+.journal-feed{min-width:0}
+.journal-feed-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:15px;border-bottom:1px solid var(--border)}
+.journal-feed-header h2{font:600 1.125rem/1.4 var(--font-sans);margin:0;color:var(--foreground)}
+.journal-count{font:400 .8125rem/1.5 var(--font-mono);color:var(--muted-foreground);white-space:nowrap}
+.journal-post{position:relative;min-width:0;padding:20px 30px 20px 0;border-bottom:1px solid var(--border)}
+.journal-post h3{font:600 clamp(1.0625rem,1.8vw,1.25rem)/1.45 var(--font-sans);letter-spacing:-.018em;margin:0 0 9px}
+.journal-post-link{color:var(--foreground);text-decoration:none}
+.journal-post-link:hover,.journal-post-link:focus-visible{color:var(--primary);text-decoration:none}
+.journal-arrow{position:absolute;right:0;top:50%;transform:translateY(-50%);color:var(--muted-foreground);font:400 1.125rem/1 var(--font-mono);transition:color .15s}
+.journal-post-link:hover .journal-arrow,.journal-post-link:focus-visible .journal-arrow{color:var(--primary)}
+.journal-meta{display:flex;gap:5px 9px;align-items:baseline;flex-wrap:wrap;font:400 .8125rem/1.5 var(--font-mono);color:var(--muted-foreground)}
+.journal-meta a{color:var(--primary)}
+.journal-empty{padding-block:28px 36px;border-bottom:1px solid var(--border);color:var(--muted-foreground)}
+.journal-empty p{margin:0 0 14px}
+@media(max-width:899px){
+  .journal-intro{grid-template-columns:minmax(0,1fr);padding-top:8px}
+  .journal-art{display:none}
+  .journal-layout{grid-template-columns:minmax(0,1fr);gap:30px}
+  .journal-topics{position:static}
+  .journal-topics h2{font-size:1.2rem;margin-bottom:10px}
+  .journal-topic-list{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:4px 3px 9px;scrollbar-width:thin}
+  .journal-topic-list li{flex:none}
+  .journal-topic-list a{white-space:nowrap;border:1px solid var(--border);padding:7px 10px;border-radius:4px}
+  .journal-topic-list a[aria-current="page"]{border-color:var(--primary);background:color-mix(in oklab,var(--primary) 9%,transparent)}
+  .journal-utilities{padding-bottom:18px}
+}
+@media(max-width:479px){
+  .journal-intro{padding-block:0 24px}
+  .journal-intro p{font-size:.9375rem}
+  .journal-feed-header h2{font-size:1rem}
+  .journal-post{padding:17px 22px 17px 0}
+  .journal-meta{font-size:.75rem;gap:4px 7px}
+}
+@media(prefers-reduced-motion:reduce){.journal-topic-list a,.journal-arrow{transition:none}}
