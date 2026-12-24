@@ -80,7 +80,7 @@ fn foundationArt(slug: []const u8) []const u8 {
 }
 
 fn makeStaticView(comptime project: catalog.Project, comptime flagship: bool, comptime starts_group: bool) ProjectView {
-    const href = std.fmt.comptimePrint("/projects/{s}", .{project.slug});
+    const href: []const u8 = if (std.mem.eql(u8, project.slug, "core")) "/core" else std.fmt.comptimePrint("/projects/{s}", .{project.slug});
     return .{
         .slug = project.slug,
         .name = project.name,

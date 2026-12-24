@@ -1,3 +1,4 @@
+const std = @import("std");
 const w = @import("kokow");
 const catalog = @import("../../application/catalog.zig");
 const pages = @import("../../presentation/pages.zig");
@@ -49,8 +50,14 @@ fn architecture(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup("/architecture") orelse unreachable;
     return secure(ctx, try pages.architectureStreaming(ctx, try seo.headFor(ctx.allocator, meta)), meta.indexable);
 }
+const core_redirect_headers = [_]w.Header{.{ .name = "location", .value = "/core" }};
+fn coreRedirect(ctx: *w.Context) !w.Response {
+    return secure(ctx, .{ .status = @enumFromInt(308), .headers = &core_redirect_headers }, true);
+}
+
 fn project(ctx: *w.Context) !w.Response {
     const slug = ctx.param("slug") orelse return pageNotFound(ctx);
+    if (std.mem.eql(u8, slug, "core")) return coreRedirect(ctx);
     const item = catalog.find(slug) orelse return pageNotFound(ctx);
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     return secure(ctx, w.Response.html(try pages.detail(ctx.allocator, item, try seo.headFor(ctx.allocator, meta))), meta.indexable);
@@ -80,6 +87,7 @@ fn blogIndex(ctx: *w.Context) !w.Response {
 // genuine 404 and no request-provided host is used in Location.
 fn fallback(ctx: *w.Context) !w.Response {
     const path = ctx.request.path;
+    if (std.mem.eql(u8, path, "/projects/core/")) return coreRedirect(ctx);
     if (path.len > 1 and path[path.len - 1] == '/') {
         if (metadata.lookup(path[0 .. path.len - 1])) |entry| {
             const headers = try ctx.allocator.alloc(w.Header, 1);

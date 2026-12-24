@@ -1,1 +1,92 @@
-<h1>A lightweight headless browser runtime for AI agents</h1><p class="lead">Zig and V8 for JavaScript execution, CDP automation and structured web extraction.</p><h2>Controlled execution</h2><p>Koko targets programmable navigation, JavaScript execution and DOM extraction without a full desktop browser. Verify required APIs against your workload.</p><h2>CDP and MCP</h2><p>Use documented browser automation and agent interfaces; command support depends on the runtime revision.</p><div class="grid"><a class="project" href="/sdk">SDK integration</a><a class="project" href="/docs/quickstart">Quick start</a><a class="project" href="/compatibility">Web API compatibility</a><a class="project" href="/benchmarks">Benchmark evidence</a></div><p><a class="action" href="https://github.com/ivanUri/koko-core">Source and releases</a></p>
+<article class="core-detail" aria-labelledby="core-title">
+  <section class="core-hero" id="overview">
+    <nav class="core-breadcrumb" aria-label="Breadcrumb"><a href="/ecosystem">Ecosystem</a><span aria-hidden="true">/</span><span aria-current="page">Koko Core</span></nav>
+    <div class="core-hero-grid">
+      <div class="core-intro">
+        <p class="core-kicker">Browser runtime</p>
+        <h1 id="core-title">Koko Core</h1>
+        <p class="core-tagline">A browser built for agents.</p>
+        <p class="core-lead">A lightweight headless browser runtime built with Zig and V8 for JavaScript execution, automation and structured web extraction.</p>
+        <div class="core-actions"><a class="core-button core-button-primary" href="/docs/quickstart">Quick start <span aria-hidden="true">→</span></a><a class="core-button" href="https://github.com/ivanUri/koko-core">View on GitHub <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <figure class="core-engine-art" aria-label="Three conceptual layers of Koko Core: DOM, V8 and CDP or MCP">
+        <svg viewBox="0 0 480 380" role="img" aria-labelledby="core-art-title" xmlns="http://www.w3.org/2000/svg">
+          <title id="core-art-title">Isometric wireframe of browser runtime layers</title>
+          <defs>
+            <pattern id="core-dot-grid" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .55 -1 .55 0 0)"><circle cx="4" cy="4" r="1" fill="currentColor" opacity=".26"/></pattern>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+            <path d="M55 98V278 M200 19V198 M345 98V278 M200 177V356" stroke-dasharray="2 5" opacity=".47"/>
+            <path d="M200 199 345 278 200 356 55 278Z" fill="url(#core-dot-grid)"/>
+            <path d="M200 109 345 188 200 266 55 188Z" fill="url(#core-dot-grid)"/>
+            <path d="M200 19 345 98 200 177 55 98Z" fill="url(#core-dot-grid)"/>
+            <path d="M200 62 254 91 200 121 146 91Z M154 96 200 121 246 96" stroke-width="1.5"/>
+            <path d="m177 87 8-4 m-1 8 8-4 m-1 8 8-4" stroke-width="2" stroke-linecap="round"/>
+            <path d="m180 167-15 8 15 8 m40-16 15 8-15 8 m-10-18-14 23" stroke-width="1.8"/>
+            <path d="M200 243 233 261 200 279 167 261Z M200 255 233 273 200 291 167 273Z M200 267 233 285 200 303 167 285Z" stroke-width="1.3"/>
+            <path d="M332 91H411 M332 181H411 M332 271H411" stroke-dasharray="2 4" opacity=".8"/>
+            <g fill="currentColor" stroke="none"><rect x="329" y="88" width="6" height="6"/><rect x="329" y="178" width="6" height="6"/><rect x="329" y="268" width="6" height="6"/></g>
+            <path d="M196 19h8m-4-4v8 M51 98h8m-4-4v8 M341 98h8m-4-4v8 M196 356h8m-4-4v8"/>
+          </g>
+          <g fill="currentColor" class="core-art-text"><text x="417" y="95">DOM</text><text x="417" y="185">V8</text><text x="417" y="275">CDP</text><text x="417" y="291">MCP</text></g>
+        </svg>
+      </figure>
+    </div>
+  </section>
+  <nav class="core-section-nav" aria-label="Core page sections">
+    <a href="#overview" aria-current="location">Overview</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#benchmarks">Benchmarks</a><a href="#quick-start">Quick start</a>
+  </nav>
+  <section id="architecture" class="core-section core-architecture" aria-labelledby="core-architecture-title">
+    <div>
+      <h2 id="core-architecture-title">Execute. Inspect. Extract.</h2>
+      <p>Run the web under program control. Core targets controlled navigation, JavaScript execution and DOM extraction, so agents can interact with pages, observe the results and retrieve structured content without a full desktop browser.</p>
+      <p class="core-architecture-note">Zig runtime · V8 JavaScript engine</p>
+      <a class="core-link" href="/docs/architecture">Runtime architecture <span aria-hidden="true">→</span></a>
+    </div>
+    <figure class="core-flow" aria-label="Conceptual execution flow from CDP, MCP and SDK through runtime and lifecycle, DOM and Web APIs and V8 execution, to HTML, Markdown or JSON output">
+      <div class="core-flow-box">CDP / MCP / SDK</div><span class="core-flow-arrow" aria-hidden="true">↓</span>
+      <div class="core-flow-box">Runtime &amp; lifecycle</div>
+      <div class="core-flow-split" aria-hidden="true"><span></span><span></span></div>
+      <div class="core-flow-pair"><div class="core-flow-box">DOM &amp; Web APIs</div><div class="core-flow-box">V8 execution</div></div>
+      <div class="core-flow-merge" aria-hidden="true"><span></span><span></span></div><span class="core-flow-arrow" aria-hidden="true">↓</span>
+      <div class="core-flow-box">HTML / Markdown / JSON</div>
+    </figure>
+  </section>
+  <section id="capabilities" class="core-capabilities" aria-label="Core capabilities">
+    <div class="core-feature"><pre aria-hidden="true">+-----+
+| &gt;_  |
++-----+</pre><div><h2>CDP automation</h2><p>Drive and inspect pages over Chrome DevTools Protocol using documented commands.</p></div></div>
+    <div class="core-feature"><pre aria-hidden="true"> .---.
+| o o |
+|  -  |
+ '---'</pre><div><h2>MCP agent tools</h2><p>Give AI agents a standard interface to navigate, evaluate and extract structured content.</p></div></div>
+    <div class="core-feature"><pre aria-hidden="true"> ┌─┐
+ └─┼─►
+   └─►</pre><div><h2>Controlled navigation</h2><p>Choose readiness conditions and explicit timeouts for loading, lifecycle and network state.</p></div></div>
+    <div class="core-feature"><pre aria-hidden="true">┌─────┐
+│  ▄▆ │
+│▂▅██ │
+└─────┘</pre><div><h2>Journey observability</h2><p>Inspect network, DOM and runtime signals as structured events to understand page behavior.</p></div></div>
+    <div class="core-feature"><pre aria-hidden="true">{
+  ...
+}</pre><div><h2>Structured extraction</h2><p>Export observed web content as HTML, Markdown or JSON for downstream workflows.</p></div></div>
+    <div class="core-feature"><pre aria-hidden="true">  ╱╲
+ ╱──╲
+ ╲──╱
+  ╲╱</pre><div><h2>Profiles &amp; sessions</h2><p>Manage isolated sessions, cookies and storage state across controlled execution tasks.</p></div></div>
+  </section>
+  <section id="benchmarks" class="core-section core-benchmark" aria-labelledby="core-benchmark-title">
+    <h2 id="core-benchmark-title">Measured, not assumed.</h2>
+    <p>Navigation geomean · local static fixtures only · lower is better</p>
+    <div class="core-benchmark-chart" role="group" aria-label="Historical navigation time normalized to Chromium: Koko 0.22 times, Chromium 1.00 times">
+      <div class="core-benchmark-row"><strong>Koko</strong><div class="core-bar-track"><div class="core-bar core-bar-koko"></div><span>0.22×</span></div></div>
+      <div class="core-benchmark-row"><strong>Chromium</strong><div class="core-bar-track"><div class="core-bar core-bar-chromium"></div><span>1.00×</span></div></div>
+    </div>
+    <div class="core-evidence"><p>Historical snapshot · <time datetime="2026-06-29">2026-06-29</time></p><div><a class="core-link" href="/benchmarks">View benchmarks <span aria-hidden="true">→</span></a><a class="core-link" href="/compatibility">Web API compatibility <span aria-hidden="true">→</span></a></div></div>
+    <p class="core-scope">Core is under active development. These fixture measurements do not establish universal performance or Chromium compatibility. Verify the Web APIs and protocol commands required by your workload.</p>
+  </section>
+  <section id="quick-start" class="core-section core-start" aria-labelledby="core-start-title">
+    <h2 id="core-start-title">Start building with Core</h2>
+    <div class="core-start-links"><a href="/docs/quickstart"><span aria-hidden="true">▤</span> Quick start <span aria-hidden="true">→</span></a><a href="/sdk"><span aria-hidden="true">◇</span> SDK reference <span aria-hidden="true">→</span></a><a href="/docs/architecture"><span aria-hidden="true">▱</span> Runtime architecture <span aria-hidden="true">→</span></a></div>
+  </section>
+</article>

@@ -72,9 +72,27 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
+      if (path === "/core") {
+        assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
+        assert.equal(await evaluate("document.querySelector('h1').textContent"), "Koko Core");
+        assert.equal(await evaluate("document.querySelectorAll('.core-feature').length"), 6);
+        assert.equal(await evaluate("document.querySelectorAll('.core-section-nav a').length"), 5);
+        assert(await evaluate("[...document.querySelectorAll('.core-section-nav a')].every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert(await evaluate("document.querySelector('.core-benchmark').textContent.includes('2026-06-29')"));
+        assert(await evaluate("document.querySelector('.core-button-primary').getAttribute('href')==='/docs/quickstart'"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.core-hero-grid')).gridTemplateColumns.split(' ').length === (innerWidth <= 670 ? 1 : 2)"));
+        assert(await evaluate("[...document.querySelectorAll('.core-engine-art,.core-flow,.core-feature,.core-benchmark-row')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: await evaluate("({x:0,y:0,width:innerWidth,height:document.documentElement.scrollHeight,scale:1})") });
+          await writeFile(`ui-screenshots/core-${width}.png`, Buffer.from(data, "base64"));
+        }
+        await evaluate("document.querySelector('.core-section-nav a[href=\"#benchmarks\"]').click();true");
+        await until(() => evaluate("location.hash==='#benchmarks'"), "Core benchmark anchor");
+      }
       if (path === "/") {
         assert.equal(await evaluate("document.querySelectorAll('.flagship-item').length"), 4);
         assert.equal(await evaluate("document.querySelectorAll('.foundation-strip').length"), 0);
@@ -130,7 +148,7 @@ try {
         assert.equal(await evaluate("document.querySelectorAll('.registry-group-name').length"), 5);
         assert(await evaluate("[...document.querySelectorAll('.registry-group')].every(g=>Number(g.querySelector('.registry-group-name').getAttribute('rowspan'))===g.querySelectorAll('.registry-row').length)"));
         assert(await evaluate("[...document.querySelectorAll('.registry-nav a')].every(a=>document.querySelector(a.getAttribute('href')))"));
-        assert(await evaluate("[...document.querySelectorAll('.registry-project a')].every(a=>a.getAttribute('href').startsWith('/projects/'))"));
+        assert(await evaluate("[...document.querySelectorAll('.registry-project a')].every(a=>a.getAttribute('href')==='/core'||a.getAttribute('href').startsWith('/projects/'))"));
         assert.equal(await evaluate("new Set([...document.querySelectorAll('.registry-project a')].map(a=>a.getAttribute('href'))).size"), 12);
         assert.equal(await evaluate("document.querySelectorAll('.registry-status').length"), 12);
         assert(await evaluate("document.querySelector('#applications .registry-status').textContent.includes('In development')"));
@@ -207,7 +225,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (54 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (60 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();

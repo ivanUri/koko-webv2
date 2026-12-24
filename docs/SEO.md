@@ -56,3 +56,11 @@ Before switching the production deployment:
 
 Search indexing is not guaranteed by metadata or sitemap generation. No
 submission, external analytics or deployment credentials are included in CI.
+
+## Core detail URL
+
+The dedicated Core project detail retains the published V1 route `/core` as
+its only indexable canonical URL. `/projects/core` (including a trailing slash)
+returns a permanent 308 to `/core`. Homepage and ecosystem links use the canonical
+route, while the JSON project catalog retains the existing `core` slug. Other
+project detail URLs and metadata remain unchanged.

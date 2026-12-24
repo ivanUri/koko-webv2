@@ -11,6 +11,7 @@ const existingProjects = [
     "core", "web-framework", "storage", "idl", "sdk", "observatory",
     "websocket", "mcp", "markdown", "v8", "watch", "captcha",
 ].map(slug => `/projects/${slug}`);
+const coreAlias = "/projects/core";
 const emptyTopics = new Set(["fingerprint", "dev-story", "automation", "research"].map(slug => `/blog/category/${slug}`));
 const articlePaths = new Set(manifest.routes.filter(path => /^\/blog\/(?!category\/)[^/]+$/.test(path)));
 const executable = process.env.KOKO_WEB_BINARY || (process.platform === "win32" ? "zig-out/bin/koko-web.exe" : "zig-out/bin/koko-web");
@@ -192,10 +193,10 @@ async function run(production, port) {
         });
         for (const path of existingProjects) assert.ok(dynamicProjectPaths.includes(path), label + " lost project registry path: " + path);
 
-        const paths = [...new Set([...manifest.routes, ...existingProjects, ...dynamicProjectPaths])].sort();
+        const paths = [...new Set([...manifest.routes, ...existingProjects, ...dynamicProjectPaths])].filter(path => path !== coreAlias).sort();
         const expected = new Set(paths);
         const indexed = new Set(paths.filter(path => !emptyTopics.has(path)));
-        const registered = new Set([...paths, "/api/v1/projects", "/health", "/sitemap.xml", "/robots.txt", "/feed.xml", "/llms.txt", "/opengraph-image"]);
+        const registered = new Set([...paths, coreAlias, "/api/v1/projects", "/health", "/sitemap.xml", "/robots.txt", "/feed.xml", "/llms.txt", "/opengraph-image"]);
         const titleSeen = new Map();
         const articleDates = new Map();
 
@@ -207,6 +208,11 @@ async function run(production, port) {
             if (production) checkKnownLinks(text, path, registered);
         }
 
+        for (const path of [coreAlias, coreAlias + "/"]) {
+            const alias = await fetchText(origin, path);
+            assert.equal(alias.response.status, 308, label + " Core alias redirect");
+            assert.equal(alias.response.headers.get("location"), "/core", label + " Core canonical destination");
+        }
         const sitemap = await fetchText(origin, "/sitemap.xml");
         assert.equal(sitemap.response.status, 200, label + " sitemap");
         assert.match(sitemap.response.headers.get("content-type") || "", /xml/i, label + " sitemap MIME type");

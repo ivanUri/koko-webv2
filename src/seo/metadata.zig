@@ -85,8 +85,11 @@ const page_entries = [_]Metadata{
 
 const project_entries = blk: {
     @setEvalBranchQuota(30_000);
-    var result: [projects.all.len]Metadata = undefined;
-    for (projects.all, 0..) |project, i| {
+    // Core keeps its original V1 canonical route, /core.
+    var result: [projects.all.len - 1]Metadata = undefined;
+    var i: usize = 0;
+    for (projects.all) |project| {
+        if (std.mem.eql(u8, project.slug, "core")) continue;
         result[i] = .{
             .path = std.fmt.comptimePrint("/projects/{s}", .{project.slug}),
             .title = std.fmt.comptimePrint("{s} — {s} | Koko", .{ project.name, project.role }),
@@ -94,7 +97,9 @@ const project_entries = blk: {
             .kind = .project,
             .repository = project.repository,
         };
+        i += 1;
     }
+    if (i != result.len) @compileError("unexpected Core alias registry size");
     break :blk result;
 };
 
@@ -139,6 +144,8 @@ test "SEO metadata paths and titles are unique and article dates are sourced" {
         }
     }
     try std.testing.expect(lookup("/missing") == null);
+    try std.testing.expect(lookup("/projects/core") == null);
+    try std.testing.expect(lookup("/core") != null);
     try std.testing.expect(!canIndex(not_found, true));
     try std.testing.expect(!canIndex(lookup("/blog/category/research").?, true));
 }

@@ -27,7 +27,7 @@ pub fn main(init: std.process.Init) !void {
 test "native website routes" {
     const app = try w.App.init(&routes.all, &.{});
     const client = w.TestClient.init(std.testing.allocator, app);
-    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/projects/core", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt", "/feed.xml", "/sitemap.xml", "/llms.txt" }) |path| {
+    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt", "/feed.xml", "/sitemap.xml", "/llms.txt" }) |path| {
         var response = try client.get(path, &.{});
         defer response.deinit();
         try std.testing.expectEqual(w.Status.ok, response.status);
@@ -109,7 +109,10 @@ test "ecosystem exposes every project in its designated group" {
             offset += pos + anchor.len;
         }
         for (catalog.all) |project| {
-            const href = try std.fmt.allocPrint(std.testing.allocator, "href=\"/projects/{s}\"", .{project.slug});
+            const href = if (std.mem.eql(u8, project.slug, "core"))
+                try std.testing.allocator.dupe(u8, "href=\"/core\"")
+            else
+                try std.fmt.allocPrint(std.testing.allocator, "href=\"/projects/{s}\"", .{project.slug});
             defer std.testing.allocator.free(href);
             try std.testing.expect(std.mem.indexOf(u8, response.body, href) != null);
         }
@@ -132,7 +135,10 @@ test "ecosystem exposes every project in its designated group" {
     defer std.testing.allocator.free(map);
     try std.testing.expectEqual(w.Status.ok, api.status);
     for (catalog.all) |project| {
-        const path = try std.fmt.allocPrint(std.testing.allocator, "/projects/{s}", .{project.slug});
+        const path = if (std.mem.eql(u8, project.slug, "core"))
+            try std.testing.allocator.dupe(u8, "/core")
+        else
+            try std.fmt.allocPrint(std.testing.allocator, "/projects/{s}", .{project.slug});
         defer std.testing.allocator.free(path);
         var detail = try client.get(path, &.{});
         defer detail.deinit();
@@ -192,5 +198,24 @@ test "documentation uses one shared navigation and keeps every article route" {
             try std.testing.expectEqual(registry.entry_count, std.mem.count(u8, page.body, "class=\"docs-nav-link\""));
             try std.testing.expect(std.mem.indexOf(u8, page.body, "class=\"sidebar\"") == null);
         }
+    }
+}
+
+test "Core project detail is the canonical V1 route" {
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var page = try client.get("/core", &.{});
+    defer page.deinit();
+    try std.testing.expectEqual(w.Status.ok, page.status);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
+    try std.testing.expectEqual(@as(usize, 6), std.mem.count(u8, page.body, "class=\"core-feature\""));
+    for ([_][]const u8{ "id=\"overview\"", "id=\"architecture\"", "id=\"capabilities\"", "id=\"benchmarks\"", "id=\"quick-start\"", "2026-06-29", "local static fixtures only", "https://github.com/ivanUri/koko-core" }) |fragment| {
+        try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
+    }
+    for ([_][]const u8{ "/projects/core", "/projects/core/" }) |path| {
+        var alias = try client.get(path, &.{});
+        defer alias.deinit();
+        try std.testing.expectEqual(@as(w.Status, @enumFromInt(308)), alias.status);
+        try std.testing.expectEqualStrings("/core", alias.header("location") orelse "");
     }
 }
