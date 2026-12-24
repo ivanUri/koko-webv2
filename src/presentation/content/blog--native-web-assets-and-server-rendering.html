@@ -43,6 +43,42 @@
 
   <p>This is useful when an application has more than one consumer. Search engines and no-script clients can use the HTML document, while an interactive client can use the same route system or a generated API contract.</p>
 
+  <h2>Follow the request from URL to document</h2>
+
+  <p>A robust server-rendered page has a simple request path. The router selects a known page handler, the application prepares a view model, the template renderer produces escaped HTML, and the response policy adds headers such as content type, cache behavior and security controls.</p>
+
+  <p>Each stage should have a narrow responsibility. Routing should not load arbitrary files. Templates should not decide authorization. Asset serving should not guess whether a URL is public. Keeping these decisions separate makes a rendering change less likely to create a security or caching regression.</p>
+
+  <h2>Cache policy should describe the asset</h2>
+
+  <p>Not every file has the same lifetime. A content hash or versioned URL can often be cached immutably. A stable URL whose bytes may change needs revalidation. HTML usually needs a shorter policy than a fingerprinted font or image.</p>
+
+  <p>KokoW's explicit asset manifest gives the application a place to declare that difference. ETags and conditional requests can reduce repeated transfers, but they do not replace a deployment's cache invalidation plan. If a URL is reused for different bytes, the application must decide how clients discover the new representation.</p>
+
+  <h2>Server rendering and accessibility</h2>
+
+  <p>SEO and accessibility benefit from many of the same decisions: a meaningful document title, one clear primary heading, descriptive link text, semantic sections and content that is available without executing a script.</p>
+
+  <p>Progressive enhancement also improves failure behavior. If an optional script fails because of a browser extension, a transient asset error or a policy restriction, the page can still expose its navigation and core information. This is particularly valuable for documentation, support pages and technical content.</p>
+
+  <h2>An SEO checklist for native HTML</h2>
+
+  <ul>
+    <li>Give every indexable page one stable canonical URL.</li>
+    <li>Write a specific title and description for the search intent.</li>
+    <li>Use a single descriptive H1 and a logical H2/H3 hierarchy.</li>
+    <li>Link related pages with crawlable, descriptive anchors.</li>
+    <li>Return a genuine 404 for unknown content routes.</li>
+    <li>Keep sitemap, RSS and structured data derived from the same registry.</li>
+    <li>Mark preview and operational routes as non-indexable.</li>
+  </ul>
+
+  <h2>The trade-off: explicitness over convenience</h2>
+
+  <p>An allowlisted asset manifest and server-rendered templates require more deliberate setup than pointing a static server at an entire directory. That additional work buys a smaller public surface and a clearer review boundary.</p>
+
+  <p>It also keeps the frontend replaceable. A team can introduce a client-side island or a separate application later without turning today's page into a dependency on tomorrow's build system.</p>
+
   <h2>What this approach does not promise</h2>
 
   <p>Embedding assets in a native binary does not solve every deployment problem. TLS termination, CDN policy, compression strategy, invalidation and observability still belong to the deployment design. Server rendering also does not remove the need for good content, accessible markup or careful performance measurement.</p>

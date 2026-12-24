@@ -56,6 +56,40 @@
 
   <p>KokoW provides the route, request, response and service boundaries where those decisions can be applied consistently. The framework does not turn generated types into a substitute for domain design.</p>
 
+  <h2>What should a contract own?</h2>
+
+  <p>A useful contract describes facts that multiple consumers need to agree on. Names, required fields, value shapes and operation results are good candidates because a server, a generated client and a test can all depend on them.</p>
+
+  <p>A contract should be more cautious about details that belong to one deployment. Internal database columns, retry timing, queue topology and infrastructure credentials are not public service semantics. Keeping them out of the contract makes the public API smaller and gives the implementation room to change.</p>
+
+  <h2>HTTP mapping is where public URLs become intentional</h2>
+
+  <p>Two applications can expose the same service operation through different HTTP shapes. One may use a resource-oriented URL, another may use an action endpoint, and a third may expose the operation through a non-HTTP transport. KokoW keeps that mapping decision separate so the service contract does not have to carry every transport convention.</p>
+
+  <p>The mapping layer is also the right place to document status codes and projections. A client should know whether a successful write returns a resource, an acknowledgement or no body at all. Those choices become much easier to review when they are represented as API metadata instead of hidden in a handler.</p>
+
+  <h2>Compatibility is a product decision</h2>
+
+  <p>Generated code does not remove the need for API versioning. Adding an optional response field is usually different from renaming a required field. Changing an enum, tightening validation or removing an operation can affect clients that were generated months earlier.</p>
+
+  <p>A contract-first workflow makes these changes visible, but the application team still needs a compatibility policy. Keep old fields while clients migrate, introduce a new operation when semantics change, and use release notes to explain what a generated client update means.</p>
+
+  <h2>Test the contract at three levels</h2>
+
+  <ol>
+    <li><strong>Source validation:</strong> confirm the contract is structurally and semantically valid.</li>
+    <li><strong>Native integration:</strong> compile the generated declarations against the application implementation.</li>
+    <li><strong>Wire behavior:</strong> send real HTTP messages and verify methods, statuses, JSON shape and error handling.</li>
+  </ol>
+
+  <p>These levels catch different failures. A contract can be valid while a handler maps a status incorrectly. A generated client can compile while the server serializes an unexpected nullable field. Testing the wire boundary keeps the public API grounded in behavior rather than declarations alone.</p>
+
+  <h2>When contract-first is not the first step</h2>
+
+  <p>A small private endpoint may not need a full IDL workflow on day one. KokoW keeps handwritten routes available so a team can discover the domain before formalizing it. Contract-first becomes more valuable when multiple clients, teams or transports need a shared source of truth.</p>
+
+  <p>The durable choice is not “generate everything.” It is to make the public boundary explicit at the point where ambiguity becomes expensive.</p>
+
   <h2>A stable way to evolve an API</h2>
 
   <p>The most durable contract-first workflow is incremental: define a small operation, generate the native and client projections, test the HTTP mapping, then add policy in the application layer. When an implementation changes, the contract and its projections make the intended public surface visible.</p>

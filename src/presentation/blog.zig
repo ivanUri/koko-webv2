@@ -49,11 +49,11 @@ fn post(comptime path: []const u8, comptime topic_index: usize, comptime day: []
 
 const published_posts = [_]Post{
     post("/blog/what-is-kokow-native-zig-web-framework", 8, "25", "8"),
-    post("/blog/kokow-explicit-http-routing", 5, "25", "7"),
-    post("/blog/contract-first-apis-with-kokow", 4, "25", "8"),
-    post("/blog/native-web-assets-and-server-rendering", 3, "25", "7"),
-    post("/blog/lifecycle-and-resource-ownership-in-zig", 8, "25", "8"),
-    post("/blog/kokow-database-integrations", 0, "25", "7"),
+    post("/blog/kokow-explicit-http-routing", 5, "25", "10"),
+    post("/blog/contract-first-apis-with-kokow", 4, "25", "10"),
+    post("/blog/native-web-assets-and-server-rendering", 3, "25", "9"),
+    post("/blog/lifecycle-and-resource-ownership-in-zig", 8, "25", "10"),
+    post("/blog/kokow-database-integrations", 0, "25", "10"),
 };
 
 const TopicView = struct {

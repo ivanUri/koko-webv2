@@ -44,6 +44,38 @@
 
   <p>Middleware order is declared rather than inferred. Each layer either calls the next handler once or returns its own response. That makes authentication, CORS, rate limits and request policy easier to review as a chain.</p>
 
+  <h2>A route matching example</h2>
+
+  <p>Imagine an application with three resources: a health check, a user collection and a user detail page. The intended route table might contain <code>/health</code>, <code>/users</code> and <code>/users/:id</code>. A request for <code>/users</code> should never fall through to the detail handler, and a request for <code>/health</code> should not be interpreted as a user identifier.</p>
+
+  <p>In a framework that relies mainly on registration order, these guarantees can become accidental. In an explicit routing model, literal segments carry more specificity than parameters, and route validation can reject definitions that are ambiguous before the application starts. The important result is not a particular matching algorithm; it is that the rule is documented by the platform and testable by the application.</p>
+
+  <h2>Route groups create ownership boundaries</h2>
+
+  <p>As teams add endpoints, a flat route list becomes difficult to review. Route groups allow an application to organize a set of paths under a shared prefix and apply shared middleware without copying policy into every handler.</p>
+
+  <p>A public group, an authenticated group and an administration group can therefore have different policies while using the same dispatch foundation. The group is an organizational boundary, not a replacement for authorization. Handlers still need to check resource-level permissions, but the broad request policy is visible close to the routes it protects.</p>
+
+  <h2>Routing and SEO reinforce each other</h2>
+
+  <p>Stable routing is also a content and SEO concern. A canonical article URL should not change because a wildcard route happened to capture it. Trailing-slash rules, redirects, 404 behavior and method handling all affect how crawlers and users understand the site.</p>
+
+  <p>For a content-heavy application, an explicit route inventory makes it easier to audit:</p>
+
+  <ul>
+    <li>which URLs are canonical and indexable;</li>
+    <li>which routes intentionally redirect;</li>
+    <li>which unknown URLs return a genuine 404;</li>
+    <li>which methods are allowed for each resource;</li>
+    <li>which middleware is applied before content is returned.</li>
+  </ul>
+
+  <h2>A practical routing checklist</h2>
+
+  <p>When adding an endpoint to KokoW, start with the public URL and method, then ask five questions: Is the path unambiguous? Can a reserved character change its boundary? Which middleware must run first? What is the intended 404 or 405 behavior? Is the route part of the public canonical inventory?</p>
+
+  <p>Answering these questions before writing the handler keeps routing from becoming a collection of accidental shortcuts. It also gives reviewers something concrete to inspect when an API changes.</p>
+
   <h2>Why this design stays useful</h2>
 
   <p>Framework internals will change as KokoW matures. The durable idea is the boundary: route definitions are visible, invalid combinations fail early, and application code owns the meaning of a successful match.</p>

@@ -40,6 +40,40 @@
 
   <p>With explicit boundaries, the application can add a resource without changing the meaning of every handler. The runtime becomes a composition of owned components rather than a bag of process-wide side effects.</p>
 
+  <h2>Think of the runtime as a state machine</h2>
+
+  <p>A useful mental model is a small state machine: configure, validate, freeze, start, serve, drain, shut down and deinitialize. Not every application exposes these names directly, but the transitions exist whether the framework documents them or not.</p>
+
+  <p>Once the states are visible, invalid actions become easier to reject. A deinitialized runtime should not accept a new request. A resource should not be released while a lease is active. A shutdown operation should be safe to call again after the first drain has completed.</p>
+
+  <h2>Resource dependencies need an order</h2>
+
+  <p>Suppose an application owns a database pool, a repository, an HTTP service and a background worker. The worker may depend on the repository, the repository may depend on the pool and the HTTP service may depend on all three. Startup should establish those dependencies before traffic arrives; shutdown should reverse them without leaving a handler with a dead service.</p>
+
+  <p>KokoW's module and lifecycle boundaries give the application a place to express that order. The framework does not know whether a repository is correct for a product, but it can make the ownership and startup sequence explicit.</p>
+
+  <h2>Failure during startup should roll back</h2>
+
+  <p>Partial startup is dangerous. If the listener is open but a required service failed to initialize, the process may look healthy while requests fail in less obvious ways.</p>
+
+  <p>A lifecycle-aware application should treat preparation as transactional at the resource level: start dependencies in order, stop already-started resources when a later step fails, and return a clear startup error. This is not a database transaction; it is a cleanup guarantee for process composition.</p>
+
+  <h2>Request memory has its own lifetime</h2>
+
+  <p>Native web applications frequently borrow request data. A path parameter, parsed body or multipart part may be valid only until dispatch finishes. Returning a slice or pointer after that lifetime is a correctness bug even if the first test passes.</p>
+
+  <p>KokoW's request boundary is designed around bounded, request-owned allocations. Application code still has to copy data when it needs to retain it, but the framework gives the request a defined lifetime instead of encouraging accidental global ownership.</p>
+
+  <h2>How to test lifecycle behavior</h2>
+
+  <p>Lifecycle tests should cover more than a successful start. Exercise a missing configuration, a failed dependency, a second shutdown call, an active request during drain and deinitialization before startup. These cases reveal ownership bugs earlier than a happy-path smoke test.</p>
+
+  <p>It is also useful to log lifecycle transitions without logging request secrets. Operators need to know whether a process is starting, ready, draining or stopped, while sensitive request data should remain outside default logs.</p>
+
+  <h2>Why explicit lifecycle scales better</h2>
+
+  <p>As a service grows, lifecycle becomes the place where its architecture meets reality. Databases, files, sockets, caches and background tasks all have operational consequences. Naming their owners and transitions turns those consequences into reviewable design rather than emergency debugging.</p>
+
   <h2>A foundation, not a production guarantee</h2>
 
   <p>Explicit lifecycle does not automatically make a deployment production-ready. Identity, TLS, backups, observability, quotas and recovery still need decisions and evidence on the target environment.</p>
