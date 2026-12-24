@@ -41,6 +41,7 @@
     "/blog/native-web-assets-and-server-rendering",
     "/blog/lifecycle-and-resource-ownership-in-zig",
     "/blog/kokow-database-integrations",
+    "/blog/category/kokow",
     "/blog/category/bug-stories",
     "/blog/category/captcha-detection",
     "/blog/category/fingerprint",
@@ -64,6 +65,6 @@
   ],
   "docs": 26,
   "posts": 6,
-  "categories": 9,
+  "categories": 10,
   "compatibilityRows": 1204
 }

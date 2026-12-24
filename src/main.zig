@@ -1,6 +1,8 @@
 const std = @import("std");
 const w = @import("kokow");
 const routes = @import("interfaces/http/routes.zig");
+const prerender = @import("interfaces/http/prerender.zig");
+const posts = @import("domain/posts.zig");
 const seo = @import("seo/runtime.zig");
 
 pub fn main(init: std.process.Init) !void {
@@ -15,7 +17,10 @@ pub fn main(init: std.process.Init) !void {
     } else true;
     try seo.prepare(init.arena.allocator(), production);
     const address = try std.Io.net.IpAddress.parse("127.0.0.1", port);
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
+    var store = try prerender.build(init.gpa, app);
+    defer store.deinit();
+    routes.store = &store;
     var controller = w.server.ShutdownController.init(init.io);
     var signals = try w.runtime.signals.ProcessSignals.install(&controller);
     defer signals.deinit();
@@ -28,7 +33,7 @@ pub fn main(init: std.process.Init) !void {
 }
 
 test "native website routes" {
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt", "/feed.xml", "/sitemap.xml", "/llms.txt", "/.well-known/ard.json", "/.well-known/ai-catalog.json" }) |path| {
         var response = try client.get(path, &.{});
@@ -70,7 +75,7 @@ test "native website routes" {
 
 test "every migrated content route resolves and dynamic unknowns fail" {
     const legacy = @import("presentation/legacy_pages.zig");
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     for (legacy.all) |page| {
         var response = try client.get(page.path, &.{});
@@ -102,13 +107,53 @@ test "every migrated content route resolves and dynamic unknowns fail" {
 
 test {
     _ = @import("domain/projects.zig");
+    _ = @import("domain/posts.zig");
+    _ = @import("interfaces/http/prerender.zig");
     _ = @import("seo/metadata.zig");
     _ = @import("seo/runtime.zig");
 }
 
+test "prerendered responses are compressed, versioned and protected" {
+    const app = try w.App.init(&routes.all, &routes.middleware);
+    var store = try prerender.build(std.testing.allocator, app);
+    defer store.deinit();
+    routes.store = &store;
+    defer routes.store = null;
+    const client = w.TestClient.init(std.testing.allocator, app);
+
+    var page = try client.get("/", &.{});
+    defer page.deinit();
+    const start = std.mem.indexOf(u8, page.body, "/assets/site.css?v=") orelse return error.MissingVersionedStylesheet;
+    const url = page.body[start .. start + "/assets/site.css?v=".len + 16];
+    try std.testing.expect(page.header("etag") != null);
+    try std.testing.expect(page.header("content-security-policy") != null);
+
+    var css = try client.get(url, &.{.{ .name = "accept-encoding", .value = "gzip" }});
+    defer css.deinit();
+    try std.testing.expectEqualStrings("gzip", css.header("content-encoding") orelse "");
+    try std.testing.expectEqualStrings("public, max-age=31536000, immutable", css.header("cache-control") orelse "");
+    try std.testing.expect(css.header("content-security-policy") != null);
+    try std.testing.expect(css.header("referrer-policy") != null);
+
+    var plain_css = try client.get("/assets/site.css", &.{});
+    defer plain_css.deinit();
+    try std.testing.expect(std.mem.indexOf(u8, plain_css.body, "/fonts/InterVariable.woff2?v=") != null);
+
+    var cached = try client.get("/", &.{.{ .name = "if-none-match", .value = page.header("etag").? }});
+    defer cached.deinit();
+    try std.testing.expectEqual(w.Status.not_modified, cached.status);
+    var head = try client.head("/sitemap.xml", &.{});
+    defer head.deinit();
+    try std.testing.expectEqual(w.Status.ok, head.status);
+    try std.testing.expectEqual(@as(usize, 0), head.body.len);
+    var missing = try client.get("/missing", &.{});
+    defer missing.deinit();
+    try std.testing.expectEqual(w.Status.not_found, missing.status);
+}
+
 test "ecosystem exposes every project in its designated group" {
     const catalog = @import("application/catalog.zig");
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     for ([_][]const u8{ "/", "/ecosystem" }) |url| {
         var response = try client.get(url, &.{});
@@ -166,13 +211,13 @@ test "ecosystem exposes every project in its designated group" {
 
 test "journal index and every topic are rendered on the server" {
     const blog = @import("presentation/blog.zig");
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var index = try client.get("/blog", &.{});
     defer index.deinit();
     try std.testing.expectEqual(w.Status.ok, index.status);
-    try std.testing.expectEqual(@as(usize, 6), std.mem.count(u8, index.body, "class=\"journal-post\""));
-    try std.testing.expect(std.mem.indexOf(u8, index.body, "6 articles") != null);
+    try std.testing.expectEqual(posts.all.len, std.mem.count(u8, index.body, "class=\"journal-post\""));
+    try std.testing.expect(std.mem.indexOf(u8, index.body, std.fmt.comptimePrint("{d} articles", .{posts.all.len})) != null);
     try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "aria-current=\"page\""));
     try std.testing.expect(std.mem.indexOf(u8, index.body, "href=\"/feed.xml\"") != null);
     for (blog.topics) |topic| {
@@ -191,11 +236,10 @@ test "journal index and every topic are rendered on the server" {
     }
 }
 
-
 test "documentation hub and project scopes preserve every canonical article" {
     const registry = @import("presentation/docs_registry.zig");
     const catalog = @import("application/catalog.zig");
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var index = try client.get("/docs", &.{});
     defer index.deinit();
@@ -214,7 +258,7 @@ test "documentation hub and project scopes preserve every canonical article" {
             try std.testing.expectEqual(registry.ownerCount(project), std.mem.count(u8, page.body, "class=\"docs-nav-link\""));
             try std.testing.expectEqual(registry.ownerCount(project), std.mem.count(u8, page.body, "class=\"docs-row\""));
         } else {
-            try std.testing.expectEqual(@as(w.Status, @enumFromInt(302)), page.status);
+            try std.testing.expectEqual(@as(w.Status, @fromBackingInt(@intCast(302))), page.status);
             try std.testing.expectEqualStrings(item.repository, page.header("location") orelse "");
         }
     }
@@ -239,7 +283,7 @@ test "documentation hub and project scopes preserve every canonical article" {
 }
 
 test "Core project detail is the canonical V1 route" {
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var page = try client.get("/core", &.{});
     defer page.deinit();
@@ -252,13 +296,13 @@ test "Core project detail is the canonical V1 route" {
     for ([_][]const u8{ "/projects/core", "/projects/core/" }) |path| {
         var alias = try client.get(path, &.{});
         defer alias.deinit();
-        try std.testing.expectEqual(@as(w.Status, @enumFromInt(308)), alias.status);
+        try std.testing.expectEqual(@as(w.Status, @fromBackingInt(@intCast(308))), alias.status);
         try std.testing.expectEqualStrings("/core", alias.header("location") orelse "");
     }
 }
 
 test "KokoW project detail renders native framework examples and evidence" {
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var page = try client.get("/projects/web-framework", &.{});
     defer page.deinit();
@@ -272,7 +316,7 @@ test "KokoW project detail renders native framework examples and evidence" {
 }
 
 test "KokoB project detail renders storage architecture and qualified chunk reuse" {
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var page = try client.get("/projects/storage", &.{});
     defer page.deinit();
@@ -286,7 +330,7 @@ test "KokoB project detail renders storage architecture and qualified chunk reus
 }
 
 test "Koko IDL detail renders compiler architecture with qualified type mapping" {
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var page = try client.get("/projects/idl", &.{});
     defer page.deinit();
@@ -299,7 +343,7 @@ test "Koko IDL detail renders compiler architecture with qualified type mapping"
 }
 
 test "Koko V8 detail renders native bridge and experimental build scope" {
-    const app = try w.App.init(&routes.all, &.{});
+    const app = try w.App.init(&routes.all, &routes.middleware);
     const client = w.TestClient.init(std.testing.allocator, app);
     var page = try client.get("/projects/v8", &.{});
     defer page.deinit();

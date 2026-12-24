@@ -69,7 +69,7 @@ pub fn headFor(allocator: std.mem.Allocator, entry: metadata.Metadata) !w.Truste
 }
 
 pub fn resource(ctx: *w.Context) !w.Response {
-    var response: w.Response = if (state) |value| blk: {
+    return if (state) |value| blk: {
         const bundle = try w.web.assets.Bundle.init(&value.files);
         break :blk try bundle.respond(ctx.allocator, ctx.request);
     } else blk: {
@@ -78,11 +78,4 @@ pub fn resource(ctx: *w.Context) !w.Response {
         const bundle = try w.web.assets.Bundle.init(&files);
         break :blk try bundle.respond(ctx.allocator, ctx.request);
     };
-    if (!isProduction()) {
-        const headers = try ctx.allocator.alloc(w.Header, response.headers.len + 1);
-        @memcpy(headers[0..response.headers.len], response.headers);
-        headers[response.headers.len] = .{ .name = "x-robots-tag", .value = "noindex, nofollow" };
-        response.headers = headers;
-    }
-    return response;
 }

@@ -14,7 +14,17 @@ for(const m of pages.matchAll(/@embedFile\("([^"]+)"\)/g)) assert(fs.existsSync(
 const gitBlob = file => { const data=fs.readFileSync(file); return crypto.createHash("sha1").update("blob "+data.length+"\0").update(data).digest("hex"); };
 assert.equal(gitBlob("frontend/styles/legacy/app-globals.css"), "e362a6fc0257b4ab098ae3e4fb97a910245dc025");
 assert.equal(gitBlob("frontend/styles/legacy/styles-globals.css"), "dc2aea17f375cac837b8e17755926ca8564c68f1");
-assert.equal(manifest.docs,26);assert.equal(manifest.posts,5);assert.equal(manifest.categories,9);
+assert.equal(manifest.docs,26);
+// The journal registry and the manifest must describe the same pages.
+const journal = fs.readFileSync("src/domain/posts.zig", "utf8");
+const [topicSource, postSource] = journal.split("pub const all = [_]Post{");
+const slugs = source => [...source.matchAll(/\.slug = "([^"]+)"/g)].map(match => match[1]);
+const posts = slugs(postSource), topics = slugs(topicSource);
+assert.equal(manifest.posts, posts.length);
+assert.equal(manifest.categories, topics.length);
+assert.deepEqual(new Set(manifest.routes.filter(path => /^\/blog\/(?!category\/)/.test(path))), new Set(posts.map(slug => "/blog/" + slug)));
+assert.deepEqual(new Set(manifest.routes.filter(path => path.startsWith("/blog/category/"))), new Set(topics.map(slug => "/blog/category/" + slug)));
+for (const slug of posts) assert(fs.existsSync("src/presentation/content/blog--" + slug + ".html"), slug);
 console.log(`PASS: ${manifest.routes.length} page URLs, embedded content, both exact V1 stylesheets`);
 
 // Documentation registry must cover every existing article, and every

@@ -1,6 +1,7 @@
 const std = @import("std");
+const journal = @import("../domain/posts.zig");
 pub const Page = struct { path: []const u8, title: []const u8, body: []const u8 };
-pub const all = [_]Page{
+const static_pages = [_]Page{
     .{ .path = "/core", .title = "Koko Core", .body = @embedFile("content/core.html") },
     .{ .path = "/sdk", .title = "Koko SDK", .body = @embedFile("content/sdk.html") },
     .{ .path = "/observatory", .title = "Koko Observatory", .body = @embedFile("content/observatory.html") },
@@ -31,12 +32,6 @@ pub const all = [_]Page{
     .{ .path = "/docs/code-check", .title = "code-check tests", .body = @embedFile("content/docs--code-check.html") },
     .{ .path = "/docs/cdp-probes", .title = "CDP probes", .body = @embedFile("content/docs--cdp-probes.html") },
     .{ .path = "/docs/contributing", .title = "Contributing", .body = @embedFile("content/docs--contributing.html") },
-    .{ .path = "/blog/what-is-kokow-native-zig-web-framework", .title = "What Is KokoW? A Native Zig Web Framework", .body = @embedFile("content/blog--what-is-kokow-native-zig-web-framework.html") },
-    .{ .path = "/blog/kokow-explicit-http-routing", .title = "How KokoW Makes HTTP Routing Explicit", .body = @embedFile("content/blog--kokow-explicit-http-routing.html") },
-    .{ .path = "/blog/contract-first-apis-with-kokow", .title = "Contract-First APIs with KokoW and Koko IDL", .body = @embedFile("content/blog--contract-first-apis-with-kokow.html") },
-    .{ .path = "/blog/native-web-assets-and-server-rendering", .title = "Native Web Assets and Server-Rendered HTML with KokoW", .body = @embedFile("content/blog--native-web-assets-and-server-rendering.html") },
-    .{ .path = "/blog/lifecycle-and-resource-ownership-in-zig", .title = "Lifecycle and Resource Ownership in a Native Zig Server", .body = @embedFile("content/blog--lifecycle-and-resource-ownership-in-zig.html") },
-    .{ .path = "/blog/kokow-database-integrations", .title = "Database Integrations with KokoW: Keep Storage Replaceable", .body = @embedFile("content/blog--kokow-database-integrations.html") },
     .{ .path = "/features", .title = "Features", .body = @embedFile("content/features.html") },
     .{ .path = "/how-it-works", .title = "How it works", .body = @embedFile("content/how-it-works.html") },
     .{ .path = "/use-cases", .title = "Use cases", .body = @embedFile("content/use-cases.html") },
@@ -49,6 +44,18 @@ pub const all = [_]Page{
     .{ .path = "/benchmarks", .title = "Benchmarks", .body = @embedFile("content/benchmarks.html") },
     .{ .path = "/compatibility", .title = "WebIDL compatibility", .body = @embedFile("content/compatibility.html") },
 };
+const post_pages = blk: {
+    var pages: [journal.all.len]Page = undefined;
+    for (journal.all, 0..) |post, i| pages[i] = .{
+        .path = "/blog/" ++ post.slug,
+        .title = post.title,
+        .body = @embedFile("content/blog--" ++ post.slug ++ ".html"),
+    };
+    break :blk pages;
+};
+
+pub const all = static_pages ++ post_pages;
+
 pub fn find(path: []const u8) ?Page {
     for (all) |page| {
         if (std.mem.eql(u8, page.path, path)) return page;

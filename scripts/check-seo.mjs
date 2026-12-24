@@ -12,7 +12,7 @@ const existingProjects = [
     "websocket", "mcp", "markdown", "v8", "watch", "captcha",
 ].map(slug => `/projects/${slug}`);
 const coreAlias = "/projects/core";
-const emptyTopics = new Set(["fingerprint", "dev-story", "automation", "research"].map(slug => `/blog/category/${slug}`));
+const emptyTopics = new Set(["bug-stories", "captcha-detection", "fingerprint", "performance", "sdk", "browser-engine", "automation", "research", "dev-story"].map(slug => `/blog/category/${slug}`));
 const articlePaths = new Set(manifest.routes.filter(path => /^\/blog\/(?!category\/)[^/]+$/.test(path)));
 const executable = process.env.KOKO_WEB_BINARY || (process.platform === "win32" ? "zig-out/bin/koko-web.exe" : "zig-out/bin/koko-web");
 const warnings = new Set();

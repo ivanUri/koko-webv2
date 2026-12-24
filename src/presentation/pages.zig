@@ -214,9 +214,9 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project, seo_head: 
     return DetailPage.renderAlloc(allocator, &model);
 }
 
-pub fn architectureStreaming(ctx: *w.Context, seo_head: w.TrustedHtml) !w.Response {
+pub fn architecture(allocator: std.mem.Allocator, seo_head: w.TrustedHtml) ![]const u8 {
     const model = ArchitectureModel{ .seo_head = seo_head, .flagships = static_views.flagships };
-    return ArchitecturePage.streaming(ctx.allocator, model);
+    return ArchitecturePage.renderAlloc(allocator, &model);
 }
 
 pub fn legacy(allocator: std.mem.Allocator, seo_head: w.TrustedHtml, body: []const u8) ![]const u8 {

@@ -1,6 +1,7 @@
 const std = @import("std");
 const w = @import("kokow");
 const projects = @import("../domain/projects.zig");
+const journal = @import("../domain/posts.zig");
 
 /// The public origin is intentionally independent of request Host and preview URLs.
 pub const origin = "https://kokoio.com";
@@ -69,21 +70,38 @@ const page_entries = [_]Metadata{
     .{ .path = "/docs/page-locators", .title = "Page & Locators | Koko", .description = "Playwright-style page methods, locators, and wait strategies.", .kind = .documentation, .indexable = true },
     .{ .path = "/docs/agent-apis", .title = "Agent extraction APIs | Koko", .description = "Token-efficient extraction, semantic trees, NodeHandle, and Google SERP workflows.", .kind = .documentation, .indexable = true },
     .{ .path = "/docs/playwright-migration", .title = "Playwright migration | Koko", .description = "API mapping from Playwright to Koko SDK and known gaps.", .kind = .documentation, .indexable = true },
-    .{ .path = "/blog/what-is-kokow-native-zig-web-framework", .title = "What Is KokoW? A Native Zig Web Framework | Koko", .description = "Learn what KokoW is, how its native Zig architecture separates routing, contracts, lifecycle and integrations, and where it fits.", .kind = .article, .indexable = true, .published_at = "2026-12-25T00:00:00Z", .author = "Koko dev", .section = "Dev Story" },
-    .{ .path = "/blog/kokow-explicit-http-routing", .title = "How KokoW Makes HTTP Routing Explicit | Koko", .description = "Learn how KokoW validates routes, resolves precedence, handles methods and keeps HTTP routing explicit as applications grow.", .kind = .article, .indexable = true, .published_at = "2026-12-25T00:00:00Z", .author = "Koko dev", .section = "Browser Engine" },
-    .{ .path = "/blog/contract-first-apis-with-kokow", .title = "Contract-First APIs with KokoW and Koko IDL | Koko", .description = "How KokoW and Koko IDL separate service contracts, HTTP mapping and generated clients without coupling the runtime to a frontend.", .kind = .article, .indexable = true, .published_at = "2026-12-25T00:00:00Z", .author = "Koko dev", .section = "SDK" },
-    .{ .path = "/blog/native-web-assets-and-server-rendering", .title = "Native Web Assets and Server-Rendered HTML with KokoW | Koko", .description = "Explore server-rendered HTML, explicit asset manifests and technical SEO in a native KokoW web application.", .kind = .article, .indexable = true, .published_at = "2026-12-25T00:00:00Z", .author = "Koko dev", .section = "Performance" },
-    .{ .path = "/blog/lifecycle-and-resource-ownership-in-zig", .title = "Lifecycle and Resource Ownership in a Native Zig Server | Koko", .description = "Why KokoW treats startup, ownership, shutdown and resource lifetimes as first-class parts of a native web architecture.", .kind = .article, .indexable = true, .published_at = "2026-12-25T00:00:00Z", .author = "Koko dev", .section = "Dev Story" },
-    .{ .path = "/blog/kokow-database-integrations", .title = "Database Integrations with KokoW: Keep Storage Replaceable | Koko", .description = "How KokoW provides a vendor-neutral database boundary for pools, transactions and migrations while keeping storage replaceable.", .kind = .article, .indexable = true, .published_at = "2026-12-25T00:00:00Z", .author = "Koko dev", .section = "Bug Stories" },
-    .{ .path = "/blog/category/bug-stories", .title = "Bug Stories — Engineering Blog | Koko", .description = "Post-mortems and fixes — what broke, what we assumed, and what actually worked.", .kind = .collection, .indexable = true },
-    .{ .path = "/blog/category/captcha-detection", .title = "Captcha & Detection — Engineering Blog | Koko", .description = "Bot detection, Google Search, trust tiers, and real-world gatekeeping.", .kind = .collection, .indexable = true },
-    .{ .path = "/blog/category/fingerprint", .title = "Fingerprint — Engineering Blog | Koko", .description = "Canvas, WebGL, navigator, TLS, CreepJS parity, and antidetect signals.", .kind = .collection, .indexable = false },
-    .{ .path = "/blog/category/performance", .title = "Performance — Engineering Blog | Koko", .description = "Benchmarks, crawl throughput, memory density, and measurement harnesses.", .kind = .collection, .indexable = true },
-    .{ .path = "/blog/category/sdk", .title = "SDK — Engineering Blog | Koko", .description = "TypeScript SDK workflows, smoke tests, and agent-oriented APIs.", .kind = .collection, .indexable = true },
-    .{ .path = "/blog/category/browser-engine", .title = "Browser Engine — Engineering Blog | Koko", .description = "DOM, CSS, layout, iframes, navigation, and engine-level behavior.", .kind = .collection, .indexable = true },
-    .{ .path = "/blog/category/automation", .title = "Automation — Engineering Blog | Koko", .description = "CDP, input, scrolling, screenshots, and AI-driven automation.", .kind = .collection, .indexable = false },
-    .{ .path = "/blog/category/research", .title = "Research — Engineering Blog | Koko", .description = "Papers, experiments, and notes from other browser projects.", .kind = .collection, .indexable = false },
-    .{ .path = "/blog/category/dev-story", .title = "Dev Story — Engineering Blog | Koko", .description = "General engineering notes that do not fit a single folder.", .kind = .collection, .indexable = false },
+};
+
+const post_entries = blk: {
+    var result: [journal.all.len]Metadata = undefined;
+    for (journal.all, 0..) |post, i| {
+        const topic = journal.topicIndex(post.topic) orelse @compileError("Unknown blog topic: " ++ post.topic);
+        result[i] = .{
+            .path = "/blog/" ++ post.slug,
+            .title = post.title ++ " | Koko",
+            .description = post.description,
+            .kind = .article,
+            .indexable = true,
+            .published_at = post.date ++ "T00:00:00Z",
+            .author = "Koko dev",
+            .section = journal.topics[topic].label,
+        };
+    }
+    break :blk result;
+};
+
+/// A topic is listed for search engines once it has something to show.
+const topic_entries = blk: {
+    @setEvalBranchQuota(30_000);
+    var result: [journal.topics.len]Metadata = undefined;
+    for (journal.topics, 0..) |topic, i| result[i] = .{
+        .path = "/blog/category/" ++ topic.slug,
+        .title = topic.label ++ " — Engineering Blog | Koko",
+        .description = topic.description,
+        .kind = .collection,
+        .indexable = journal.countIn(topic.slug) != 0,
+    };
+    break :blk result;
 };
 
 const project_entries = blk: {
@@ -106,7 +124,7 @@ const project_entries = blk: {
     break :blk result;
 };
 
-pub const entries = page_entries ++ project_entries;
+pub const entries = page_entries ++ post_entries ++ topic_entries ++ project_entries;
 
 pub const not_found: Metadata = .{
     .path = "",

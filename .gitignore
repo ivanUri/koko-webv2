@@ -3,3 +3,6 @@ zig-out/
 .env
 node_modules/
 migration/private-v1/
+zig-pkg/
+ui-screenshots/
+lighthouse-reports/

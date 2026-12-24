@@ -10,7 +10,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const port = 18080;
 const origin = `http://127.0.0.1:${port}`;
 const profile = await mkdtemp(join(tmpdir(), "koko-ui-"));
-const server = spawn("zig-out/bin/koko-web", [String(port)], { stdio: "ignore" });
+const server = spawn(process.env.KOKO_WEB_BINARY || "zig-out/bin/koko-web", [String(port)], { stdio: "ignore" });
 const chrome = spawn(process.env.CHROME_BIN || "google-chrome", [
   "--headless", "--no-sandbox", "--disable-dev-shm-usage", "--no-first-run",
   "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
@@ -202,7 +202,7 @@ try {
         assert(await evaluate("getComputedStyle(document.querySelector('.landing-foundations .foundation-intro')).textAlign === 'left'"));
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.home-hero h1 br')).display === 'none'"), width < 1024);
         assert(await evaluate("[...document.querySelectorAll('.foundation-art, .flagship-item, .flagship-name, .sdk-window')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
-        assert.equal(await evaluate("document.querySelectorAll('.landing-notes > a').length"), 3);
+        assert.equal(await evaluate("document.querySelectorAll('.landing-notes > a').length"), 1);
         assert(await evaluate("document.querySelectorAll('h1').length === 1"));
         assert(await evaluate("[...document.querySelectorAll('.flagship-item, .directory-item, .landing-notes > a')].every(a=>a.getAttribute('href').startsWith('/'))"));
         assert(await evaluate("document.fonts.check('16px KokoSans') && document.fonts.check('16px KokoMono') && document.fonts.check('16px KokoPixel')"));
@@ -268,9 +268,9 @@ try {
         }
       }
       if (path === "/blog" || path.startsWith("/blog/category/")) {
-        const expected = path === "/blog" ? 6 : path.endsWith("/performance") ? 1 : path.endsWith("/dev-story") ? 2 : 0;
+        const expected = path === "/blog" || path.endsWith("/kokow") ? 6 : 0;
         assert.equal(await evaluate("document.querySelectorAll('.journal-post').length"), expected);
-        assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list a').length"), 10);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list a').length"), 11);
         assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list [aria-current=page]').length"), 1);
         assert.equal(await evaluate("document.querySelector('.journal-topic-list [aria-current=page]').getAttribute('href')"), path);
         assert.equal(await evaluate("document.querySelector('.journal-count').textContent.trim()"), expected + (expected === 1 ? " article" : " articles"));

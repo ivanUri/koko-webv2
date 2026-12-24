@@ -43,10 +43,16 @@ TypeScript may enhance interactions; use progressive enhancement. Do not create
 a frontend framework. Presentation uses KokoW's pinned comptime template engine.
 Typed view models render directly to a Writer; ordinary values are escaped, raw
 fragments require TrustedHtml, and href/src/action values require SafeUrl.
-Buffered pages use Response.html while the architecture route exercises
-Response.streaming with request-owned view state. Preserve a bounded request
-arena; no cross-request borrows.
+Preserve a bounded request arena; no cross-request borrows.
 Static asset routes use KokoW's allowlisted embedded bundle.
+
+Page content is fixed for the life of the process, so startup renders every
+registered page once into KokoW's `web.assets.Store`. Requests are answered
+from those bytes with ETags and gzip; stylesheet, script and font URLs carry a
+content version and are cached as immutable. A page that fails to render stops
+startup. One middleware serves the store and applies the security and robots
+headers to every routed response, including assets and crawler resources.
+Content that changes at runtime must be kept out of the store.
 
 ## Dependency strategy
 
@@ -59,7 +65,7 @@ not required for rendering. Markdown is not a general Markdown-to-HTML engine.
 ## Deployment
 
 One executable behind a TLS reverse proxy when production gates pass.
-Public indexing and migrations are blocked in this foundation. Do not add
+The server indexes as production unless started with `--preview`. Do not add
 PostgreSQL, queues, authentication or distributed infrastructure without an
 actual application requirement.
 

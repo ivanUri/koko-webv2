@@ -1,24 +1,8 @@
 const std = @import("std");
 const w = @import("kokow");
-const legacy = @import("legacy_pages.zig");
+const journal = @import("../domain/posts.zig");
 
-pub const Topic = struct {
-    slug: []const u8,
-    label: []const u8,
-    description: []const u8,
-};
-
-pub const topics = [_]Topic{
-    .{ .slug = "bug-stories", .label = "Bug Stories", .description = "Post-mortems and fixes — what broke, what we assumed, and what actually worked." },
-    .{ .slug = "captcha-detection", .label = "Captcha & Detection", .description = "Bot detection, Google Search, trust tiers, and real-world gatekeeping." },
-    .{ .slug = "fingerprint", .label = "Fingerprint", .description = "Canvas, WebGL, navigator, TLS, CreepJS parity, and antidetect signals." },
-    .{ .slug = "performance", .label = "Performance", .description = "Benchmarks, crawl throughput, memory density, and measurement harnesses." },
-    .{ .slug = "sdk", .label = "SDK", .description = "TypeScript SDK workflows, smoke tests, and agent-oriented APIs." },
-    .{ .slug = "browser-engine", .label = "Browser Engine", .description = "DOM, CSS, layout, iframes, navigation, and engine-level behavior." },
-    .{ .slug = "automation", .label = "Automation", .description = "CDP, input, scrolling, screenshots, and AI-driven automation." },
-    .{ .slug = "research", .label = "Research", .description = "Papers, experiments, and notes from other browser projects." },
-    .{ .slug = "dev-story", .label = "Dev Story", .description = "General engineering notes that do not fit a single folder." },
-};
+pub const topics = journal.topics;
 
 const Post = struct {
     href: w.SafeUrl,
@@ -31,29 +15,28 @@ const Post = struct {
     topic_index: usize,
 };
 
-fn post(comptime path: []const u8, comptime topic_index: usize, comptime day: []const u8, comptime minutes: []const u8) Post {
-    @setEvalBranchQuota(30_000);
-    const page = legacy.find(path) orelse @compileError("Blog post route is missing: " ++ path);
-    const topic = topics[topic_index];
+const months = [_][]const u8{ "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+fn view(comptime entry: journal.Post) Post {
+    const index = journal.topicIndex(entry.topic) orelse @compileError("Unknown blog topic: " ++ entry.topic);
+    const month = std.fmt.parseInt(usize, entry.date[5..7], 10) catch @compileError("Invalid post date: " ++ entry.date);
     return .{
-        .href = w.SafeUrl.initComptime(path),
-        .title = page.title,
-        .date = "Dec " ++ day ++ ", 2026",
-        .datetime = "2026-12-" ++ day,
-        .category = topic.label,
-        .category_href = w.SafeUrl.initComptime("/blog/category/" ++ topic.slug),
-        .reading_time = minutes ++ " min read",
-        .topic_index = topic_index,
+        .href = w.SafeUrl.initComptime("/blog/" ++ entry.slug),
+        .title = entry.title,
+        .date = months[month - 1] ++ " " ++ entry.date[8..10] ++ ", " ++ entry.date[0..4],
+        .datetime = entry.date,
+        .category = topics[index].label,
+        .category_href = w.SafeUrl.initComptime("/blog/category/" ++ entry.topic),
+        .reading_time = std.fmt.comptimePrint("{d} min read", .{entry.minutes}),
+        .topic_index = index,
     };
 }
 
-const published_posts = [_]Post{
-    post("/blog/what-is-kokow-native-zig-web-framework", 8, "25", "8"),
-    post("/blog/kokow-explicit-http-routing", 5, "25", "10"),
-    post("/blog/contract-first-apis-with-kokow", 4, "25", "10"),
-    post("/blog/native-web-assets-and-server-rendering", 3, "25", "9"),
-    post("/blog/lifecycle-and-resource-ownership-in-zig", 8, "25", "10"),
-    post("/blog/kokow-database-integrations", 0, "25", "10"),
+const published_posts = blk: {
+    @setEvalBranchQuota(100_000);
+    var views: [journal.all.len]Post = undefined;
+    for (journal.all, 0..) |entry, i| views[i] = view(entry);
+    break :blk views;
 };
 
 const TopicView = struct {
