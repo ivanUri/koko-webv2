@@ -72,14 +72,6 @@ const DetailPage = w.web.template.Layout(layout_source, @embedFile("templates/de
 const ArchitecturePage = w.web.template.Layout(layout_source, @embedFile("templates/architecture.html"), ArchitectureModel);
 const LegacyPage = w.web.template.Layout(layout_source, @embedFile("templates/legacy.html"), LegacyModel);
 
-fn groupName(name: []const u8) []const u8 {
-    return name;
-}
-
-fn roleName(role: []const u8) []const u8 {
-    return role;
-}
-
 fn foundationArt(slug: []const u8) []const u8 {
     if (std.mem.eql(u8, slug, "core")) return "   ┌──────┐\n  ╱      ╱│\n ┌──────┐ │\n │      │ ╱\n └──────┘";
     if (std.mem.eql(u8, slug, "web-framework")) return "       ┌──□\n       │\n □─────┼──□\n       │\n       └──□";
@@ -92,8 +84,8 @@ fn makeStaticView(comptime project: catalog.Project, comptime flagship: bool, co
     return .{
         .slug = project.slug,
         .name = project.name,
-        .group = groupName(project.group),
-        .role = roleName(project.role),
+        .group = project.group,
+        .role = project.role,
         .description = project.description,
         .href = w.SafeUrl.initComptime(href),
         .repository = w.SafeUrl.initComptime(project.repository),
@@ -156,7 +148,7 @@ const static_groups: [catalog.groups.len]GroupView = blk: {
         result[group_index] = .{
             .id = group.id,
             .anchor = w.SafeUrl.initComptime(anchor),
-            .name = groupName(group.name),
+            .name = group.name,
             .description = group.description,
             .rowspan = std.fmt.comptimePrint("{d}", .{count}),
             .projects = static_all[start .. start + count],
@@ -208,11 +200,6 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project, seo_head: 
     if (related_index != expected_related) return error.InvalidCatalog;
     const model = DetailModel{ .seo_head = seo_head, .project = selected, .related = related_storage[0..related_index] };
     return DetailPage.renderAlloc(allocator, &model);
-}
-
-pub fn architecture(allocator: std.mem.Allocator, seo_head: w.TrustedHtml) ![]const u8 {
-    const model = ArchitectureModel{ .seo_head = seo_head, .flagships = static_views.flagships };
-    return ArchitecturePage.renderAlloc(allocator, &model);
 }
 
 pub fn architectureStreaming(ctx: *w.Context, seo_head: w.TrustedHtml) !w.Response {

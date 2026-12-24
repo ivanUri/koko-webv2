@@ -4,7 +4,6 @@ const projects = @import("../domain/projects.zig");
 
 /// The public origin is intentionally independent of request Host and preview URLs.
 pub const origin = "https://kokoio.com";
-pub const image_url = origin ++ "/opengraph-image";
 
 pub const Kind = w.web.seo.Kind;
 
