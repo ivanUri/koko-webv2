@@ -90,8 +90,7 @@ test "every migrated content route resolves and dynamic unknowns fail" {
 test {
     _ = @import("domain/projects.zig");
     _ = @import("seo/metadata.zig");
-    _ = @import("seo/head.zig");
-    _ = @import("seo/discovery.zig");
+    _ = @import("seo/runtime.zig");
 }
 
 test "ecosystem exposes every project in its designated group" {
@@ -128,7 +127,8 @@ test "ecosystem exposes every project in its designated group" {
     }
     var api = try client.get("/api/v1/projects", &.{});
     defer api.deinit();
-    const map = try @import("seo/discovery.zig").sitemap(std.testing.allocator, true);
+    const registry = try @import("seo/metadata.zig").registry();
+    const map = try w.web.seo.sitemap(std.testing.allocator, registry, true);
     defer std.testing.allocator.free(map);
     try std.testing.expectEqual(w.Status.ok, api.status);
     for (catalog.all) |project| {

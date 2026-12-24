@@ -1,5 +1,10 @@
 # Technical SEO
 
+Rendering and discovery primitives are provided by the vendored `kokow.web.seo`
+module. This application keeps only its compile-time content registry in
+`src/seo/metadata.zig` and a small runtime adapter for static resources. Do not
+reintroduce a second head/sitemap/feed implementation here.
+
 The native Zig server defaults to preview mode. Builds do not publish, index or
 submit anything automatically.
 

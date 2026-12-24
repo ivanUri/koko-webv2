@@ -1,23 +1,23 @@
 const std = @import("std");
+const w = @import("kokow");
 const projects = @import("../domain/projects.zig");
 
 /// The public origin is intentionally independent of request Host and preview URLs.
 pub const origin = "https://kokoio.com";
 pub const image_url = origin ++ "/opengraph-image";
 
-pub const Kind = enum { website, collection, article, documentation, project, not_found };
+pub const Kind = w.web.seo.Kind;
 
-pub const Metadata = struct {
-    path: []const u8,
-    title: []const u8,
-    description: []const u8,
-    indexable: bool = true,
-    kind: Kind = .website,
-    published_at: ?[]const u8 = null,
-    modified_at: ?[]const u8 = null,
-    author: ?[]const u8 = null,
-    section: ?[]const u8 = null,
-    repository: ?[]const u8 = null,
+pub const Metadata = w.web.seo.Metadata;
+pub const config = w.web.seo.Config{
+    .origin = origin,
+    .site_name = "Koko",
+    .locale = "en_US",
+    .image_path = "/opengraph-image",
+    .feed_path = "/feed.xml",
+    .sitemap_path = "/sitemap.xml",
+    .feed_title = "Engineering Notes",
+    .feed_description = "Published engineering notes",
 };
 
 /// Historical documentation descriptions and article publication data retained
@@ -118,6 +118,10 @@ pub fn lookup(path: []const u8) ?Metadata {
 
 pub fn canIndex(meta: Metadata, production: bool) bool {
     return production and meta.indexable and meta.kind != .not_found;
+}
+
+pub fn registry() !w.web.seo.Registry {
+    return w.web.seo.Registry.init(config, &entries);
 }
 
 test "SEO metadata paths and titles are unique and article dates are sourced" {
