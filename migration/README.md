@@ -8,7 +8,7 @@ The two original CSS files are unchanged under frontend/styles/legacy.
 
 They are reference files, not part of the Zig build or a Next.js runtime.
 Native route handlers and HTML fragments serve the old URLs (including
-26 documentation pages, five published blog posts and nine categories).
+26 documentation pages, six current evergreen blog posts and nine categories).
 Content snapshots are from V1, not new verification. Imported HTML has an
 allowlist of tags and safe href schemes. V1 publication manifest limits blog
 migration to articles marked as published. Original internal relative

@@ -31,8 +31,10 @@ benchmark tables retain captured date and source revision; they are not current
 measurements. The original chart/filter/React behavior is not copied verbatim;
 native tables and details replace the dashboard interactions.
 
-Published V1 blog articles were selected by the published manifest rather
-than copying private unpublished content. Before a public deployment, audit links, metadata, content accuracy, rendering and accessibility.
+The previously migrated V1 blog articles have been removed; six new evergreen
+KokoW articles are now published from native content. The blog and
+category shells remain available for future approved content. Before a public
+deployment, audit links, metadata, content accuracy, rendering and accessibility.
 
 The immutable SEO/support resources (`feed.xml`, `sitemap.xml`, `llms.txt` and
 `robots.txt`) now use the same allowlisted embedded asset bundle as CSS, JS,

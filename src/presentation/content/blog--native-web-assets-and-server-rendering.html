@@ -1,0 +1,51 @@
+<article class="blog-content">
+  <a href="/blog">Engineering notes</a>
+  <h1>Native Web Assets and Server-Rendered HTML with KokoW</h1>
+  <p class="lead">December 25, 2026 · Koko dev · 7 min read</p>
+  <p class="muted">A practical look at serving HTML and public assets from a native application without requiring a frontend runtime in production.</p>
+
+  <p>Modern web applications do not have to choose between a server-rendered document and a rich client. They do need a clear answer to a simpler question: which layer owns each resource?</p>
+
+  <p>KokoW treats HTML, assets and HTTP responses as application-owned resources. A project can render pages on the server, embed a known asset manifest and add client-side enhancement where it creates value. The default runtime does not require a JavaScript framework or a Node.js process just to deliver a page.</p>
+
+  <h2>Server-rendered HTML is a strong default</h2>
+
+  <p>Server-rendered HTML gives a browser, crawler or accessibility tool a usable document on the first response. Navigation, headings, links and metadata are present before optional scripts run.</p>
+
+  <p>That is not an argument against JavaScript. It is an argument for progressive enhancement. A small script can improve navigation, copy buttons or interactive filters without becoming the only way to discover the page's content.</p>
+
+  <p>For technical sites and documentation, this model also reduces the number of moving parts between a request and a readable page. The application can keep its content model close to the route that serves it.</p>
+
+  <h2>Assets should be explicit and allowlisted</h2>
+
+  <p>KokoW's asset handler is built around an explicit manifest. An application names the public URL, content type, bytes and cache policy for each asset it intends to serve. A request does not become a filesystem path merely because the URL contains a filename.</p>
+
+  <p>This creates a useful security boundary:</p>
+
+  <ul>
+    <li>unknown asset paths return 404;</li>
+    <li>dot segments and non-canonical paths can be rejected;</li>
+    <li>clients cannot select arbitrary files from the server;</li>
+    <li>GET and HEAD can share the same representation rules.</li>
+  </ul>
+
+  <p>Versioned assets can use immutable caching, while changing assets can use revalidation and ETags. The application chooses the policy instead of relying on a hidden static server with a different set of assumptions.</p>
+
+  <h2>SEO is an application concern, not a post-processing step</h2>
+
+  <p>HTML quality and technical SEO meet at the same boundary. A page should have a stable canonical URL, a meaningful title and description, semantic headings, crawlable links and structured data that describes the page accurately.</p>
+
+  <p>KokoW provides transport-independent SEO primitives, but the application owns the metadata registry. That is the right division of responsibility: the framework can validate and render metadata safely, while the product decides which pages are indexable and what they mean.</p>
+
+  <h2>Keep the frontend replaceable</h2>
+
+  <p>A native HTML application can later add a TypeScript module, a separate frontend or an API client without changing the server's fundamental ownership model. The browser receives stable URLs and responses; the presentation layer can evolve behind them.</p>
+
+  <p>This is useful when an application has more than one consumer. Search engines and no-script clients can use the HTML document, while an interactive client can use the same route system or a generated API contract.</p>
+
+  <h2>What this approach does not promise</h2>
+
+  <p>Embedding assets in a native binary does not solve every deployment problem. TLS termination, CDN policy, compression strategy, invalidation and observability still belong to the deployment design. Server rendering also does not remove the need for good content, accessible markup or careful performance measurement.</p>
+
+  <p>The durable principle is simpler: make resources explicit, make the initial document useful and keep enhancement optional. Explore the <a href="/projects/web-framework">KokoW project page</a> or read the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/WEB.md">web integration guide</a>.</p>
+</article>

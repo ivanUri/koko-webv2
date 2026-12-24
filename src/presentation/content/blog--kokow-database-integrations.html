@@ -1,0 +1,46 @@
+<article class="blog-content">
+  <a href="/blog">Engineering notes</a>
+  <h1>Database Integrations with KokoW: Keep Storage Replaceable</h1>
+  <p class="lead">December 25, 2026 · Koko dev · 7 min read</p>
+  <p class="muted">How a vendor-neutral database boundary lets applications choose storage without making the web framework own the database.</p>
+
+  <p>Most web applications eventually need durable state. The difficult architectural choice is not whether to run a query; it is deciding which layer owns connection behavior, transactions, migrations, retries and recovery.</p>
+
+  <p>KokoW approaches this with a vendor-neutral database boundary. The framework provides contracts for pool admission, leases, query values, results, transactions, migrations and lifecycle integration. A concrete driver owns the database protocol, authentication and dialect.</p>
+
+  <h2>The framework owns the boundary, not the vendor</h2>
+
+  <p>A web framework should not force every application to use one database simply because its own examples do. KokoW's database layer is intentionally an adapter boundary. PostgreSQL is supported by an integration and demonstrated by an example application, but the core framework does not bundle every possible database client.</p>
+
+  <p>This keeps the default runtime focused. An application that only serves static HTML does not need to carry a database driver, while an API application can install the database service it actually needs.</p>
+
+  <h2>Connection pools are part of application behavior</h2>
+
+  <p>A pool is not just a performance optimization. It defines admission, waiting, lease lifetime and what happens when a connection is unavailable. Those decisions affect latency and failure behavior under load.</p>
+
+  <p>KokoW's database contract makes acquire timeouts and cancellation visible at the boundary. A handler can request a bounded operation instead of waiting without a clear budget. The framework can manage leases, while the driver can report vendor-specific failures through stable operation errors.</p>
+
+  <h2>Transactions and migrations need lifecycle ownership</h2>
+
+  <p>Transactions belong to the application operation that needs atomicity. Migrations belong to a release or preparation phase. Treating both as lifecycle-aware resources makes their ownership easier to reason about than hiding them inside the first request that happens to need a table.</p>
+
+  <p>KokoW supports ordered migration orchestration and application-provided seed behavior at the database boundary. A deployment can run migrations as a release action, then start the serving process with preparation disabled. The exact rollout policy remains a deployment decision.</p>
+
+  <h2>Typed values protect the service boundary</h2>
+
+  <p>Database parameters and results cross several ownership boundaries: the request, the driver, the network buffer and the application response. A stable database contract gives the framework a place to define how those values are owned and copied.</p>
+
+  <p>This does not replace SQL review or application validation. It does make it harder for a driver buffer or request allocation to accidentally become long-lived application state.</p>
+
+  <h2>Failure policy remains application-owned</h2>
+
+  <p>A framework can detect a failed connection or query, but it cannot know whether retrying a product operation is safe. An insert, payment, email or external side effect may have different idempotency requirements.</p>
+
+  <p>KokoW therefore keeps driver errors and lifecycle failures explicit without inventing a universal retry policy. The application owns idempotency, quotas, recovery and user-facing error semantics.</p>
+
+  <h2>Use the smallest storage commitment</h2>
+
+  <p>The most durable storage design is often the one that exposes only the boundary the application needs. Start with a repository or service contract, choose a driver, define migrations and test failure behavior. Keep vendor-specific SQL and operational assumptions near the adapter that owns them.</p>
+
+  <p>Read the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/DATABASE.md">KokoW database guide</a> and the <a href="/blog/what-is-kokow-native-zig-web-framework">KokoW overview</a> for the broader architecture. Storage can change later when the application boundary stays clear.</p>
+</article>

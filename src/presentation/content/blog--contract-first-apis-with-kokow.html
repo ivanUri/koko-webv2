@@ -1,0 +1,64 @@
+<article class="blog-content">
+  <a href="/blog">Engineering notes</a>
+  <h1>Contract-First APIs with KokoW and Koko IDL</h1>
+  <p class="lead">December 25, 2026 · Koko dev · 8 min read</p>
+  <p class="muted">How KokoW separates service contracts from HTTP mapping so APIs can evolve without coupling the server to a frontend.</p>
+
+  <p>“Contract-first” is often used to describe a generated API client, but the more useful question is where the contract lives and which decisions it owns. In the Koko ecosystem, Koko IDL and KokoW divide that responsibility deliberately.</p>
+
+  <p>Koko IDL can describe reusable typed operations and data structures at build time. KokoW owns the HTTP mapping: methods, paths, status codes and the way a service is exposed over HTTP. The compiler is optional, and the native runtime does not need to carry compiler logic just to serve a request.</p>
+
+  <h2>Separate the service contract from the transport</h2>
+
+  <p>A service contract answers questions such as:</p>
+
+  <ul>
+    <li>What operation exists?</li>
+    <li>What input does it accept?</li>
+    <li>What output type does it return?</li>
+    <li>Which fields are required or optional?</li>
+  </ul>
+
+  <p>HTTP mapping answers a different set of questions:</p>
+
+  <ul>
+    <li>Which method and path invoke the operation?</li>
+    <li>Which status code represents success?</li>
+    <li>How are path, query and JSON values projected?</li>
+    <li>Which authentication or middleware policy protects the route?</li>
+  </ul>
+
+  <p>Keeping these layers distinct means a service contract can be reused by another transport or client shape without pretending that HTTP is the domain model.</p>
+
+  <h2>Build-time generation keeps runtime boundaries small</h2>
+
+  <p>KokoW's contract workflow is a build-time path. Source contracts can be validated, native declarations can be generated and client-facing artifacts can be produced before the application starts. The running service receives the result it needs; it does not become a compiler host.</p>
+
+  <p>This has practical benefits for deployment. The server remains a native executable with a clear startup path, while generated artifacts can be reviewed, tested and shipped with the application. A build failure is visible before deployment instead of becoming a runtime discovery.</p>
+
+  <h2>OpenAPI and TypeScript are projections, not the source of truth</h2>
+
+  <p>Generated OpenAPI and TypeScript clients are useful because they meet consumers where they are. They should still be treated as projections of a reviewed contract rather than as the place where business behavior is defined.</p>
+
+  <p>That distinction helps frontend and backend teams move independently. The frontend can consume a generated client, but KokoW does not require React, Vue or another UI framework. An application can serve native HTML, expose an API or do both.</p>
+
+  <h2>What belongs in application code?</h2>
+
+  <p>Contracts should not try to encode every product decision. The application still owns:</p>
+
+  <ul>
+    <li>authorization and identity policy;</li>
+    <li>database transactions and consistency rules;</li>
+    <li>idempotency, quotas and business validation;</li>
+    <li>side effects and external service behavior;</li>
+    <li>the user-facing meaning of an error.</li>
+  </ul>
+
+  <p>KokoW provides the route, request, response and service boundaries where those decisions can be applied consistently. The framework does not turn generated types into a substitute for domain design.</p>
+
+  <h2>A stable way to evolve an API</h2>
+
+  <p>The most durable contract-first workflow is incremental: define a small operation, generate the native and client projections, test the HTTP mapping, then add policy in the application layer. When an implementation changes, the contract and its projections make the intended public surface visible.</p>
+
+  <p>Read the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/QUICKSTART.md">KokoW quick start</a> and the <a href="https://github.com/ivanUri/koko-idl">Koko IDL project</a> to explore the current workflow. The exact generated file layout may evolve; the separation between contract, mapping and application policy is the lasting idea.</p>
+</article>

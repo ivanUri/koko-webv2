@@ -1,0 +1,52 @@
+<article class="blog-content">
+  <a href="/blog">Engineering notes</a>
+  <h1>How KokoW Makes HTTP Routing Explicit</h1>
+  <p class="lead">December 25, 2026 · Koko dev · 7 min read</p>
+  <p class="muted">Why a visible, validated route table is a better foundation for HTTP applications that need to keep evolving.</p>
+
+  <p>Routing looks simple until an application has enough endpoints for one route to overlap another. At that point, small choices about precedence, parameters, methods and middleware become part of the product's behavior.</p>
+
+  <p>KokoW treats routing as an explicit application boundary. Routes are declared as data, validated during composition and matched by rules that can be inspected before the server accepts traffic. The goal is not to make every API identical. The goal is to make the API's shape deliberate.</p>
+
+  <h2>Routes are part of the application model</h2>
+
+  <p>A KokoW route describes an HTTP method, a path pattern and a handler. The application can use literal paths, named parameters and bounded wildcard paths, while keeping business semantics inside the handler or application module.</p>
+
+  <p>This separation is important. The framework can answer “which handler matches this request?” without pretending to know what a customer, document or job means to the product. The application remains the owner of domain decisions.</p>
+
+  <h2>Validation happens before request traffic</h2>
+
+  <p>Route composition is a useful place to catch mistakes. KokoW validates path grammar and rejects ambiguous overlapping routes with the same method when they have the same routing score. A route that could mean two different things should be corrected during startup or testing, not discovered by a user in production.</p>
+
+  <p>The same principle applies to operation identifiers and named route values. Invalid definitions fail close to their source, which keeps the runtime path focused on dispatch rather than configuration recovery.</p>
+
+  <h2>Precedence should be understandable</h2>
+
+  <p>When multiple patterns could match a path, KokoW favors the pattern with more literal structure. A specific route such as <code>/users/me</code> can therefore remain more specific than a parameter route such as <code>/users/:id</code>.</p>
+
+  <p>That rule is easier to reason about than relying on the order in which unrelated modules happened to register their routes. It also makes route groups practical: a team can compose a group under a prefix while keeping the matching behavior stable.</p>
+
+  <h2>Methods and errors are part of the contract</h2>
+
+  <p>An unmatched path is a 404. A recognized path used with an unsupported method is a 405 with an Allow header. HEAD can use an explicit route or fall back to the corresponding GET representation according to the framework's HTTP rules.</p>
+
+  <p>These details matter for more than correctness. Search crawlers, API clients, caches and monitoring tools all interpret status codes differently. A predictable response boundary gives them a reliable view of the application.</p>
+
+  <h2>Path normalization should not change route boundaries</h2>
+
+  <p>KokoW decodes only RFC3986 unreserved characters while matching a path. Reserved delimiters such as <code>%2F</code> remain encoded, so a client cannot turn one path segment into two by changing an encoding.</p>
+
+  <p>This is a small rule with a large security benefit: path normalization must not quietly change which resource a request addresses. Applications still need to validate parameters before using them as identifiers or filesystem paths, but the routing layer provides a stable boundary to start from.</p>
+
+  <h2>Middleware follows the route boundary</h2>
+
+  <p>KokoW supports global and route-scoped middleware. Global middleware can apply cross-cutting policy, while route middleware can protect one group of operations without wrapping unrelated traffic.</p>
+
+  <p>Middleware order is declared rather than inferred. Each layer either calls the next handler once or returns its own response. That makes authentication, CORS, rate limits and request policy easier to review as a chain.</p>
+
+  <h2>Why this design stays useful</h2>
+
+  <p>Framework internals will change as KokoW matures. The durable idea is the boundary: route definitions are visible, invalid combinations fail early, and application code owns the meaning of a successful match.</p>
+
+  <p>For a deeper platform overview, read <a href="/blog/what-is-kokow-native-zig-web-framework">What Is KokoW?</a> and visit the <a href="https://github.com/ivanUri/kokoW">KokoW repository</a>.</p>
+</article>

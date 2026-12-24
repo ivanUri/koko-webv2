@@ -268,7 +268,7 @@ try {
         }
       }
       if (path === "/blog" || path.startsWith("/blog/category/")) {
-        const expected = path === "/blog" ? 5 : path.endsWith("/performance") ? 1 : 0;
+        const expected = path === "/blog" ? 6 : path.endsWith("/performance") ? 1 : path.endsWith("/dev-story") ? 2 : 0;
         assert.equal(await evaluate("document.querySelectorAll('.journal-post').length"), expected);
         assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list a').length"), 10);
         assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list [aria-current=page]').length"), 1);

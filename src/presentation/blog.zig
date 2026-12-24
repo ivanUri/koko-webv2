@@ -38,8 +38,8 @@ fn post(comptime path: []const u8, comptime topic_index: usize, comptime day: []
     return .{
         .href = w.SafeUrl.initComptime(path),
         .title = page.title,
-        .date = "Jun " ++ day ++ ", 2026",
-        .datetime = "2026-06-" ++ day,
+        .date = "Dec " ++ day ++ ", 2026",
+        .datetime = "2026-12-" ++ day,
         .category = topic.label,
         .category_href = w.SafeUrl.initComptime("/blog/category/" ++ topic.slug),
         .reading_time = minutes ++ " min read",
@@ -47,12 +47,13 @@ fn post(comptime path: []const u8, comptime topic_index: usize, comptime day: []
     };
 }
 
-const posts = [_]Post{
-    post("/blog/google-search-investigation-journey", 1, "30", "13"),
-    post("/blog/2026-06-30-sdk-smoke-and-workflows", 4, "30", "8"),
-    post("/blog/owner-frame-cross-document-styles", 5, "30", "5"),
-    post("/blog/2026-06-29-microbench-baseline", 3, "29", "9"),
-    post("/blog/2026-06-29-google-search-nid-trust-tier", 0, "29", "8"),
+const published_posts = [_]Post{
+    post("/blog/what-is-kokow-native-zig-web-framework", 8, "25", "8"),
+    post("/blog/kokow-explicit-http-routing", 5, "25", "7"),
+    post("/blog/contract-first-apis-with-kokow", 4, "25", "8"),
+    post("/blog/native-web-assets-and-server-rendering", 3, "25", "7"),
+    post("/blog/lifecycle-and-resource-ownership-in-zig", 8, "25", "8"),
+    post("/blog/kokow-database-integrations", 0, "25", "7"),
 };
 
 const TopicView = struct {
@@ -118,9 +119,9 @@ pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, seo_head: w.Trust
         };
     }
 
-    var filtered: [posts.len]Post = undefined;
+    var filtered: [published_posts.len]Post = undefined;
     var count: usize = 0;
-    for (posts) |article| {
+    for (published_posts) |article| {
         if (selected == null or article.topic_index == selected.?) {
             filtered[count] = article;
             count += 1;

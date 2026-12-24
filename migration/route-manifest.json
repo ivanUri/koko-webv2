@@ -35,11 +35,12 @@
     "/docs/cdp-probes",
     "/docs/contributing",
     "/blog",
-    "/blog/google-search-investigation-journey",
-    "/blog/2026-06-29-microbench-baseline",
-    "/blog/2026-06-30-sdk-smoke-and-workflows",
-    "/blog/2026-06-29-google-search-nid-trust-tier",
-    "/blog/owner-frame-cross-document-styles",
+    "/blog/what-is-kokow-native-zig-web-framework",
+    "/blog/kokow-explicit-http-routing",
+    "/blog/contract-first-apis-with-kokow",
+    "/blog/native-web-assets-and-server-rendering",
+    "/blog/lifecycle-and-resource-ownership-in-zig",
+    "/blog/kokow-database-integrations",
     "/blog/category/bug-stories",
     "/blog/category/captcha-detection",
     "/blog/category/fingerprint",
@@ -62,7 +63,7 @@
     "/compatibility"
   ],
   "docs": 26,
-  "posts": 5,
+  "posts": 6,
   "categories": 9,
   "compatibilityRows": 1204
 }

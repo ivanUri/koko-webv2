@@ -1,0 +1,48 @@
+<article class="blog-content">
+  <a href="/blog">Engineering notes</a>
+  <h1>Lifecycle and Resource Ownership in a Native Zig Server</h1>
+  <p class="lead">December 25, 2026 · Koko dev · 8 min read</p>
+  <p class="muted">Why startup, shutdown and ownership deserve the same design attention as request handling.</p>
+
+  <p>A web server is often introduced as a loop: accept a request, call a handler and write a response. That description is useful for a first example, but it leaves out the states that decide whether a system remains reliable under change.</p>
+
+  <p>KokoW treats application lifecycle and resource ownership as explicit architecture. Modules are composed, services are registered, configuration is validated, runtime state is frozen, then the server starts. On shutdown, active work drains and resources are released in a defined order.</p>
+
+  <h2>Startup should be a composition phase</h2>
+
+  <p>Before serving traffic, an application has to decide which routes, middleware, services and lifecycle hooks exist. That is a composition problem, not a request problem.</p>
+
+  <p>A builder-based application can collect those pieces, validate dependencies and create an immutable runtime owner. Small applications can still use a direct initialization path, but the underlying idea remains the same: the server should know what it owns before it starts accepting work.</p>
+
+  <h2>Ownership must be visible</h2>
+
+  <p>In KokoW, application services are supplied by the application. The framework can register and expose a typed service, but it does not silently create or destroy product-owned state on the application's behalf.</p>
+
+  <p>This matters in Zig because lifetime is part of correctness. A pointer to a service must remain valid for the runtime that uses it. A request-scoped allocation must not escape the request. A resource that depends on another resource must not be stopped first.</p>
+
+  <p>Making ownership explicit may require more declarations, but it also makes the system easier to review. A future contributor can find the owner, startup hook and shutdown rule instead of guessing from a global singleton.</p>
+
+  <h2>Freeze configuration before traffic</h2>
+
+  <p>Mutable configuration during request dispatch is a common source of surprising behavior. KokoW's composition model moves route tables, middleware tables and service registration through a validation and freeze boundary before the runtime is used.</p>
+
+  <p>After that point, request handling can focus on matching, policy and response generation. The application can still hold mutable state where the product needs it, but the framework's structural configuration is no longer changing underneath the dispatcher.</p>
+
+  <h2>Shutdown is a protocol</h2>
+
+  <p>Stopping a server safely is more than closing a listener. Existing requests may be reading, writing or waiting on an application resource. A good shutdown path needs a signal, admission control, deadlines and a drain phase.</p>
+
+  <p>KokoW exposes shutdown as part of the runtime lifecycle. The exact deployment policy remains application-owned, but the framework provides a place to coordinate cancellation, response completion and resource cleanup.</p>
+
+  <h2>Why this helps applications evolve</h2>
+
+  <p>Lifecycle design becomes more valuable as integrations accumulate. A database pool, cache, WebSocket session manager, file store and metrics exporter each have a startup and shutdown story. If those stories are implicit, adding one integration can destabilize another.</p>
+
+  <p>With explicit boundaries, the application can add a resource without changing the meaning of every handler. The runtime becomes a composition of owned components rather than a bag of process-wide side effects.</p>
+
+  <h2>A foundation, not a production guarantee</h2>
+
+  <p>Explicit lifecycle does not automatically make a deployment production-ready. Identity, TLS, backups, observability, quotas and recovery still need decisions and evidence on the target environment.</p>
+
+  <p>It does make those decisions easier to place. Read the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/architecture/OVERVIEW.md">KokoW architecture overview</a> and the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/DEPLOYMENT.md">deployment guide</a> for the current boundaries.</p>
+</article>

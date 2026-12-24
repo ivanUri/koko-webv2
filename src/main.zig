@@ -65,7 +65,7 @@ test "native website routes" {
     try std.testing.expect(std.mem.indexOf(u8, page.body, "flagship-list") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "KokoW · Route definition") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "component-directory") != null);
-    try std.testing.expect(std.mem.indexOf(u8, page.body, "/blog/2026-06-29-microbench-baseline") != null);
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "/blog/what-is-kokow-native-zig-web-framework") != null);
 }
 
 test "every migrated content route resolves and dynamic unknowns fail" {
@@ -78,7 +78,16 @@ test "every migrated content route resolves and dynamic unknowns fail" {
         try std.testing.expectEqual(w.Status.ok, response.status);
         try std.testing.expect(response.body.len > 0);
     }
-    for ([_][]const u8{ "/docs/unknown", "/blog/unknown", "/blog/category/unknown" }) |path| {
+    for ([_][]const u8{
+        "/docs/unknown",
+        "/blog/unknown",
+        "/blog/category/unknown",
+        "/blog/google-search-investigation-journey",
+        "/blog/2026-06-29-microbench-baseline",
+        "/blog/2026-06-30-sdk-smoke-and-workflows",
+        "/blog/2026-06-29-google-search-nid-trust-tier",
+        "/blog/owner-frame-cross-document-styles",
+    }) |path| {
         var response = try client.get(path, &.{});
         defer response.deinit();
         try std.testing.expectEqual(w.Status.not_found, response.status);
@@ -162,8 +171,8 @@ test "journal index and every topic are rendered on the server" {
     var index = try client.get("/blog", &.{});
     defer index.deinit();
     try std.testing.expectEqual(w.Status.ok, index.status);
-    try std.testing.expectEqual(@as(usize, 5), std.mem.count(u8, index.body, "class=\"journal-post\""));
-    try std.testing.expect(std.mem.indexOf(u8, index.body, "5 articles") != null);
+    try std.testing.expectEqual(@as(usize, 6), std.mem.count(u8, index.body, "class=\"journal-post\""));
+    try std.testing.expect(std.mem.indexOf(u8, index.body, "6 articles") != null);
     try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "aria-current=\"page\""));
     try std.testing.expect(std.mem.indexOf(u8, index.body, "href=\"/feed.xml\"") != null);
     for (blog.topics) |topic| {

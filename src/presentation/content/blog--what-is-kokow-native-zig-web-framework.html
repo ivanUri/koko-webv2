@@ -1,0 +1,101 @@
+<article class="blog-content">
+  <a href="/blog">Engineering notes</a>
+  <h1>What Is KokoW? A Native Zig Web Framework</h1>
+  <p class="lead">December 25, 2026 · Koko dev · 8 min read</p>
+  <p class="muted">A durable overview of KokoW's architecture and the boundaries that make native HTTP applications easier to evolve.</p>
+
+  <p>KokoW is a native web framework written in Zig. It is designed for teams that want to build HTTP applications and APIs as explicit native programs, with clear ownership of routing, middleware, lifecycle, contracts and transport boundaries.</p>
+
+  <p>The important idea is not that every application must look the same. KokoW provides a small, composable foundation so an application can choose its own business model, storage, identity system and frontend without inheriting an opaque runtime stack.</p>
+
+  <p>This article explains the platform at the level that should remain useful as the implementation evolves. For the current project page, see <a href="/projects/web-framework">KokoW on the Koko website</a>; for the source and runnable examples, visit the <a href="https://github.com/ivanUri/kokoW">KokoW repository</a>.</p>
+
+  <h2>What does “native web framework” mean?</h2>
+
+  <p>In KokoW, native means the application is built and served as a compiled Zig process. The framework does not require a JavaScript runtime for its default HTTP path, and it does not hide application behavior behind a separate orchestration layer.</p>
+
+  <p>That gives the application a direct relationship with its process, memory, I/O and shutdown behavior. It also makes the boundary between framework capability and product policy easier to see:</p>
+
+  <ul>
+    <li>KokoW handles reusable web primitives such as dispatch, routing, middleware and HTTP response behavior.</li>
+    <li>The application owns business semantics, authorization rules, persistence policy and external service decisions.</li>
+    <li>Optional integrations add capabilities without becoming mandatory parts of the default runtime.</li>
+  </ul>
+
+  <p>This is a useful distinction for long-lived systems. A framework can provide strong defaults without deciding what a product is.</p>
+
+  <h2>Contract-first without making the runtime dependent on a compiler</h2>
+
+  <p>KokoW supports a contract-first workflow through Koko IDL, but the contract compiler is an optional build-time concern. The native runtime can remain small and independent when an application does not need generated contracts.</p>
+
+  <p>When a project does use contracts, the workflow separates two decisions that are often mixed together:</p>
+
+  <ol>
+    <li>The service contract describes the typed operation and data shape.</li>
+    <li>HTTP mapping describes how methods, paths, statuses and JSON projections expose that operation.</li>
+  </ol>
+
+  <p>The same source can then support native bindings and client-facing artifacts such as OpenAPI or TypeScript projections. The frontend remains an independent consumer rather than a hidden dependency of the server.</p>
+
+  <p>This separation is valuable because contracts tend to be durable while transport details evolve. A team can change its client or deployment edge without rewriting the core service semantics.</p>
+
+  <h2>A framework built around explicit boundaries</h2>
+
+  <h3>Application code owns meaning</h3>
+
+  <p>KokoW does not try to turn a route definition into a complete product model. Handlers and application modules still decide what a request means, which identity is allowed to perform an action, how data is stored and how failures are presented.</p>
+
+  <p>The framework instead provides the request context, typed service lookup and response boundary needed to make those decisions consistently. This keeps reusable infrastructure separate from product-specific policy.</p>
+
+  <h3>Routing is a checked table, not an accidental side effect</h3>
+
+  <p>Routes can be static, parameterized or wildcard-based. Matching rules, method behavior and route precedence are validated as part of application composition. Ambiguous routes are rejected instead of being resolved by an undocumented order of registration.</p>
+
+  <p>That approach is especially useful as an application grows. A route table becomes an inspectable part of the system, and a change to one endpoint is less likely to silently alter another endpoint's meaning.</p>
+
+  <h3>Middleware follows the same explicit model</h3>
+
+  <p>Global and route-scoped middleware can wrap handlers in a predictable order. Authentication, request policy, CORS decisions, logging or rate limits can therefore be attached where they belong instead of being scattered through unrelated handlers.</p>
+
+  <p>KokoW provides extension points for these concerns, but it does not claim to be an identity provider or a complete distributed security platform. The application and its deployment environment remain responsible for choosing the right policy.</p>
+
+  <h3>Lifecycle is part of the architecture</h3>
+
+  <p>A native server has more states than “started” and “stopped”. Modules and services need to be registered, validated and frozen before serving. Resources need to start in order, drain active work and shut down in reverse order.</p>
+
+  <p>KokoW treats that lifecycle as a first-class boundary. The result is a clearer place to reason about resource ownership, cancellation, deadlines and cleanup—concerns that otherwise become hidden in process-global state.</p>
+
+  <h2>More than an API router</h2>
+
+  <p>KokoW is intended as a general-purpose web foundation, not only a REST route matcher. Its native web layer can support server-rendered pages, embedded assets, bounded request bodies, file responses and optional WebSocket upgrades alongside JSON APIs.</p>
+
+  <p>These capabilities share the same design direction: explicit limits, application-owned state and a transport boundary that can be tested independently. A team can use only the pieces it needs rather than adopting a mandatory full-stack frontend or persistence layer.</p>
+
+  <h2>Storage and integrations stay optional</h2>
+
+  <p>KokoW includes a vendor-neutral database boundary for connection pools, transactions, migrations and lifecycle integration. A concrete driver owns its wire protocol, authentication and SQL dialect. PostgreSQL is available in the example application, but the framework does not require one database vendor for every project.</p>
+
+  <p>The same principle applies to other integrations. Koko IDL, the WebSocket adapter, KokoB storage and frontend clients can be composed at the application boundary. They are useful ecosystem pieces, not hidden prerequisites for a minimal KokoW server.</p>
+
+  <h2>Where KokoW fits well</h2>
+
+  <p>KokoW is a good fit when a team values native deployment, explicit ownership and a small runtime surface. It is especially relevant for:</p>
+
+  <ul>
+    <li>native HTTP services and internal APIs;</li>
+    <li>server-rendered applications that should ship as one compiled process;</li>
+    <li>contract-driven services with generated client artifacts;</li>
+    <li>systems where startup, shutdown and resource lifetimes need to be visible;</li>
+    <li>applications that want to add storage or transport integrations selectively.</li>
+  </ul>
+
+  <p>It is not a promise that every production concern disappears. TLS termination, external identity providers, distributed rate limiting, observability operations and deployment hardening still belong to the surrounding system. KokoW documents those boundaries instead of presenting a local demo as proof of production readiness.</p>
+
+  <h2>Start with the stable model</h2>
+
+  <p>The most durable way to evaluate KokoW is to begin with the application model: define routes, compose middleware, register the services the product owns, validate the composition and run the lifecycle deliberately.</p>
+
+  <p>Implementation details will continue to change as the framework matures. The useful foundation is the boundary itself: native application code stays in control, contracts can be generated at build time, and transport or storage integrations remain replaceable.</p>
+
+  <p>Read the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/QUICKSTART.md">KokoW quick start</a> to run the smallest application, then use the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/ARCHITECTURE.md">architecture guide</a> to understand how the pieces fit together.</p>
+</article>
