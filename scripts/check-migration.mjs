@@ -19,7 +19,7 @@ console.log(`PASS: ${manifest.routes.length} page URLs, embedded content, both e
 
 // Documentation registry must cover every existing article, and every
 // server-rendered TOC entry must point at a real, unique article heading.
-const docsRegistry = fs.readFileSync("src/presentation/docs_registry.zig", "utf8");
+const docsRegistry = fs.readFileSync("src/presentation/docs_registry.zig", "utf8").replace(/\r\n/g, "\n");
 const docsEntries = [...docsRegistry.matchAll(/\.path = "(\/docs\/[^"]+)"[^\n]*\.sections = &\.\{\n([\s\S]*?)\n        \} \},/g)];
 assert.equal(docsEntries.length, manifest.docs);
 assert.deepEqual(new Set(docsEntries.map(match => match[1])), new Set(manifest.routes.filter(path => path.startsWith("/docs/"))));
