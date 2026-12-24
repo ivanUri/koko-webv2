@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Profiles &amp; fingerprints</h1><p class="lead">Browser profiles for consistent UA, Sec-CH-UA, canvas, WebGL, fonts, and cookies.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Profiles &amp; fingerprints</h1><p class="lead">Browser profiles for consistent UA, Sec-CH-UA, canvas, WebGL, fonts, and cookies.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Koko <strong>browser profiles</strong> bundle fingerprint signals — user agent, Client Hints, canvas/audio/WebGL probes, fonts, voices, and cookie seeds — so automation sessions present consistent identity across runs.</p>
 
-<h2>Profile location</h2>
+<h2 id="profile-location">Profile location</h2>
 <pre><code>browser/profiles/
   chrome-macos-catalina.json
   chrome-macos-sonoma.json
@@ -10,7 +10,7 @@
   assets/          # per-profile probe baselines
   sessions/        # persisted cookie jars</code></pre>
 
-<h2>Profile structure</h2>
+<h2 id="profile-structure">Profile structure</h2>
 <p>Each profile JSON includes:</p>
 <ul>
   <li><code>navigator</code> — userAgent, platform, hardwareConcurrency, languages</li>
@@ -20,7 +20,7 @@
   <li><code>policies</code> — e.g. <code>google-search</code> transport rules</li>
 </ul>
 
-<h2>Launch with profile</h2>
+<h2 id="launch-with-profile">Launch with profile</h2>
 <pre><code># CDP server
 zig-out/bin/koko serve \
   --browser-profile chrome-macos-catalina \
@@ -32,10 +32,10 @@ const launched = await Browser.launch({
   cookieJar: &quot;browser/profiles/sessions/my-session-cookies.json&quot;,
 });</code></pre>
 
-<h2>Cookie persistence</h2>
+<h2 id="cookie-persistence">Cookie persistence</h2>
 <p>Use <code>--cookie-jar</code> to read/write session cookies across runs. Pair with <code>captureSessionState()</code> / <code>restoreSessionState()</code> for storage snapshots.</p>
 
-<h2>Fingerprint probes</h2>
+<h2 id="fingerprint-probes">Fingerprint probes</h2>
 <table>
   <thead><tr><th>Probe</th><th>Command</th></tr></thead>
   <tbody>
@@ -46,6 +46,6 @@ const launched = await Browser.launch({
   </tbody>
 </table>
 
-<h2>Google Search policy</h2>
+<h2 id="google-search-policy">Google Search policy</h2>
 <p>Profiles with <code>google-search</code> policy use real Chrome network transport via <code>scripts/chrome-google-transport.mjs</code>. See repo <code>docs/tls-impersonate.md</code> and <code>google-search-debug/</code>.</p>
-</article></div>
+

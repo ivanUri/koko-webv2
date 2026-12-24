@@ -1,0 +1,55 @@
+<div class="docs-shell">
+  <aside class="docs-sidebar">
+    <details class="docs-navigation" open>
+      <summary>Browse documentation</summary>
+      <div class="docs-search" hidden>
+        <label class="docs-search-box">
+          <span class="docs-search-icon" aria-hidden="true"></span>
+          <input type="search" placeholder="Search documentation…" aria-label="Search documentation" autocomplete="off">
+          <kbd>⌘ K</kbd>
+        </label>
+        <p class="docs-search-empty" hidden role="status">No matching documentation.</p>
+      </div>
+      <nav class="docs-nav" aria-label="Documentation">
+        <a class="docs-overview-link" href="/docs" aria-current="{{ overview_current }}">Overview</a>
+        {% for group in groups %}
+        <div class="docs-nav-group">
+          <h2>{{ group.label }}</h2>
+          {% for entry in group.entries %}
+          <a class="docs-nav-link" href="{{ entry.href }}" aria-current="{{ entry.current }}" data-description="{{ entry.description }}">{{ entry.title }}</a>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </nav>
+    </details>
+  </aside>
+  <div class="docs-main">
+    <nav class="docs-breadcrumb" aria-label="Breadcrumb"><a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">{{ title }}</span></nav>
+    {% if overview %}
+    <section class="docs-index" aria-labelledby="docs-overview">
+      {{{ body }}}
+      {% for group in groups %}
+      <section class="docs-index-group" id="{{ group.id }}">
+        <h2>{{ group.label }}</h2>
+        <ul class="docs-rows">
+          {% for entry in group.entries %}
+          <li><a class="docs-row" href="{{ entry.href }}"><strong>{{ entry.title }}</strong><span>{{ entry.description }}</span><span class="docs-row-arrow" aria-hidden="true">→</span></a></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% if detail %}
+    <article class="docs-article blog-content">{{{ body }}}</article>
+    {% endif %}
+  </div>
+  <aside class="docs-toc" aria-label="On this page">
+    <p>On this page</p>
+    <nav aria-label="Page sections">
+      {% for item in toc %}
+      <a href="{{ item.href }}">{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+  </aside>
+</div>

@@ -169,33 +169,77 @@
     select(0);
   }
 
-  // V1 docs: collapsible categories, active item and copy code.
-  const sidebar = $(".sidebar");
-  if (sidebar) {
-    let group = null, first = null;
-    for (const child of Array.from(sidebar.children)) {
-      if (child.tagName === "H3") {
-        group = el("details");
-        group.append(el("summary", child.textContent));
-        child.replaceWith(group);
-        first ??= group;
-      } else if (child.tagName === "A" && group) {
-        group.append(child);
-        if (child.getAttribute("aria-current") === "page") group.open = true;
+  // Native documentation navigation, search and section highlighting.
+  const docs = $(".docs-shell");
+  if (docs) {
+    const navigation = $(".docs-navigation", docs);
+    const searchBox = $(".docs-search", docs);
+    const search = $("input", searchBox);
+    const searchEmpty = $(".docs-search-empty", searchBox);
+    const groups = $$(".docs-nav-group", docs);
+    const rows = $$(".docs-row", docs);
+    const rowGroups = $$(".docs-index-group", docs);
+    const mobileDocs = matchMedia("(max-width:850px)");
+    const adapt = () => { navigation.open = !mobileDocs.matches; };
+    mobileDocs.addEventListener("change", adapt);
+    adapt();
+    searchBox.hidden = false;
+
+    function filterDocs() {
+      const tokens = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const matches = link => {
+        const text = (link.textContent + " " + (link.dataset.description || "")).toLowerCase();
+        return tokens.every(token => text.includes(token));
+      };
+      let count = 0;
+      for (const group of groups) {
+        const links = $$(".docs-nav-link", group);
+        for (const link of links) {
+          link.hidden = !matches(link);
+          if (!link.hidden) count++;
+        }
+        group.hidden = links.every(link => link.hidden);
       }
+      for (const row of rows) row.parentElement.hidden = !matches(row);
+      for (const group of rowGroups) group.hidden = $$("li", group).every(item => item.hidden);
+      searchEmpty.hidden = count !== 0;
     }
-    if (first && !$("details[open]", sidebar)) first.open = true;
-    const browse = el("details", undefined, "doc-menu");
-    browse.append(el("summary", "Browse documentation"));
-    const breakpoint = matchMedia("(max-width:1023px)");
-    const adapt = () => {
-      if (breakpoint.matches && !browse.isConnected) {
-        browse.append(...Array.from(sidebar.children)); sidebar.append(browse);
-      } else if (!breakpoint.matches && browse.isConnected) {
-        sidebar.append(...Array.from(browse.children).slice(1)); browse.remove();
+    search.addEventListener("input", filterDocs);
+    document.addEventListener("keydown", event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); navigation.open = true; search.focus();
+      } else if (event.key === "Escape" && document.activeElement === search) {
+        search.value = ""; filterDocs(); search.blur();
       }
-    };
-    breakpoint.addEventListener("change", adapt); adapt();
+    });
+    const install = $(".docs-install", docs);
+    if (install) addCopy(install, () => $("code", install).textContent);
+
+    const sections = $$(".docs-toc a", docs).map(link => ({
+      link, heading: document.getElementById(link.getAttribute("href").slice(1)),
+    })).filter(item => item.heading);
+    if (sections.length) {
+      let scheduled = false;
+      const highlightSection = () => {
+        scheduled = false;
+        const visible = sections.filter(item => !item.heading.closest("[hidden]"));
+        let active = visible[0];
+        for (const item of visible) {
+          if (item.heading.getBoundingClientRect().top <= 130) active = item;
+        }
+        for (const item of sections) {
+          if (item === active) item.link.setAttribute("aria-current", "location");
+          else item.link.removeAttribute("aria-current");
+        }
+      };
+      const schedule = () => {
+        if (!scheduled) { scheduled = true; requestAnimationFrame(highlightSection); }
+      };
+      addEventListener("scroll", schedule, { passive: true });
+      addEventListener("hashchange", schedule);
+      search.addEventListener("input", schedule);
+      highlightSection();
+    }
   }
   for (const pre of $$(".blog-content pre")) addCopy(pre, () => $("code", pre)?.textContent ?? pre.textContent.replace(/^Copy(?:ied)?/, ""));
   // Avoid duplicated source markdown H1 immediately following the article header.

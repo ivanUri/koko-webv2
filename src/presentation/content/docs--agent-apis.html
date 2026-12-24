@@ -1,14 +1,14 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Agent extraction APIs</h1><p class="lead">Token-efficient extraction, semantic trees, NodeHandle, and Google SERP workflows.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Agent extraction APIs</h1><p class="lead">Token-efficient extraction, semantic trees, NodeHandle, and Google SERP workflows.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Koko-only SDK APIs live behind the <code>LP.*</code> CDP namespace — designed for AI agents and high-density crawling where Playwright&#x27;s DOM queries are too verbose or fragile.</p>
 
-<h2>Token-efficient extraction</h2>
+<h2 id="token-efficient-extraction">Token-efficient extraction</h2>
 <pre><code>const md = await page.markdown();
 const tree = await page.semanticTree({ format: &quot;text&quot;, maxDepth: 4 });
 const meta = await page.getStructuredData();
 const forms = await page.detectForms();
 const links = await page.links();</code></pre>
 
-<h2>NodeHandle (stable backend nodes)</h2>
+<h2 id="nodehandle-stable-backend-nodes">NodeHandle (stable backend nodes)</h2>
 <p>Semantic tree and form detection return <code>backendNodeId</code> handles — more stable than CSS for agent loops.</p>
 <pre><code>const [search] = await page.findElement({ role: &quot;combobox&quot;, name: &quot;search&quot; });
 const input = page.node(search.backendNodeId!);
@@ -17,7 +17,7 @@ await input.fill(&quot;Koko browser&quot;);
 const submit = await page.waitForSelectorHandle(&#x27;input[name=&quot;btnK&quot;]&#x27;);
 await submit.click();</code></pre>
 
-<h2>NodeHandle actions</h2>
+<h2 id="nodehandle-actions">NodeHandle actions</h2>
 <table>
   <thead><tr><th>Method</th><th>CDP backing</th></tr></thead>
   <tbody>
@@ -30,7 +30,7 @@ await submit.click();</code></pre>
   </tbody>
 </table>
 
-<h2>Google SERP workflow</h2>
+<h2 id="google-serp-workflow">Google SERP workflow</h2>
 <pre><code>const serp = await page.searchGoogle({
   query: &quot;zig language tutorial&quot;,
   limit: 5,
@@ -38,18 +38,18 @@ await submit.click();</code></pre>
 console.log(serp.results); // { title, url }[]
 // Includes TTFX probe, block detection (/sorry, captcha), pathHint diagnostics</code></pre>
 
-<h2>Session persistence</h2>
+<h2 id="session-persistence">Session persistence</h2>
 <pre><code>import { captureSessionState, restoreSessionState } from &quot;koko-sdk&quot;;
 
 const state = await captureSessionState(page, &quot;https://example.com&quot;);
 await restoreSessionState(page, state);</code></pre>
 
-<h2>JavaScript dialogs</h2>
+<h2 id="javascript-dialogs">JavaScript dialogs</h2>
 <p>Pre-arm dialogs before triggering JS — headless auto-dismiss breaks reactive CDP:</p>
 <pre><code>await page.armDialog({ accept: true, promptText: &quot;hello&quot; });
 await page.evaluate(&quot;prompt(&#x27;Name?&#x27;)&quot;);</code></pre>
 
-<h2>Crawl extract</h2>
+<h2 id="crawl-extract">Crawl extract</h2>
 <pre><code>const result = await page.extract();
 // TTFX probe + structured extract optimized for crawlers</code></pre>
-</article></div>
+

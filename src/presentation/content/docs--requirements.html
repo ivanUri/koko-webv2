@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Requirements (Zig, V8)</h1><p class="lead">Toolchain and system dependencies for building Koko.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Requirements (Zig, V8)</h1><p class="lead">Toolchain and system dependencies for building Koko.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Koko requires a specific toolchain stack. Versions are pinned for reproducible builds.</p>
 
-<h2>Required</h2>
+<h2 id="required">Required</h2>
 <table>
   <thead><tr><th>Dependency</th><th>Version / notes</th></tr></thead>
   <tbody>
@@ -13,23 +13,23 @@
   </tbody>
 </table>
 
-<h2>Optional (benchmarks)</h2>
+<h2 id="optional-benchmarks">Optional (benchmarks)</h2>
 <ul>
   <li>Playwright Chromium — <code>npx playwright install chromium</code></li>
   <li>npm dependencies — <code>npm install</code> at repo root</li>
 </ul>
 
-<h2>Platform notes</h2>
+<h2 id="platform-notes">Platform notes</h2>
 <ul>
   <li><strong>macOS arm64</strong> — primary development platform (Apple Silicon)</li>
   <li><strong>Linux</strong> — supported with platform-specific V8 setup</li>
   <li>First build can take several minutes while V8 and deps compile</li>
 </ul>
 
-<h2>Verify installation</h2>
+<h2 id="verify-installation">Verify installation</h2>
 <pre><code>zig version    # expect 0.15.2
 zig build
 zig-out/bin/koko --help
 node --version
 npm run build:sdk</code></pre>
-</article></div>
+

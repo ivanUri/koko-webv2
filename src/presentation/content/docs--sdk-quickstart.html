@@ -1,10 +1,10 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>SDK quickstart</h1><p class="lead">Connect to Koko and automate pages with the TypeScript SDK.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>SDK quickstart</h1><p class="lead">Connect to Koko and automate pages with the TypeScript SDK.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>The Koko SDK (<code>koko-sdk</code>) talks directly to CDP over WebSocket. The public API is modeled after Playwright so scripts port with minimal changes.</p>
 
-<h2>Install</h2>
+<h2 id="install">Install</h2>
 <pre><code>npm install koko-sdk</code></pre>
 
-<h2>Launch Koko from Node</h2>
+<h2 id="launch-koko-from-node">Launch Koko from Node</h2>
 <p>Prefer <code>Browser.launch()</code> over manual <code>serve</code> — the SDK picks a free port, spawns the binary, and waits for CDP readiness.</p>
 <pre><code>import { Browser } from &quot;koko-sdk&quot;;
 
@@ -19,7 +19,7 @@ console.log(await page.title(), await page.url());
 
 await launched.close();</code></pre>
 
-<h2>Connect to an existing CDP server</h2>
+<h2 id="connect-to-an-existing-cdp-server">Connect to an existing CDP server</h2>
 <pre><code>const browser = await Browser.connect(&quot;http://127.0.0.1:9222&quot;);
 const context = await browser.newContext({
   viewport: { width: 1280, height: 720 },
@@ -28,18 +28,18 @@ const page = await context.newPage();
 await page.goto(&quot;https://example.com&quot;);
 await browser.close();</code></pre>
 
-<h2>Locators (Playwright-style)</h2>
+<h2 id="locators-playwright-style">Locators (Playwright-style)</h2>
 <pre><code>await page.getByRole(&quot;link&quot;, { name: &quot;More information&quot; }).click();
 await page.getByLabel(&quot;Search&quot;).fill(&quot;Koko browser&quot;);
 await page.getByRole(&quot;button&quot;, { name: &quot;Search&quot; }).click();</code></pre>
 
-<h2>Koko-only navigation wait</h2>
+<h2 id="koko-only-navigation-wait">Koko-only navigation wait</h2>
 <p><code>waitUntil: &quot;done&quot;</code> is stricter than Playwright <code>networkidle</code> — load + network idle + document complete. It is the default for MCP and direct <code>page.goto()</code>; crawl/fetch helpers use <code>domcontentloaded</code> unless overridden.</p>
 <pre><code>await page.goto(url, { waitUntil: &quot;done&quot; });</code></pre>
 
 <p>For fast Chrome-style snapshots, use <code>domcontentloaded</code> or <code>load</code>. Koko also exposes <code>domstable</code> for a quiet DOM snapshot. These milestones are boundaries, not a requirement that background analytics or WebSockets stop.</p>
 
-<h2>Runtime probes and performance entries</h2>
+<h2 id="runtime-probes-and-performance-entries">Runtime probes and performance entries</h2>
 <pre><code>await context.addInitScript(() =&gt; {
   window.__inspectionStarted = performance.now();
 });
@@ -48,10 +48,10 @@ await page.goto(url, { waitUntil: &quot;load&quot; });
 const paints = await page.performanceEntries(&quot;paint&quot;);
 const lcp = await page.performanceEntries(&quot;largest-contentful-paint&quot;);</code></pre>
 
-<h2>Next steps</h2>
+<h2 id="next-steps">Next steps</h2>
 <ul>
   <li><a href="/docs/browser-connect">Browser.connect()</a> — connection options and launch</li>
   <li><a href="/docs/agent-apis">Agent extraction APIs</a> — markdown, semantic tree, NodeHandle</li>
   <li><a href="/docs/playwright-migration">Playwright migration</a> — full API map</li>
 </ul>
-</article></div>
+

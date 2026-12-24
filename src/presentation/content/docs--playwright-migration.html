@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Playwright migration</h1><p class="lead">API mapping from Playwright to Koko SDK and known gaps.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Playwright migration</h1><p class="lead">API mapping from Playwright to Koko SDK and known gaps.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>The Koko SDK public API is modeled after Playwright. Most scripts change only the import and connection line.</p>
 
-<h2>Connection</h2>
+<h2 id="connection">Connection</h2>
 <table>
   <thead><tr><th>Playwright</th><th>Koko SDK</th></tr></thead>
   <tbody>
@@ -10,7 +10,7 @@
   </tbody>
 </table>
 
-<h2>Core API map</h2>
+<h2 id="core-api-map">Core API map</h2>
 <table>
   <thead><tr><th>Playwright</th><th>Koko SDK</th><th>Notes</th></tr></thead>
   <tbody>
@@ -27,7 +27,7 @@
   </tbody>
 </table>
 
-<h2>Koko-only additions</h2>
+<h2 id="koko-only-additions">Koko-only additions</h2>
 <table>
   <thead><tr><th>API</th><th>Description</th></tr></thead>
   <tbody>
@@ -44,7 +44,7 @@
   </tbody>
 </table>
 
-<h2>Not in SDK (use CDP or MCP)</h2>
+<h2 id="not-in-sdk-use-cdp-or-mcp">Not in SDK (use CDP or MCP)</h2>
 <ul>
   <li><code>expect()</code> assertions — use Vitest, Node assert, etc.</li>
   <li><code>page.route()</code> / request interception</li>
@@ -54,7 +54,7 @@
   <li>Full <code>getByRole</code> accessibility tree parity</li>
 </ul>
 
-<h2>Migration checklist</h2>
+<h2 id="migration-checklist">Migration checklist</h2>
 <ol>
   <li>Replace <code>import { chromium }</code> with <code>import { Browser }</code></li>
   <li>Start Koko CDP server or use <code>Browser.launch()</code></li>
@@ -62,4 +62,4 @@
   <li>Optionally adopt <code>waitUntil: &quot;done&quot;</code> for stricter navigation</li>
   <li>Replace brittle selectors with <code>NodeHandle</code> for agent flows</li>
 </ol>
-</article></div>
+

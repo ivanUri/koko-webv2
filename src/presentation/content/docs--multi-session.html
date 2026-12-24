@@ -1,10 +1,10 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Multi-session runtime</h1><p class="lead">Run isolated browser processes for crawl workers, agent pools, and scalable automation.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Multi-session runtime</h1><p class="lead">Run isolated browser processes for crawl workers, agent pools, and scalable automation.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Koko supports <strong>multi-session browser execution</strong> — multiple isolated browser instances that can run concurrently without sharing process state.</p>
 
-<h2>Process model</h2>
+<h2 id="process-model">Process model</h2>
 <p>Each <code>koko serve</code> instance is an independent browser process with its own memory, targets, and CDP endpoint. This differs from Chromium&#x27;s multi-tab single-process model where tabs share a browser process tree.</p>
 
-<h2>Crawl worker pattern</h2>
+<h2 id="crawl-worker-pattern">Crawl worker pattern</h2>
 <pre><code># Worker 1
 zig-out/bin/koko serve --port 9222 --browser-profile chrome-macos-catalina
 
@@ -21,7 +21,7 @@ const worker = await createCrawlWorker(&quot;http://127.0.0.1:9222&quot;);
 const result = await worker.crawl({ url: &quot;https://en.wikipedia.org/wiki/Earth&quot; });
 // result.ttfexMs, result.extractMs, result.title, ...</code></pre>
 
-<h2>Benchmark architecture</h2>
+<h2 id="benchmark-architecture">Benchmark architecture</h2>
 <p>The Wikipedia crawl benchmark compares:</p>
 <table>
   <thead><tr><th></th><th>Koko</th><th>Chromium</th></tr></thead>
@@ -33,7 +33,7 @@ const result = await worker.crawl({ url: &quot;https://en.wikipedia.org/wiki/Ear
   </tbody>
 </table>
 
-<h2>When to use multi-session</h2>
+<h2 id="when-to-use-multi-session">When to use multi-session</h2>
 <ul>
   <li>High-concurrency crawling with isolation</li>
   <li>Agent pools where one bad page must not crash others</li>
@@ -41,9 +41,9 @@ const result = await worker.crawl({ url: &quot;https://en.wikipedia.org/wiki/Ear
   <li>Per-tenant or per-profile session separation</li>
 </ul>
 
-<h2>Session persistence</h2>
+<h2 id="session-persistence">Session persistence</h2>
 <pre><code>import { captureSessionState, restoreSessionState } from &quot;koko-sdk&quot;;
 
 const state = await captureSessionState(page, &quot;https://example.com&quot;);
 await restoreSessionState(page, state);</code></pre>
-</article></div>
+

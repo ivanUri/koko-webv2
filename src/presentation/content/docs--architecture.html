@@ -1,10 +1,10 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Architecture layers</h1><p class="lead">How Koko separates engine internals, runtime services, protocols, and public APIs.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Architecture layers</h1><p class="lead">How Koko separates engine internals, runtime services, protocols, and public APIs.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Koko separates browser execution into explicit runtime layers so engine internals stay isolated, protocols stay modular, and public APIs stay stable.</p>
 
-<h2>Layer model</h2>
+<h2 id="layer-model">Layer model</h2>
 <pre><code>Core Engine → Runtime → Protocols → Adapters → Public API</code></pre>
 
-<h2>Repository layout</h2>
+<h2 id="repository-layout">Repository layout</h2>
 <pre><code>src/
   core/         # Browser engine, DOM, parser, JS bindings, Web APIs
   runtime/      # Lifecycle, services, network, storage, telemetry
@@ -24,21 +24,21 @@ code-check/
   sites/        # Per-site integration scripts
   features/     # Per-engine feature checks</code></pre>
 
-<h2>Core engine</h2>
+<h2 id="core-engine">Core engine</h2>
 <p>Low-level browser execution: HTML/CSS parsing, DOM, JavaScript via V8 bindings, and Web API implementations. Written in Zig for predictable memory behavior and embeddability.</p>
 
-<h2>Runtime services</h2>
+<h2 id="runtime-services">Runtime services</h2>
 <p>Navigation lifecycle, network stack (libcurl), storage, telemetry, and multi-session coordination. This layer enforces ordering guarantees critical for automation.</p>
 
-<h2>Protocols</h2>
+<h2 id="protocols">Protocols</h2>
 <ul>
   <li><strong>CDP</strong> — Chrome DevTools Protocol domains including custom <code>LP.*</code> namespace</li>
   <li><strong>MCP</strong> — Model Context Protocol tools for AI agent integration</li>
 </ul>
 
-<h2>Adapters</h2>
+<h2 id="adapters">Adapters</h2>
 <p>CLI entrypoints (<code>serve</code>, <code>mcp</code>) and server mode that expose protocols over HTTP/WebSocket.</p>
 
-<h2>SDK</h2>
+<h2 id="sdk">SDK</h2>
 <p>TypeScript client that speaks CDP directly. Modules: <code>transport/</code>, <code>cdp/</code>, <code>browser/</code>, <code>cli/</code>.</p>
-</article></div>
+

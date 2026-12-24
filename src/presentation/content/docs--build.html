@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Build from source</h1><p class="lead">Compile the Koko browser runtime with Zig — for engine contributors, not everyday SDK users.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Build from source</h1><p class="lead">Compile the Koko browser runtime with Zig — for engine contributors, not everyday SDK users.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Building Koko from source is for <strong>engine development and contributors</strong>. If you only want to automate pages or run agents, use the <a href="/docs/quickstart">Quick start</a> with the SDK and a prebuilt <code>Koko</code> binary — no compiler required.</p>
 
-<h2>Prerequisites</h2>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
   <li><strong>Zig 0.15.2</strong> — pinned version; other Zig releases may not compile</li>
   <li><strong>V8</strong> — JavaScript engine linked at build time</li>
@@ -11,7 +11,7 @@
 </ul>
 <p>See <a href="/docs/requirements">Requirements</a> for the full toolchain list.</p>
 
-<h2>Clone and build</h2>
+<h2 id="clone-and-build">Clone and build</h2>
 <pre><code>git clone https://github.com/ivanUri/koko-core
 cd koko-core
 zig build</code></pre>
@@ -19,19 +19,19 @@ zig build</code></pre>
 <p>On success:</p>
 <pre><code>zig-out/bin/koko</code></pre>
 
-<h2>Verify</h2>
+<h2 id="verify">Verify</h2>
 <pre><code>zig-out/bin/koko --help
 zig build run -- --help</code></pre>
 
-<h2>Build the SDK</h2>
+<h2 id="build-the-sdk">Build the SDK</h2>
 <pre><code>npm run build:sdk</code></pre>
 
 <p>After building, <code>Browser.launch()</code> finds <code>zig-out/bin/koko</code> automatically when run from the repo.</p>
 
-<h2>Common issues</h2>
+<h2 id="common-issues">Common issues</h2>
 <ul>
   <li><strong>Wrong Zig version</strong> — install exactly 0.15.2</li>
   <li><strong>Missing V8</strong> — follow platform-specific setup in the repo build docs</li>
   <li><strong>Slow first build</strong> — V8 compilation can take several minutes on first run</li>
 </ul>
-</article></div>
+

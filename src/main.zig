@@ -171,3 +171,26 @@ test "journal index and every topic are rendered on the server" {
         try std.testing.expectEqual(count == 0, empty);
     }
 }
+
+
+test "documentation uses one shared navigation and keeps every article route" {
+    const registry = @import("presentation/docs_registry.zig");
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var index = try client.get("/docs", &.{});
+    defer index.deinit();
+    try std.testing.expectEqual(w.Status.ok, index.status);
+    try std.testing.expectEqual(registry.entry_count, std.mem.count(u8, index.body, "class=\"docs-row\""));
+    try std.testing.expectEqual(registry.groups.len, std.mem.count(u8, index.body, "class=\"docs-index-group\""));
+    for (registry.groups) |group| {
+        for (group.entries) |entry| {
+            var page = try client.get(entry.path, &.{});
+            defer page.deinit();
+            try std.testing.expectEqual(w.Status.ok, page.status);
+            try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
+            try std.testing.expect(std.mem.indexOf(u8, page.body, "class=\"docs-article blog-content\"") != null);
+            try std.testing.expectEqual(registry.entry_count, std.mem.count(u8, page.body, "class=\"docs-nav-link\""));
+            try std.testing.expect(std.mem.indexOf(u8, page.body, "class=\"sidebar\"") == null);
+        }
+    }
+}

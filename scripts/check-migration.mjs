@@ -16,3 +16,21 @@ assert.equal(gitBlob("frontend/styles/legacy/app-globals.css"), "e362a6fc0257b4a
 assert.equal(gitBlob("frontend/styles/legacy/styles-globals.css"), "dc2aea17f375cac837b8e17755926ca8564c68f1");
 assert.equal(manifest.docs,26);assert.equal(manifest.posts,5);assert.equal(manifest.categories,9);
 console.log(`PASS: ${manifest.routes.length} page URLs, embedded content, both exact V1 stylesheets`);
+
+// Documentation registry must cover every existing article, and every
+// server-rendered TOC entry must point at a real, unique article heading.
+const docsRegistry = fs.readFileSync("src/presentation/docs_registry.zig", "utf8");
+const docsEntries = [...docsRegistry.matchAll(/\.path = "(\/docs\/[^"]+)"[^\n]*\.sections = &\.\{\n([\s\S]*?)\n        \} \},/g)];
+assert.equal(docsEntries.length, manifest.docs);
+assert.deepEqual(new Set(docsEntries.map(match => match[1])), new Set(manifest.routes.filter(path => path.startsWith("/docs/"))));
+assert.equal(new Set(docsEntries.map(match => match[1])).size, docsEntries.length);
+for (const [, path, sectionList] of docsEntries) {
+  const content = fs.readFileSync("src/presentation/content/docs--" + path.slice("/docs/".length) + ".html", "utf8");
+  const ids = [...content.matchAll(/<h2 id="([^"]+)">/g)].map(match => match[1]);
+  const toc = [...sectionList.matchAll(/initComptime\("#([^"]+)"\)/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, path + " heading IDs unique");
+  assert.deepEqual(toc, ids, path + " section links match source headings");
+  assert.equal((content.match(/<h1\b/g) || []).length, 1, path + " one H1");
+  assert(!content.includes('class="sidebar"'), path + " no duplicated sidebar");
+}
+console.log("PASS: " + docsEntries.length + " documentation articles, shared navigation and exact TOC anchors");

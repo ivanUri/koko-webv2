@@ -1,16 +1,16 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Quick start</h1><p class="lead">Install the SDK, launch or connect to Koko, and automate a page in minutes — no compiler required.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Quick start</h1><p class="lead">Install the SDK, launch or connect to Koko, and automate a page in minutes — no compiler required.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>You do <strong>not</strong> need to compile Koko to get started. Install the TypeScript SDK, point it at a <code>Koko</code> binary (local path or team-provided runtime), and write automation scripts. Building from source is only for engine contributors — see <a href="/docs/build">Build from source</a>.</p>
 
-<h2>What you need</h2>
+<h2 id="what-you-need">What you need</h2>
 <ul>
   <li><strong>Node.js 18+</strong></li>
   <li>A <strong>Koko runtime binary</strong> — from your team, a local build, or <code>zig-out/bin/koko</code> if you already have the repo checked out</li>
 </ul>
 
-<h2>1. Install the SDK</h2>
+<h2 id="1-install-the-sdk">1. Install the SDK</h2>
 <pre><code>npm install koko-sdk</code></pre>
 
-<h2>2. Launch and automate (recommended)</h2>
+<h2 id="2-launch-and-automate-recommended">2. Launch and automate (recommended)</h2>
 <p><code>Browser.launch()</code> spawns Koko, waits for CDP, and connects — one call, no manual <code>serve</code> step.</p>
 <pre><code>import { Browser } from &quot;koko-sdk&quot;;
 
@@ -26,7 +26,7 @@ await launched.close();</code></pre>
 
 <p>If you cloned the Koko repo and already ran <code>zig build</code>, omit <code>binary</code> — the SDK defaults to <code>zig-out/bin/koko</code> relative to the repo.</p>
 
-<h2>3. Or connect to a running server</h2>
+<h2 id="3-or-connect-to-a-running-server">3. Or connect to a running server</h2>
 <p>When Koko is already running (shared dev server, CI, or cloud runtime):</p>
 <pre><code>const browser = await Browser.connect(&quot;http://127.0.0.1:9222&quot;);
 const page = await browser.newPage();
@@ -35,16 +35,16 @@ await browser.close();</code></pre>
 
 <p>Start a server manually only if you need long-lived infrastructure — see <a href="/docs/serve">Run CDP server</a>.</p>
 
-<h2>4. Fetch a page from the terminal</h2>
+<h2 id="4-fetch-a-page-from-the-terminal">4. Fetch a page from the terminal</h2>
 <p>No script required — useful for smoke tests and pipelines:</p>
 <pre><code>KOKO_CDP=http://127.0.0.1:9222 npx koko-fetch https://example.com</code></pre>
 
-<h2>5. AI agents in Cursor</h2>
+<h2 id="5-ai-agents-in-cursor">5. AI agents in Cursor</h2>
 <p>For MCP-based agent workflows, run the MCP server and connect from your IDE:</p>
 <pre><code>koko mcp --browser-profile chrome-macos-catalina</code></pre>
 <p>Details: <a href="/docs/agents-mcp">Agents &amp; MCP</a>.</p>
 
-<h2>Choose your path</h2>
+<h2 id="choose-your-path">Choose your path</h2>
 <table>
   <thead><tr><th>Goal</th><th>Start here</th></tr></thead>
   <tbody>
@@ -54,4 +54,4 @@ await browser.close();</code></pre>
     <tr><td>Engine development</td><td><a href="/docs/build">Build from source</a></td></tr>
   </tbody>
 </table>
-</article></div>
+

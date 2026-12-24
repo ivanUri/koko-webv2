@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Lifecycle correctness</h1><p class="lead">Navigation ordering, realm isolation, and teardown semantics that make automation reliable.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Lifecycle correctness</h1><p class="lead">Navigation ordering, realm isolation, and teardown semantics that make automation reliable.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Reliable automation depends heavily on browser lifecycle behavior. Flaky tests and agent failures often trace back to navigation ordering, execution context stability, or teardown races — not selector bugs.</p>
 
-<h2>What Koko focuses on</h2>
+<h2 id="what-koko-focuses-on">What Koko focuses on</h2>
 <ul>
   <li><strong>Navigation ordering</strong> — deterministic event sequence from commit through load</li>
   <li><strong>Realm isolation</strong> — separate JavaScript realms for iframes and workers</li>
@@ -11,19 +11,19 @@
   <li><strong>Deterministic event ordering</strong> — predictable microtask scheduling</li>
 </ul>
 
-<h2>Why it matters for AI agents</h2>
+<h2 id="why-it-matters-for-ai-agents">Why it matters for AI agents</h2>
 <p>Agents issue rapid sequences of navigate → extract → act. If lifecycle events reorder or contexts invalidate mid-flight, extraction returns stale DOM or actions target destroyed nodes. Koko instruments lifecycle explicitly rather than inheriting desktop-browser heuristics.</p>
 
-<h2>Testing</h2>
+<h2 id="testing">Testing</h2>
 <p>The <code>code-check/lifecycle/</code> suite exercises realm and navigation edge cases. Run lifecycle probes as part of regression before releases.</p>
 
-<h2>SDK interaction</h2>
+<h2 id="sdk-interaction">SDK interaction</h2>
 <ul>
   <li><code>waitUntil: &quot;done&quot;</code> — Koko-specific wait: load + network idle + document complete</li>
   <li><code>page.armDialog()</code> — pre-arm JS dialogs before evaluation (headless auto-dismiss breaks reactive CDP)</li>
   <li><code>page.type()</code> / <code>page.press()</code> — avoid <code>form.submit()</code> context-destroy races</li>
 </ul>
 
-<h2>Known gaps</h2>
+<h2 id="known-gaps">Known gaps</h2>
 <p>Koko is under active development. Some click paths (<code>LP.clickNode</code>) can hang on buttons that trigger full navigation without predictable CDP lifecycle events — track separately from fill health.</p>
-</article></div>
+

@@ -3,6 +3,7 @@ const catalog = @import("../../application/catalog.zig");
 const pages = @import("../../presentation/pages.zig");
 const legacy = @import("../../presentation/legacy_pages.zig");
 const blog = @import("../../presentation/blog.zig");
+const docs = @import("../../presentation/docs.zig");
 
 const metadata = @import("../../seo/metadata.zig");
 const seo = @import("../../seo/runtime.zig");
@@ -65,6 +66,11 @@ fn migrated(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     return secure(ctx, w.Response.html(try pages.legacy(ctx.allocator, try seo.headFor(ctx.allocator, meta), page.body)), meta.indexable);
 }
+fn documentation(ctx: *w.Context) !w.Response {
+    const page = legacy.find(ctx.request.path) orelse return pageNotFound(ctx);
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    return secure(ctx, w.Response.html(try docs.render(ctx.allocator, page.path, page.body, try seo.headFor(ctx.allocator, meta))), meta.indexable);
+}
 fn blogIndex(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     const html = try blog.render(ctx.allocator, ctx.param("slug"), try seo.headFor(ctx.allocator, meta)) orelse return pageNotFound(ctx);
@@ -122,8 +128,8 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/roadmap", .handler = migrated },
     .{ .method = .GET, .pattern = "/benchmarks", .handler = migrated },
     .{ .method = .GET, .pattern = "/compatibility", .handler = migrated },
-    .{ .method = .GET, .pattern = "/docs", .handler = migrated },
-    .{ .method = .GET, .pattern = "/docs/:slug", .handler = migrated },
+    .{ .method = .GET, .pattern = "/docs", .handler = documentation },
+    .{ .method = .GET, .pattern = "/docs/:slug", .handler = documentation },
     .{ .method = .GET, .pattern = "/blog", .handler = blogIndex },
     .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
     .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = blogIndex },

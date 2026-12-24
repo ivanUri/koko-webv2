@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>LP CDP domain</h1><p class="lead">Koko&#x27;s custom CDP namespace for AI extraction and stable backend-node actions.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>LP CDP domain</h1><p class="lead">Koko&#x27;s custom CDP namespace for AI extraction and stable backend-node actions.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p><code>LP.*</code> is Koko&#x27;s custom CDP domain for <strong>agent-oriented automation</strong> — token-efficient extraction, semantic DOM, and stable <code>backendNodeId</code> handles that survive better than fragile CSS selectors.</p>
 
-<h2>Extraction APIs</h2>
+<h2 id="extraction-apis">Extraction APIs</h2>
 <table>
   <thead><tr><th>CDP method</th><th>SDK equivalent</th><th>Description</th></tr></thead>
   <tbody>
@@ -13,7 +13,7 @@
   </tbody>
 </table>
 
-<h2>Node actions</h2>
+<h2 id="node-actions">Node actions</h2>
 <table>
   <thead><tr><th>CDP method</th><th>SDK equivalent</th></tr></thead>
   <tbody>
@@ -28,7 +28,7 @@
   </tbody>
 </table>
 
-<h2>Agent workflow example</h2>
+<h2 id="agent-workflow-example">Agent workflow example</h2>
 <pre><code>const [search] = await page.findElement({ role: &quot;combobox&quot;, name: &quot;search&quot; });
 const input = page.node(search.backendNodeId!);
 await input.fill(&quot;Koko browser&quot;);
@@ -36,14 +36,14 @@ await input.fill(&quot;Koko browser&quot;);
 const submit = await page.waitForSelectorHandle(&#x27;input[name=&quot;btnK&quot;]&#x27;);
 await submit.click();</code></pre>
 
-<h2>Navigation wait</h2>
+<h2 id="navigation-wait">Navigation wait</h2>
 <p><code>waitUntil: &quot;done&quot;</code> is the MCP default and LP-aware navigation wait — stricter than Playwright <code>networkidle</code>.</p>
 
-<h2>Known limitations</h2>
+<h2 id="known-limitations">Known limitations</h2>
 <ul>
   <li><code>LP.clickNode</code> can hang on some submit buttons that trigger full navigation</li>
   <li>Do not infer click health from fill health — different synchronization paths</li>
 </ul>
 
 <p>Handlers implemented in <code>src/protocols/cdp/domains/lp.zig</code>.</p>
-</article></div>
+

@@ -1,7 +1,7 @@
-<div class="doc-layout"><aside class="sidebar" aria-label="Documentation navigation"><a href="/docs">All documentation</a><h3>Getting Started</h3><a href="/docs/quickstart">Quick start</a><a href="/docs/sdk-quickstart">SDK quickstart</a><a href="/docs/agents-mcp">Agents &amp; MCP</a><a href="/docs/koko-fetch">koko-fetch CLI</a><h3>Core Concepts</h3><a href="/docs/why-not-chromium">Why not Chromium?</a><a href="/docs/architecture">Architecture layers</a><a href="/docs/lifecycle">Lifecycle correctness</a><a href="/docs/multi-session">Multi-session runtime</a><h3>Protocols</h3><a href="/docs/cdp">CDP server</a><a href="/docs/serve">Run CDP server</a><a href="/docs/mcp">MCP tools</a><a href="/docs/lp-domain">LP CDP domain</a><a href="/docs/profiles">Profiles &amp; fingerprints</a><h3>SDK Reference</h3><a href="/docs/browser-connect">Browser.connect()</a><a href="/docs/page-locators">Page &amp; Locators</a><a href="/docs/agent-apis">Agent extraction APIs</a><a href="/docs/playwright-migration">Playwright migration</a><h3>Benchmarks</h3><a href="/docs/microbench">Microbench (local fixtures)</a><a href="/docs/crawl-wikipedia">Wikipedia crawl</a><a href="/docs/reproduce">Reproduce locally</a><a href="/docs/methodology">Methodology &amp; limitations</a><h3>Development</h3><a href="/docs/requirements">Requirements (Zig, V8)</a><a href="/docs/build">Build from source</a><a href="/docs/code-check">code-check tests</a><a href="/docs/cdp-probes">CDP probes</a><a href="/docs/contributing">Contributing</a></aside><article class="blog-content"><h1>Wikipedia crawl</h1><p class="lead">Real-world crawl benchmark: 100 Wikipedia articles at concurrency 8.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
+<h1>Wikipedia crawl</h1><p class="lead">Real-world crawl benchmark: 100 Wikipedia articles at concurrency 8.</p><p class="muted">Migrated V1 documentation snapshot; verify commands against the current linked repository.</p>
 <p>Real-world crawl benchmark against live <strong>en.wikipedia.org</strong>. Last run: <strong>2026-06-29</strong> · 100 pages · concurrency 8 · Apple M1.</p>
 
-<h2>What this measures</h2>
+<h2 id="what-this-measures">What this measures</h2>
 <ul>
   <li><strong>Class:</strong> <code>crawler-runtime</code> — network → HTML parse → DOM extract</li>
   <li><strong>Mode:</strong> <code>extract</code> (title + wiki links via <code>querySelector</code>)</li>
@@ -9,10 +9,10 @@
   <li><strong>Chromium:</strong> 8 tabs, 1 browser (multi-tab-single-process)</li>
 </ul>
 
-<h2>Architecture note</h2>
+<h2 id="architecture-note">Architecture note</h2>
 <p>Peak process count and peak RSS are <strong>not apples-to-apples</strong> across architectures. Use <strong>RSS/page</strong>, <strong>sessions/GB</strong>, and <strong>CPU-sec/page</strong> for cost comparisons.</p>
 
-<h2>Scalability comparison</h2>
+<h2 id="scalability-comparison">Scalability comparison</h2>
 <table>
   <thead><tr><th>Metric</th><th>Koko</th><th>Chromium</th><th>Ratio (V/C)</th></tr></thead>
   <tbody>
@@ -28,7 +28,7 @@
   </tbody>
 </table>
 
-<h2>Cost &amp; density takeaways</h2>
+<h2 id="cost-density-takeaways">Cost &amp; density takeaways</h2>
 <ul>
   <li><strong>Memory:</strong> Koko peak RSS ~3× lower — better footprint per crawl worker</li>
   <li><strong>Agent density:</strong> ~9 concurrent sessions per GB RAM vs Chromium ~2</li>
@@ -36,6 +36,6 @@
   <li><strong>TTFX:</strong> Koko reaches first extractable element faster</li>
 </ul>
 
-<h2>Limitations</h2>
+<h2 id="limitations">Limitations</h2>
 <p>Wikipedia articles are mostly static HTML. This workload does <strong>not</strong> stress WebGL, SPA routing, React hydration, service workers, or bot detection.</p>
-</article></div>
+
