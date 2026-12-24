@@ -101,6 +101,11 @@ function checkHead(html, response, path, production, titleSeen, articleDates) {
     assert.equal(containsNoindex(robots), shouldNoindex, context + " HTML noindex policy");
     assert.equal(containsNoindex(response.headers.get("x-robots-tag")), shouldNoindex, context + " HTTP noindex policy");
 
+    const csp = response.headers.get("content-security-policy") || "";
+    assert.match(csp, /(?:^|; )connect-src 'self'(?:;|$)/, context + " same-origin discovery fetch");
+    assert.match(csp, /(?:^|; )default-src 'none'(?:;|$)/, context + " restrictive CSP");
+    assert.equal(Boolean(response.headers.get("link")?.includes('rel="ard"')), production && !shouldNoindex, context + " ARD discovery link");
+
     const schema = [];
     for (const match of head.matchAll(/<script\b([^>]*?)>([\s\S]*?)<\/script>/gi)) {
         if (attrs("<script" + match[1] + ">").get("type") !== "application/ld+json") continue;
@@ -172,7 +177,7 @@ async function waitReady(server, origin, port, startError, output) {
 async function run(production, port) {
     const label = production ? "production" : "preview";
     const origin = `http://127.0.0.1:${port}`;
-    const argv = [String(port), ...(production ? ["--production"] : [])];
+    const argv = [String(port), ...(production ? [] : ["--preview"])];
     const server = spawn(executable, argv, { stdio: ["ignore", "pipe", "pipe"] });
     const startError = {};
     server.on("error", error => { startError.error = error; });
@@ -245,6 +250,47 @@ async function run(production, port) {
             assert.doesNotMatch(robots.text, /^Sitemap:/mi, label + " preview must not advertise production sitemap");
         }
 
+        const llms = await fetchText(origin, "/llms.txt");
+        assert.equal(llms.response.status, 200, label + " llms status");
+        assert.match(llms.response.headers.get("content-type"), /^text\/plain/);
+        assert.match(llms.text, /^# Koko\n\n> /);
+        assert.equal(containsNoindex(llms.response.headers.get("x-robots-tag")), !production);
+        const llmsLinks = [...llms.text.matchAll(/\]\((https:\/\/kokoio\.com[^)]+)\):/g)].map(m => m[1]);
+        assert.equal(new Set(llmsLinks).size, llmsLinks.length, label + " duplicate llms links");
+        assert.deepEqual(new Set(llmsLinks), production ? new Set(locations) : new Set(), label + " llms canonical inventory");
+        if (production) for (const heading of ["Projects", "Documentation", "Engineering notes", "Optional"]) {
+            assert.ok(llms.text.includes("## " + heading + "\n"), label + " llms heading " + heading);
+        }
+
+        const ard = await fetchText(origin, "/.well-known/ard.json");
+        const catalog = await fetchText(origin, "/.well-known/ai-catalog.json");
+        for (const resource of [ard, catalog]) {
+            assert.equal(resource.response.status, 200, label + " discovery manifest status");
+            assert.match(resource.response.headers.get("content-type"), /^application\/ai-catalog\+json/);
+            assert.equal(containsNoindex(resource.response.headers.get("x-robots-tag")), !production);
+        }
+        assert.equal(ard.text, catalog.text, label + " matching catalog aliases");
+        const data = JSON.parse(ard.text);
+        assert.equal(data.specVersion, "1.0");
+        assert.equal(data.entries.length, production ? 2 : 0);
+        const identifiers = new Set();
+        for (const entry of data.entries) {
+            assert.match(entry.identifier, /^urn:air:kokoio\.com:[\w.-]+:[\w.-]+$/);
+            assert.ok(!identifiers.has(entry.identifier));
+            identifiers.add(entry.identifier);
+            assert.ok(entry.displayName && entry.description && entry.representativeQueries.length >= 2);
+            const target = new URL(entry.url);
+            assert.equal(target.origin, canonicalOrigin);
+            const resource = await fetchText(origin, target.pathname);
+            assert.equal(resource.response.status, 200);
+            assert.equal(resource.response.headers.get("content-type").split(";")[0], entry.type);
+        }
+        const ardHead = await fetchText(origin, "/.well-known/ard.json", { method: "HEAD" });
+        assert.equal(ardHead.response.status, 200);
+        assert.equal(ardHead.text, "");
+        const ardConditional = await fetchText(origin, "/.well-known/ard.json", { headers: { "if-none-match": ard.response.headers.get("etag") } });
+        assert.equal(ardConditional.response.status, 304);
+
         const feed = await fetchText(origin, "/feed.xml");
         assert.equal(feed.response.status, 200, label + " RSS status");
         assert.match(feed.response.headers.get("content-type") || "", /application\/rss\+xml/i, label + " RSS content type");
@@ -295,7 +341,7 @@ async function run(production, port) {
         assert.equal(slash.response.status, 308, label + " trailing slash redirect");
         const location = new URL(slash.response.headers.get("location"), origin);
         assert.equal(location.pathname, "/docs", label + " trailing slash redirect must target canonical");
-        console.log(`PASS: ${label} ${paths.length} HTML routes, ${locations.length} sitemap entries, ${items.length} RSS items; canonical, headers, metadata, JSON-LD, 404, robots`);
+        console.log(`PASS: ${label} ${paths.length} HTML routes, ${locations.length} sitemap entries, ${items.length} RSS items; canonical, headers, metadata, JSON-LD, 404, robots, llms, ARD`);
     } finally {
         server.kill("SIGTERM");
         if (server.exitCode === null && server.signalCode === null) {

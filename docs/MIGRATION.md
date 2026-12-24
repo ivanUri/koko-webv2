@@ -17,9 +17,7 @@ review and authorization. V1 remains untouched.
 | /security, /license | policies | review each project's license |
 | /sitemap.xml, /robots.txt, canonical and OG metadata | HTTP/presentation | release gate; staging robots disallow |
 
-No-index remains on until all legacy URLs resolve with equivalent content or
-explicit intentional redirects; audit canonical, sitemap, internal links,
-original slugs, publication dates and feeds. No domain cutover yet.
+Production indexing is enabled by default. Run with `--preview` on staging until legacy URLs resolve with equivalent content or intentional redirects; audit canonical, sitemap, internal links, original slugs, publication dates and feeds.
 
 ## Route migration batch
 
@@ -34,14 +32,12 @@ measurements. The original chart/filter/React behavior is not copied verbatim;
 native tables and details replace the dashboard interactions.
 
 Published V1 blog articles were selected by the published manifest rather
-than copying private unpublished content. Production SEO cutover is still
-blocked; audit links, metadata, content accuracy, rendering and accessibility.
+than copying private unpublished content. Before a public deployment, audit links, metadata, content accuracy, rendering and accessibility.
 
 The immutable SEO/support resources (`feed.xml`, `sitemap.xml`, `llms.txt` and
 `robots.txt`) now use the same allowlisted embedded asset bundle as CSS, JS,
 fonts and icons. They carry explicit media types, bounded revalidation ETags,
-HEAD behavior and conditional `304 Not Modified` handling; production indexing
-remains intentionally disabled until the release gates above pass.
+HEAD behavior and conditional `304 Not Modified` handling. Preview is an explicit opt-in and retains noindex; test the default production mode before deployment.
 
 ## Native template engine integration
 

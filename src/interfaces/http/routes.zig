@@ -10,9 +10,12 @@ const metadata = @import("../../seo/metadata.zig");
 const seo = @import("../../seo/runtime.zig");
 
 const security_headers = [_]w.Header{
-    .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+    .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
     .{ .name = "x-content-type-options", .value = "nosniff" },
     .{ .name = "referrer-policy", .value = "no-referrer" },
+};
+const discovery_headers = security_headers ++ [_]w.Header{
+    .{ .name = "link", .value = "</.well-known/ard.json>; rel=\"ard\"; type=\"application/ai-catalog+json\"" },
 };
 const nonindex_headers = security_headers ++ [_]w.Header{
     .{ .name = "x-robots-tag", .value = "noindex, nofollow" },
@@ -20,7 +23,7 @@ const nonindex_headers = security_headers ++ [_]w.Header{
 
 fn secure(ctx: *w.Context, response: w.Response, indexable: bool) !w.Response {
     var result = response;
-    const headers: []const w.Header = if (seo.isProduction() and indexable) &security_headers else &nonindex_headers;
+    const headers: []const w.Header = if (seo.isProduction() and indexable) &discovery_headers else &nonindex_headers;
     if (response.headers.len == 0) {
         result.headers = headers;
     } else {
@@ -158,6 +161,8 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/feed.xml", .handler = seo.resource },
     .{ .method = .GET, .pattern = "/sitemap.xml", .handler = seo.resource },
     .{ .method = .GET, .pattern = "/llms.txt", .handler = seo.resource },
+    .{ .method = .GET, .pattern = "/.well-known/ard.json", .handler = seo.resource },
+    .{ .method = .GET, .pattern = "/.well-known/ai-catalog.json", .handler = seo.resource },
     .{ .method = .GET, .pattern = "/icon.svg", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon-dark-32x32.png", .handler = asset_handler },
     .{ .method = .GET, .pattern = "/icon-light-32x32.png", .handler = asset_handler },

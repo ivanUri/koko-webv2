@@ -38,5 +38,17 @@ jobs:
           name: homepage-review
           path: ui-screenshots/
           if-no-files-found: warn
+      # Capture version-dependent Lighthouse/ARD diagnostics without blocking
+      # the native release gates until the new audit category stabilizes.
+      - name: Lighthouse diagnostics
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        run: node scripts/check-lighthouse.mjs
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && always()
+        with:
+          name: lighthouse-reports
+          path: lighthouse-reports/
+          if-no-files-found: warn
       - run: zig build test --summary all
       - run: zig build test -Doptimize=ReleaseSafe --summary all

@@ -70,10 +70,23 @@ try {
     await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete"`), path);
     await evaluate("document.fonts.ready.then(() => true)");
   }
+  await send("Accessibility.enable");
+  await navigate("/");
+  const discovery = await evaluate(`Promise.all(["/robots.txt", "/llms.txt", "/.well-known/ard.json", "/.well-known/ai-catalog.json"].map(async path => {
+    const response = await fetch(path); return [path, response.status, (await response.text()).length];
+  }))`);
+  assert(discovery.every(([, status, length]) => status === 200 && length > 0), "same-origin discovery resources blocked");
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
+      if (width === 1440) {
+        const { nodes } = await send("Accessibility.getFullAXTree");
+        const visible = nodes.filter(node => !node.ignored);
+        assert.equal(visible.filter(node => node.role?.value === "main").length, 1, path + " main landmark");
+        const unnamed = visible.filter(node => ["button", "link", "textbox", "searchbox", "combobox", "checkbox", "radio"].includes(node.role?.value) && !String(node.name?.value || "").trim());
+        assert.deepEqual(unnamed.map(node => node.role?.value), [], path + " unnamed interactive AX nodes");
+      }
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/projects/v8") {
         assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
@@ -224,7 +237,7 @@ try {
           const hero = await send("Page.captureScreenshot", { format: "png" });
           await writeFile(`ui-screenshots/hero-${width}.png`, Buffer.from(hero.data, "base64"));
         }
-        assert(await evaluate("document.querySelectorAll('.steps article')[1].click(); document.querySelector('#how-it-works code').innerText.includes('serve')"));
+        assert(await evaluate("document.querySelectorAll('.steps button')[1].click(); document.querySelector('#how-it-works code').innerText.includes('serve')"));
         assert(await evaluate("[...document.querySelectorAll('.sdk-window button')].find(b=>b.innerText==='Agent').click(); document.querySelector('.sdk-window code').innerText.includes('semanticTree')"));
         if (width === 390) assert(await evaluate("document.querySelector('.mobile-menu summary').click(); document.querySelector('.mobile-menu').open"));
       }

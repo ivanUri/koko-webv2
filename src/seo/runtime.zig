@@ -1,12 +1,13 @@
 const std = @import("std");
 const w = @import("kokow");
 const metadata = @import("metadata.zig");
+const discovery = @import("discovery.zig");
 
 const Runtime = struct {
     production: bool,
     heads: []const []const u8,
     missing_head: []const u8,
-    files: [4]w.web.assets.File,
+    files: [6]w.web.assets.File,
 };
 
 // The application owns this immutable release-time snapshot. Rendering stays
@@ -18,17 +19,22 @@ pub fn isProduction() bool {
     return if (state) |value| value.production else false;
 }
 
-fn filesFor(allocator: std.mem.Allocator, registry: w.web.seo.Registry, production: bool) ![4]w.web.assets.File {
-    var files: [4]w.web.assets.File = undefined;
+fn filesFor(allocator: std.mem.Allocator, registry: w.web.seo.Registry, production: bool) ![6]w.web.assets.File {
+    var files: [6]w.web.assets.File = undefined;
     var count: usize = 0;
     errdefer for (files[0..count]) |file| allocator.free(file.bytes);
     files[count] = .{ .path = "/sitemap.xml", .content_type = "application/xml; charset=utf-8", .bytes = try w.web.seo.sitemap(allocator, registry, production), .cache = .revalidate };
     count += 1;
     files[count] = .{ .path = "/feed.xml", .content_type = "application/rss+xml; charset=utf-8", .bytes = try w.web.seo.feed(allocator, registry), .cache = .revalidate };
     count += 1;
-    files[count] = .{ .path = "/llms.txt", .content_type = "text/plain; charset=utf-8", .bytes = try w.web.seo.llms(allocator, registry), .cache = .revalidate };
+    files[count] = .{ .path = "/llms.txt", .content_type = "text/plain; charset=utf-8", .bytes = try discovery.llms(allocator, production), .cache = .revalidate };
     count += 1;
     files[count] = .{ .path = "/robots.txt", .content_type = "text/plain; charset=utf-8", .bytes = try w.web.seo.robots(allocator, registry, production), .cache = .revalidate };
+    count += 1;
+    const manifest: []const u8 = if (production) @embedFile("ard.json") else "{\"specVersion\":\"1.0\",\"entries\":[]}\n";
+    files[count] = .{ .path = "/.well-known/ard.json", .content_type = "application/ai-catalog+json", .bytes = try allocator.dupe(u8, manifest), .cache = .revalidate };
+    count += 1;
+    files[count] = .{ .path = "/.well-known/ai-catalog.json", .content_type = "application/ai-catalog+json", .bytes = try allocator.dupe(u8, manifest), .cache = .revalidate };
     return files;
 }
 

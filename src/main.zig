@@ -8,8 +8,11 @@ pub fn main(init: std.process.Init) !void {
     const port: u16 = if (args.len > 1) try std.fmt.parseInt(u16, args[1], 10) else 8080;
     if (port == 0) return error.InvalidPort;
     if (args.len > 3) return error.InvalidArguments;
-    const production = args.len == 3 and std.mem.eql(u8, args[2], "--production");
-    if (args.len == 3 and !production) return error.InvalidArguments;
+    const production = if (args.len == 3) blk: {
+        if (std.mem.eql(u8, args[2], "--preview")) break :blk false;
+        if (std.mem.eql(u8, args[2], "--production")) break :blk true; // Legacy invocation.
+        return error.InvalidArguments;
+    } else true;
     try seo.prepare(init.arena.allocator(), production);
     const address = try std.Io.net.IpAddress.parse("127.0.0.1", port);
     const app = try w.App.init(&routes.all, &.{});
@@ -27,7 +30,7 @@ pub fn main(init: std.process.Init) !void {
 test "native website routes" {
     const app = try w.App.init(&routes.all, &.{});
     const client = w.TestClient.init(std.testing.allocator, app);
-    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt", "/feed.xml", "/sitemap.xml", "/llms.txt" }) |path| {
+    for ([_][]const u8{ "/", "/ecosystem", "/architecture", "/core", "/sdk", "/observatory", "/health", "/api/v1/projects", "/assets/site.css", "/assets/site.js", "/fonts/InterVariable.woff2", "/fonts/JetBrainsMono-Regular.woff2", "/fonts/JetBrainsMono-Variable.woff2", "/fonts/GeistPixel-Line.woff2", "/robots.txt", "/feed.xml", "/sitemap.xml", "/llms.txt", "/.well-known/ard.json", "/.well-known/ai-catalog.json" }) |path| {
         var response = try client.get(path, &.{});
         defer response.deinit();
         try std.testing.expectEqual(w.Status.ok, response.status);
@@ -53,6 +56,7 @@ test "native website routes" {
     const csp = page.header("content-security-policy") orelse return error.MissingCsp;
     try std.testing.expect(std.mem.indexOf(u8, csp, "script-src 'self'") != null);
     try std.testing.expect(std.mem.indexOf(u8, csp, "font-src 'self'") != null);
+    try std.testing.expect(std.mem.indexOf(u8, csp, "connect-src 'self'") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "/assets/site.js") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "mobile-menu") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "hero-wave") != null);

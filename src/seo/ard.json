@@ -1,0 +1,25 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Koko",
+    "documentationUrl": "https://kokoio.com/docs"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:kokoio.com:documentation:index",
+      "displayName": "Koko documentation index",
+      "type": "text/plain",
+      "url": "https://kokoio.com/llms.txt",
+      "description": "Read-only machine-oriented index of public Koko projects, documentation and engineering evidence.",
+      "representativeQueries": ["Find Koko Core documentation", "Explore Koko ecosystem projects", "Find Koko SDK guides"]
+    },
+    {
+      "identifier": "urn:air:kokoio.com:engineering:feed",
+      "displayName": "Koko engineering notes",
+      "type": "application/rss+xml",
+      "url": "https://kokoio.com/feed.xml",
+      "description": "Read-only feed of published engineering notes.",
+      "representativeQueries": ["Find recent Koko engineering notes", "Read published Koko SDK and browser runtime articles"]
+    }
+  ]
+}

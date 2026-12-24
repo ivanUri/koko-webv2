@@ -1,11 +1,11 @@
 # Technical SEO
 
 Rendering and discovery primitives are provided by the vendored `kokow.web.seo`
-module. This application keeps only its compile-time content registry in
-`src/seo/metadata.zig` and a small runtime adapter for static resources. Do not
+module. This application keeps its compile-time content registry in
+`src/seo/metadata.zig` and a small runtime adapter for static resources, plus ecosystem-specific llms.txt grouping and ARD discovery. Do not
 reintroduce a second head/sitemap/feed implementation here.
 
-The native Zig server defaults to preview mode. Builds do not publish, index or
+The native Zig server defaults to production mode. Builds do not publish, index or
 submit anything automatically.
 
 ## Test both deployment modes
@@ -18,7 +18,7 @@ node scripts/check-seo.mjs
 ```
 
 The SEO smoke test launches the real executable twice on loopback ports
-18081/18082, once as preview and once with the explicit production flag. It
+18081/18082, once with the explicit preview flag and once with no mode flag. It
 checks the migrated URLs and current project inventory, server-rendered
 metadata, canonical URLs, JSON-LD, robots response headers and meta tags,
 sitemap, RSS publication dates, missing-page status and query URL canonicalization.
@@ -28,13 +28,13 @@ reported separately from failed release gates.
 ## Release
 
 ```sh
-zig-out/bin/koko-web 8080 --production
+zig-out/bin/koko-web 8080
 ```
 
-Use the production flag only when deploying the release to the canonical
+Use the default production mode for the canonical
 origin `https://kokoio.com`. Configure the TLS reverse proxy for that origin,
 redirect obsolete hostnames/HTTP to the canonical HTTPS origin, and preserve
-existing public routes. Do not expose staging with production settings. Use
+existing public routes. Do not expose staging with production settings; use `zig-out/bin/koko-web 8080 --preview` (or `zig build run -- 8080 --preview`). Use
 authentication on staging if content is confidential: robots directives are
 not access control. Preview HTML remains noindex; do not use a blanket crawl
 block that prevents crawlers from seeing that directive.
@@ -56,6 +56,12 @@ Before switching the production deployment:
 
 Search indexing is not guaranteed by metadata or sitemap generation. No
 submission, external analytics or deployment credentials are included in CI.
+
+## Agent discoverability and accessibility
+
+Production serves a grouped, registry-derived `/llms.txt` with canonical indexable links and an ARD 1.0 manifest at both `/.well-known/ard.json` and `/.well-known/ai-catalog.json`. The manifest advertises only the actual read-only documentation index and RSS feed, not a nonexistent MCP server. Preview serves an empty catalog and noindex headers. The CSP allows same-origin connections only; other restrictive directives remain in force.
+
+`node scripts/check-browser.mjs` verifies same-origin discovery fetches and named interactive accessibility-tree nodes on representative routes. `node scripts/check-lighthouse.mjs` generates actual SEO, accessibility and agentic-browsing JSON reports in `lighthouse-reports/` using pinned Lighthouse 13.8.0 (Node 22 and Chrome 150+ required). CI uploads those diagnostic reports; the Lighthouse step is initially non-blocking because the category and ARD schema versions evolve independently. Native SEO and browser checks remain required. No new production dependency.
 
 ## Core detail URL
 

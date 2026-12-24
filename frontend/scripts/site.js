@@ -131,7 +131,7 @@
     if (container.classList.contains("window-bar")) container.append(copy);
     else container.prepend(copy);
   }
-  const steps = $$(".steps article");
+  const steps = $$(".steps button");
   const stepPanel = $("#how-it-works .code-window");
   if (steps.length === 3 && stepPanel) {
     const examples = [
@@ -150,12 +150,8 @@
       $("code", stepPanel).textContent = examples[index][1];
     };
     steps.forEach((step, index) => {
-      step.tabIndex = 0; step.setAttribute("role", "button");
       const activate = () => { manual = true; clearInterval(timer); select(index); };
       step.addEventListener("click", activate);
-      step.addEventListener("keydown", (event) => {
-        if (["Enter", " "].includes(event.key)) { event.preventDefault(); activate(); }
-      });
     });
     select(0);
     const start = () => {
