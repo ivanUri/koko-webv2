@@ -41,13 +41,13 @@
   addEventListener("scroll", scroll, { passive: true });
 
   // Project section links are real anchors; enhance the active location on scroll.
-  const projectSections = Array.from(document.querySelectorAll(".core-section-nav a, .kw-section-nav a, .kb-section-nav a"));
+  const projectSections = Array.from(document.querySelectorAll(".core-section-nav a, .kw-section-nav a, .kb-section-nav a, .idl-section-nav a"));
   if (projectSections.length) {
     const sections = projectSections.map(link => document.getElementById(link.hash.slice(1)));
     let pending = false;
     const sync = () => {
       pending = false;
-      const threshold = ($(".site-header")?.offsetHeight || 0) + ($(".core-section-nav, .kw-section-nav, .kb-section-nav")?.offsetHeight || 0) + 16;
+      const threshold = ($(".site-header")?.offsetHeight || 0) + ($(".core-section-nav, .kw-section-nav, .kb-section-nav, .idl-section-nav")?.offsetHeight || 0) + 16;
       let active = 0;
       for (let i = 0; i < sections.length; i++) {
         if (sections[i] && sections[i].getBoundingClientRect().top <= threshold) active = i;

@@ -247,3 +247,16 @@ test "KokoB project detail renders storage architecture and qualified chunk reus
         try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
     }
 }
+
+test "Koko IDL detail renders compiler architecture with qualified type mapping" {
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var page = try client.get("/projects/idl", &.{});
+    defer page.deinit();
+    try std.testing.expectEqual(w.Status.ok, page.status);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
+    try std.testing.expectEqual(@as(usize, 4), std.mem.count(u8, page.body, "class=\"idl-feature\""));
+    for ([_][]const u8{ "A typed foundation for native bindings.", "id=\"example\"", "id=\"architecture\"", "id=\"capabilities\"", "id=\"integration\"", "id=\"quick-start\"", "not literal generated output", "Canonical IR", "zig build run -- check examples/calculator.idl", "https://github.com/ivanUri/koko-idl", "full WHATWG or engine conformance" }) |fragment| {
+        try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
+    }
+}

@@ -1,0 +1,78 @@
+<article class="idl-detail" aria-labelledby="idl-title">
+  <section id="overview" class="idl-hero">
+    <nav class="idl-breadcrumb" aria-label="Breadcrumb"><a href="/ecosystem">Ecosystem</a><span aria-hidden="true">/</span><span aria-current="page">Koko IDL</span></nav>
+    <div class="idl-hero-grid">
+      <div class="idl-intro">
+        <p class="idl-kicker">IDL / Compiler</p>
+        <h1 id="idl-title">Koko IDL</h1>
+        <p class="idl-tagline">A typed foundation for native bindings.</p>
+        <p>Parse, validate and generate Zig contracts from WebIDL. Keep the compiler independent of JavaScript engines through an explicit host adapter boundary.</p>
+        <div class="idl-actions"><a class="idl-button idl-primary" href="https://github.com/ivanUri/koko-idl">View repository <span aria-hidden="true">↗</span></a><a class="idl-button" href="https://github.com/ivanUri/koko-idl/blob/main/docs/ARCHITECTURE.md">Read docs <span aria-hidden="true">→</span></a></div>
+      </div>
+      <figure class="idl-blueprint" aria-label="Conceptual compiler transformation: WebIDL source, syntax tree, canonical intermediate representation, and Zig contracts">
+        <div class="idl-blueprint-grid" aria-hidden="true">
+          <div class="idl-blueprint-stage"><strong>WebIDL</strong><small>Source</small><div class="idl-blueprint-node idl-source"><span>interface</span><b>Calculator</b><span>{</span><span> count;</span><span> add(…);</span><span>}</span></div></div>
+          <div class="idl-blueprint-stage"><strong>Syntax tree</strong><small>AST</small><div class="idl-blueprint-node idl-ast"><span class="idl-ast-root">□</span><span class="idl-ast-stem"></span><span class="idl-ast-branch"></span><span class="idl-ast-leaves"><i>□</i><i>□</i></span><span class="idl-ast-caption">members</span></div></div>
+          <div class="idl-blueprint-stage"><strong>Canonical IR</strong><small>Typed</small><div class="idl-blueprint-node idl-ir"><span>Interface</span><span>count: long</span><span>add: long</span></div></div>
+          <div class="idl-blueprint-stage"><strong>Zig</strong><small>Contracts</small><div class="idl-blueprint-node idl-output"><span>count: <b>i32</b></span><span>add(</span><span> a: i32,</span><span> b: i32</span><span>) i32</span></div></div>
+        </div>
+        <figcaption>Source → structure → typed IR → native contracts</figcaption>
+      </figure>
+    </div>
+    <dl class="idl-metadata"><div><dt><span aria-hidden="true">&lt;/&gt;</span> Language</dt><dd>Zig</dd></div><div><dt><span aria-hidden="true">▤</span> Input</dt><dd>WebIDL</dd></div><div><dt><span aria-hidden="true">◇</span> Output</dt><dd>Native bindings</dd></div></dl>
+  </section>
+  <nav class="idl-section-nav" aria-label="Koko IDL page sections"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#integration">Integration</a><a href="#quick-start">Quick start</a></nav>
+  <section id="example" class="idl-section" aria-labelledby="idl-example-title">
+    <h2 id="idl-example-title">From WebIDL to typed Zig</h2>
+    <p>Define the interface once. Lower its types and members into a deterministic contract.</p>
+    <div class="idl-editors">
+      <figure class="idl-editor"><figcaption><span aria-hidden="true">▤</span> calculator.idl <small>Source</small></figcaption><pre tabindex="0"><code><span><i aria-hidden="true">1</i><b>interface</b> Calculator {</span>
+<span><i aria-hidden="true">2</i>  <em>readonly attribute long</em> count;</span>
+<span><i aria-hidden="true">3</i>  <em>long</em> add(<em>long</em> a, <em>long</em> b);</span>
+<span><i aria-hidden="true">4</i>};</span></code></pre></figure>
+      <figure class="idl-editor"><figcaption><span aria-hidden="true">ZIG</span> Native type mapping <small>Illustrative</small></figcaption><pre tabindex="0"><code><span><i aria-hidden="true">1</i><em>// Simplified Zig signatures</em></span>
+<span><i aria-hidden="true">2</i><b>const</b> Count = <b>i32</b>;</span>
+<span><i aria-hidden="true">3</i><b>const</b> Add = <b>fn</b> (a: <b>i32</b>, b: <b>i32</b>) <b>i32</b>;</span></code></pre></figure>
+    </div>
+    <p class="idl-note">The WebIDL example is from <a href="https://github.com/ivanUri/koko-idl/blob/main/examples/calculator.idl">examples/calculator.idl</a>. Zig signatures illustrate type mapping, not literal generated output or executable wrappers.</p>
+  </section>
+  <section id="architecture" class="idl-section" aria-labelledby="idl-architecture-title">
+    <h2 id="idl-architecture-title">Compiler pipeline</h2><p>From source-backed tokens to an engine-neutral boundary.</p>
+    <ol class="idl-pipeline">
+      <li><span class="idl-stage-number" aria-hidden="true">01</span><h3>Parse</h3><p>Lex source bytes and build an AST with source-backed names and spans.</p></li>
+      <li><span class="idl-stage-number" aria-hidden="true">02</span><h3>Validate</h3><p>Resolve symbols, references and semantic invariants.</p></li>
+      <li><span class="idl-stage-number" aria-hidden="true">03</span><h3>Canonical IR</h3><p>Lower definitions into a typed, deterministic backend input.</p></li>
+      <li><span class="idl-stage-number" aria-hidden="true">04</span><h3>Generate</h3><p>Emit Zig contracts and supported executable binding wrappers.</p></li>
+      <li><span class="idl-stage-number" aria-hidden="true">05</span><h3>Host ABI</h3><p>Delegate engine-owned behavior to the runtime adapter.</p></li>
+    </ol>
+    <a class="idl-link" href="https://github.com/ivanUri/koko-idl/blob/main/docs/ARCHITECTURE.md">Explore compiler architecture <span aria-hidden="true">→</span></a>
+  </section>
+  <section id="capabilities" class="idl-section" aria-labelledby="idl-capabilities-title">
+    <h2 id="idl-capabilities-title">Built for deterministic bindings</h2>
+    <div class="idl-feature-grid">
+      <article class="idl-feature"><span aria-hidden="true" class="idl-glyph">[ ]</span><h3>WebIDL parsing</h3><p>Parse definitions, members, extended attributes, iterables and source-backed diagnostics.</p></article>
+      <article class="idl-feature"><span aria-hidden="true" class="idl-glyph">[✓]</span><h3>Semantic validation</h3><p>Check declaration references and invariants separately from runtime execution.</p></article>
+      <article class="idl-feature"><span aria-hidden="true" class="idl-glyph">[::]</span><h3>Type mapping</h3><p>Use typed intermediate representations, numeric conversions and explicit handles at the ABI boundary.</p></article>
+      <article class="idl-feature"><span aria-hidden="true" class="idl-glyph">&lt;/&gt;</span><h3>Zig code generation</h3><p>Generate deterministic contracts and supported host-backed call entry points.</p></article>
+    </div>
+  </section>
+  <section id="integration" class="idl-section" aria-labelledby="idl-integration-title">
+    <h2 id="idl-integration-title">Ecosystem integration</h2><p>One compiler foundation, distinct integration boundaries.</p>
+    <div class="idl-integration-grid">
+      <a class="idl-integrator" href="/core"><span aria-hidden="true">◇</span><strong>Koko Core</strong><small>Browser runtime · adapter integration target</small></a>
+      <span class="idl-connector">Engine adapter</span>
+      <div class="idl-integrator idl-integrator-main"><span aria-hidden="true">▤</span><strong>Koko IDL</strong><small>WebIDL compiler &amp; binding generator</small></div>
+      <span class="idl-connector">HTTP contracts</span>
+      <a class="idl-integrator" href="/projects/web-framework"><span aria-hidden="true">↗</span><strong>KokoW</strong><small>Native web framework · optional IDL codegen</small></a>
+    </div>
+    <p class="idl-note">IDL compiles independently of Koko Core and V8. Engine-specific conversion, lifetime behavior and full WebIDL conformance require separate verification.</p>
+  </section>
+  <section id="quick-start" class="idl-section idl-start" aria-labelledby="idl-start-title">
+    <h2 id="idl-start-title">Quick start</h2><p>From a checkout of koko-idl, use the documented Zig 0.17.1 toolchain.</p>
+    <figure class="idl-terminal"><figcaption><span aria-hidden="true">›_</span> Koko IDL — CLI</figcaption><pre tabindex="0"><code><span><b aria-hidden="true">$ </b>zig build</span>
+<span><b aria-hidden="true">$ </b>zig build run -- check examples/calculator.idl</span>
+<span><b aria-hidden="true">$ </b>zig build run -- generate examples/calculator.idl calculator.generated.zig</span></code></pre></figure>
+    <div class="idl-actions"><a class="idl-button idl-primary" href="https://github.com/ivanUri/koko-idl#development">Read development guide <span aria-hidden="true">→</span></a><a class="idl-button" href="https://github.com/ivanUri/koko-idl/blob/main/docs/IMPLEMENTATION_STATUS.md">Implementation status <span aria-hidden="true">↗</span></a></div>
+    <p class="idl-note">Development foundation — the standalone compiler is not a claim of full WHATWG or engine conformance.</p>
+  </section>
+</article>

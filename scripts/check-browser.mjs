@@ -72,9 +72,31 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
+      if (path === "/projects/idl") {
+        assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
+        assert.equal(await evaluate("document.querySelector('h1').textContent"), "Koko IDL");
+        assert.equal(await evaluate("document.querySelectorAll('.idl-blueprint-stage').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.idl-pipeline li').length"), 5);
+        assert.equal(await evaluate("document.querySelectorAll('.idl-feature').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.idl-section-nav a').length"), 6);
+        assert(await evaluate("[...document.querySelectorAll('.idl-section-nav a')].every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert(await evaluate("document.querySelector('.idl-editor code').textContent.includes('interface Calculator')"));
+        assert(await evaluate("document.querySelector('#example').textContent.includes('not literal generated output')"));
+        assert(await evaluate("document.querySelector('.idl-terminal code').textContent.includes('zig build run -- check examples/calculator.idl')"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.idl-hero-grid')).gridTemplateColumns.split(' ').length === (innerWidth <= 960 ? 1 : 2)"));
+        assert(await evaluate("[...document.querySelectorAll('.idl-blueprint,.idl-editor,.idl-pipeline,.idl-feature,.idl-integration-grid,.idl-terminal')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: await evaluate("({x:0,y:0,width:innerWidth,height:document.documentElement.scrollHeight,scale:1})") });
+          await writeFile(`ui-screenshots/koko-idl-${width}.png`, Buffer.from(data, "base64"));
+        }
+        await evaluate("document.querySelectorAll('.idl-section-nav a')[4].click();true");
+        await until(() => evaluate("location.hash==='#integration'"), "IDL integration anchor");
+        await until(() => evaluate("document.querySelectorAll('.idl-section-nav [aria-current=location]').length===1"), "IDL active navigation");
+      }
       if (path === "/projects/storage") {
         assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
         assert.equal(await evaluate("document.querySelector('h1').textContent"), "KokoB");

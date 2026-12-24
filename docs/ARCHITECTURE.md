@@ -113,3 +113,9 @@ shared section navigation, with a storage-specific HTML/CSS revision diagram.
 The five unique chunks and nine references are an illustrative example, not a
 measurement. CLI snippets and the development scope are sourced from the KokoB
 repository; the page makes no production durability or throughput claim.
+
+The Koko IDL detail route (`/projects/idl`) uses the shared native layout,
+with a CSS-only compiler blueprint, staged pipeline, type-mapping example and
+integration diagram. The WebIDL source and CLI commands are from koko-idl;
+the simplified Zig signatures are illustrative, not literal generator output.
+Engine-specific conformance and Core adapter integration are separate gates.
