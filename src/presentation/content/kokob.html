@@ -1,0 +1,64 @@
+<article class="kb-detail" aria-labelledby="kb-title">
+  <section id="overview" class="kb-hero">
+    <nav class="kb-breadcrumb" aria-label="Breadcrumb"><a href="/ecosystem">Ecosystem</a><span aria-hidden="true">/</span><span aria-current="page">KokoB</span></nav>
+    <div class="kb-hero-grid">
+      <div class="kb-intro">
+        <p class="kb-kicker">Versioned storage engine</p>
+        <h1 id="kb-title">KokoB</h1>
+        <p class="kb-tagline">Store once. Remember every version.</p>
+        <p class="kb-lead">An embedded storage engine in Zig for large data that changes incrementally. Preserve history, reuse unchanged content and restore previous states.</p>
+        <div class="kb-actions"><a class="kb-button kb-button-primary" href="#quick-start">Quick start <span aria-hidden="true">→</span></a><a class="kb-button" href="https://github.com/ivanUri/kokob">View on GitHub <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <figure class="kb-revision-figure" aria-label="Illustrative chunk reuse: revision one contains A, B, C; revision two A, D, C; revision three A, D, E. Five unique chunks for nine references.">
+        <div class="kb-revision-grid" aria-hidden="true">
+          <div class="kb-revision-label">Revision 01</div><div class="kb-revision-label">Revision 02</div><div class="kb-revision-label">Revision 03</div>
+          <div class="kb-chunk-cell kb-reused"><span>A</span></div><div class="kb-chunk-cell kb-reused"><span>A</span></div><div class="kb-chunk-cell"><span>A</span></div>
+          <div class="kb-chunk-cell"><span>B</span></div><div class="kb-chunk-cell kb-reused"><span class="kb-changed">D</span></div><div class="kb-chunk-cell"><span>D</span></div>
+          <div class="kb-chunk-cell kb-reused"><span>C</span></div><div class="kb-chunk-cell"><span>C</span></div><div class="kb-chunk-cell"><span class="kb-changed">E</span></div>
+        </div>
+        <div class="kb-chunk-pool" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span class="kb-changed">D</span><span class="kb-changed">E</span></div>
+        <figcaption><strong>5 unique chunks · 9 references</strong><span>Illustrative example, not a performance benchmark.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <nav class="kb-section-nav" aria-label="KokoB page sections"><a href="#overview" aria-current="location">Overview</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#use-cases">Use cases</a><a href="#quick-start">Quick start</a></nav>
+  <section id="architecture" class="kb-section kb-architecture" aria-labelledby="kb-architecture-title">
+    <h2 id="kb-architecture-title">Content is immutable. History keeps moving.</h2>
+    <div class="kb-architecture-grid">
+      <div><p>KokoB separates logical object identity from content identity and physical storage. Objects evolve through immutable revisions, while manifests reference reusable content. A transaction layer coordinates publication and recovery.</p><a class="kb-link" href="https://github.com/ivanUri/kokob#architecture">Explore the architecture <span aria-hidden="true">→</span></a></div>
+      <figure class="kb-architecture-flow" aria-label="Conceptual storage pipeline: logical objects, revisions and snapshots, content engine, transaction manager, packs index and local storage">
+        <div class="kb-flow-node">Objects<span>Logical identity</span></div><span class="kb-flow-arrow" aria-hidden="true">→</span>
+        <div class="kb-flow-node">Revisions /<br>Snapshots</div><span class="kb-flow-arrow" aria-hidden="true">→</span>
+        <div class="kb-engine-group"><div class="kb-flow-node">Content engine<span>Hash · Chunk · Deduplicate</span></div><div class="kb-engine-arrow" aria-hidden="true">↓</div><div class="kb-flow-node">Transaction manager<span>WAL · Commit · Recovery</span></div></div><span class="kb-flow-arrow" aria-hidden="true">→</span>
+        <div class="kb-backend-group"><div class="kb-flow-node">Packs</div><div class="kb-flow-node">Index</div><div class="kb-flow-node">Local storage</div></div>
+      </figure>
+    </div>
+  </section>
+  <section id="capabilities" class="kb-capabilities" aria-label="KokoB capabilities">
+    <div class="kb-feature"><span class="kb-glyph" aria-hidden="true">[#]</span><div><h2>Content-addressed storage</h2><p>Identify immutable content by its digest rather than its physical location.</p></div></div>
+    <div class="kb-feature"><span class="kb-glyph" aria-hidden="true">[v]</span><div><h2>Immutable revisions</h2><p>Preserve logical object history by creating new revisions instead of overwriting old ones.</p></div></div>
+    <div class="kb-feature"><span class="kb-glyph" aria-hidden="true">[≈]</span><div><h2>Deduplication &amp; chunking</h2><p>Split large data into chunks and reference matching content across objects and revisions.</p></div></div>
+    <div class="kb-feature"><span class="kb-glyph" aria-hidden="true">[↶]</span><div><h2>Snapshots &amp; restoration</h2><p>Capture a point-in-time view of selected objects and restore retained states.</p></div></div>
+    <div class="kb-feature"><span class="kb-glyph" aria-hidden="true">[⇒]</span><div><h2>Transactions &amp; recovery</h2><p>Coordinate commits and recovery with WAL records, subject to documented durability limits.</p></div></div>
+    <div class="kb-feature"><span class="kb-glyph" aria-hidden="true">[✓]</span><div><h2>Integrity verification</h2><p>Verify content and storage records to detect missing references and corruption.</p></div></div>
+  </section>
+  <section id="use-cases" class="kb-section kb-uses" aria-labelledby="kb-uses-title">
+    <h2 id="kb-uses-title">One storage engine. Many histories.</h2>
+    <div class="kb-use-grid">
+      <article><span class="kb-use-icon" aria-hidden="true">&lt;/&gt;</span><h3>Web archives</h3><p>Store page captures, crawl results and change history over time.</p></article>
+      <article><span class="kb-use-icon" aria-hidden="true">▤</span><h3>Documents &amp; artifacts</h3><p>Keep project versions, generated files and workspace checkpoints.</p></article>
+      <article><span class="kb-use-icon" aria-hidden="true">▱</span><h3>Datasets &amp; backups</h3><p>Retain dataset versions, reuse repeated content and restore known states.</p></article>
+    </div>
+    <p class="kb-use-note">Example application domains, not separate built-in database modes.</p>
+  </section>
+  <section id="quick-start" class="kb-section kb-start" aria-labelledby="kb-start-title">
+    <h2 id="kb-start-title">Start building with KokoB</h2>
+    <p>From the repository checkout, use Zig 0.17.1 and an existing sample file named <code>input.bin</code>. The documented version commands operate on a local store.</p>
+    <figure class="kb-terminal" aria-label="Documented KokoB CLI example"><pre tabindex="0"><code><span><b aria-hidden="true">$ </b>zig build</span>
+<span><b aria-hidden="true">$ </b>./zig-out/bin/kokob version .kokob namespace project</span>
+<span><b aria-hidden="true">$ </b>./zig-out/bin/kokob version .kokob put project document input.bin</span>
+<span><b aria-hidden="true">$ </b>./zig-out/bin/kokob version .kokob history project document</span></code></pre><figcaption>POSIX shell example · use the platform-specific executable path on Windows.</figcaption></figure>
+    <div class="kb-actions"><a class="kb-button kb-button-primary" href="https://github.com/ivanUri/kokob/blob/main/README.md">Read documentation <span aria-hidden="true">→</span></a><a class="kb-button" href="https://github.com/ivanUri/kokob/blob/main/reports/verification/PHASE_00_BASELINE.md">Verification reports <span aria-hidden="true">→</span></a></div>
+    <p class="kb-scope">Development snapshot — platform durability and release gates remain open. Do not use as the sole copy of important data. <a href="https://github.com/ivanUri/kokob/blob/main/docs/IMPLEMENTATION_STATUS.md">Implementation status <span aria-hidden="true">→</span></a></p>
+  </section>
+</article>

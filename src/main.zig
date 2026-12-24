@@ -233,3 +233,17 @@ test "KokoW project detail renders native framework examples and evidence" {
     }
     try std.testing.expect(std.mem.indexOf(u8, page.body, "Development foundation") != null);
 }
+
+test "KokoB project detail renders storage architecture and qualified chunk reuse" {
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var page = try client.get("/projects/storage", &.{});
+    defer page.deinit();
+    try std.testing.expectEqual(w.Status.ok, page.status);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
+    try std.testing.expectEqual(@as(usize, 6), std.mem.count(u8, page.body, "class=\"kb-feature\""));
+    try std.testing.expectEqual(@as(usize, 9), std.mem.count(u8, page.body, "class=\"kb-chunk-cell"));
+    for ([_][]const u8{ "Store once. Remember every version.", "5 unique chunks · 9 references", "Illustrative example, not a performance benchmark.", "id=\"architecture\"", "id=\"capabilities\"", "id=\"use-cases\"", "id=\"quick-start\"", "kokob version .kokob history project document", "https://github.com/ivanUri/kokob", "platform durability and release gates remain open" }) |fragment| {
+        try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
+    }
+}

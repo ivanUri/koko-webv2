@@ -107,3 +107,9 @@ build-time IDL/HTTP generation from native dispatch, and the Koko Web V2 showcas
 links to the actual homepage and source. No new frontend dependencies or runtime
 requests are introduced. Core and KokoW section navigation share the optional
 scroll-location enhancement while their anchors remain usable without JavaScript.
+
+The KokoB detail route (`/projects/storage`) uses the same native layout and
+shared section navigation, with a storage-specific HTML/CSS revision diagram.
+The five unique chunks and nine references are an illustrative example, not a
+measurement. CLI snippets and the development scope are sourced from the KokoB
+repository; the page makes no production durability or throughput claim.

@@ -72,9 +72,31 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
+      if (path === "/projects/storage") {
+        assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
+        assert.equal(await evaluate("document.querySelector('h1').textContent"), "KokoB");
+        assert.equal(await evaluate("document.querySelectorAll('.kb-feature').length"), 6);
+        assert.equal(await evaluate("document.querySelectorAll('.kb-section-nav a').length"), 5);
+        assert(await evaluate("[...document.querySelectorAll('.kb-section-nav a')].every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('.kb-chunk-cell span')].map(el=>el.textContent)"), ["A","A","A","B","D","D","C","C","E"]);
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('.kb-chunk-pool span')].map(el=>el.textContent)"), ["A","B","C","D","E"]);
+        assert.equal(await evaluate("document.querySelectorAll('.kb-chunk-cell.kb-reused').length"), 4);
+        assert(await evaluate("document.querySelector('.kb-revision-figure figcaption').textContent.includes('not a performance benchmark')"));
+        assert(await evaluate("document.querySelector('.kb-terminal code').textContent.includes('kokob version .kokob history project document')"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.kb-hero-grid')).gridTemplateColumns.split(' ').length === (innerWidth <= 760 ? 1 : 2)"));
+        assert(await evaluate("[...document.querySelectorAll('.kb-revision-figure,.kb-architecture-flow,.kb-feature,.kb-use-grid,.kb-terminal')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: await evaluate("({x:0,y:0,width:innerWidth,height:document.documentElement.scrollHeight,scale:1})") });
+          await writeFile(`ui-screenshots/kokob-${width}.png`, Buffer.from(data, "base64"));
+        }
+        await evaluate("document.querySelector('.kb-section-nav a[href=\"#use-cases\"]').click();true");
+        await until(() => evaluate("location.hash==='#use-cases'"), "KokoB use-case anchor");
+        await until(() => evaluate("document.querySelectorAll('.kb-section-nav [aria-current=location]').length===1"), "KokoB active navigation");
+      }
       if (path === "/projects/web-framework") {
         assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
         assert.equal(await evaluate("document.querySelector('h1').textContent"), "KokoW");
@@ -246,7 +268,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (66 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (72 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();

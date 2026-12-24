@@ -186,6 +186,9 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project, seo_head: 
     if (std.mem.eql(u8, project.slug, "web-framework")) {
         return legacy(allocator, seo_head, @embedFile("content/kokow.html"));
     }
+    if (std.mem.eql(u8, project.slug, "storage")) {
+        return legacy(allocator, seo_head, @embedFile("content/kokob.html"));
+    }
     var current: ?ProjectView = null;
     for (static_views.all) |view| {
         if (std.mem.eql(u8, view.slug, project.slug)) current = view;
