@@ -60,6 +60,8 @@ test "native website routes" {
     try std.testing.expect(std.mem.indexOf(u8, page.body, "Native foundations for<br> the modern") != null);
     const csp = page.header("content-security-policy") orelse return error.MissingCsp;
     try std.testing.expect(std.mem.indexOf(u8, csp, "script-src 'self'") != null);
+    try std.testing.expect(std.mem.indexOf(u8, csp, "https://static.cloudflareinsights.com") != null);
+    try std.testing.expect(std.mem.indexOf(u8, csp, "https://cloudflareinsights.com") != null);
     try std.testing.expect(std.mem.indexOf(u8, csp, "font-src 'self'") != null);
     try std.testing.expect(std.mem.indexOf(u8, csp, "connect-src 'self'") != null);
     try std.testing.expect(std.mem.indexOf(u8, page.body, "/assets/site.js") != null);

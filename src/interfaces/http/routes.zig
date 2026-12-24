@@ -11,7 +11,7 @@ const metadata = @import("../../seo/metadata.zig");
 const seo = @import("../../seo/runtime.zig");
 
 const security_headers = [_]w.Header{
-    .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+    .{ .name = "content-security-policy", .value = "default-src 'none'; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; font-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
     .{ .name = "x-content-type-options", .value = "nosniff" },
     .{ .name = "referrer-policy", .value = "no-referrer" },
 };
