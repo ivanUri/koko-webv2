@@ -60,15 +60,15 @@ fn ownerName(project: registry.Owner) []const u8 {
 
 fn ownerHref(project: registry.Owner) w.SafeUrl {
     return switch (project) {
-        .core => w.SafeUrl.initComptime("/docs/projects/core"),
-        .sdk => w.SafeUrl.initComptime("/docs/projects/sdk"),
+        .core => comptime w.SafeUrl.initComptime("/docs/projects/core"),
+        .sdk => comptime w.SafeUrl.initComptime("/docs/projects/sdk"),
     };
 }
 
 fn ownerRepo(project: registry.Owner) w.SafeUrl {
     return switch (project) {
-        .core => w.SafeUrl.initComptime("https://github.com/ivanUri/koko-core"),
-        .sdk => w.SafeUrl.initComptime("https://github.com/ivanUri/koko-sdk"),
+        .core => comptime w.SafeUrl.initComptime("https://github.com/ivanUri/koko-core"),
+        .sdk => comptime w.SafeUrl.initComptime("https://github.com/ivanUri/koko-sdk"),
     };
 }
 
