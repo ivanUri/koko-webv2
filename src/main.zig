@@ -260,3 +260,16 @@ test "Koko IDL detail renders compiler architecture with qualified type mapping"
         try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
     }
 }
+
+test "Koko V8 detail renders native bridge and experimental build scope" {
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var page = try client.get("/projects/v8", &.{});
+    defer page.deinit();
+    try std.testing.expectEqual(w.Status.ok, page.status);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
+    try std.testing.expectEqual(@as(usize, 6), std.mem.count(u8, page.body, "class=\"v8-feature\""));
+    for ([_][]const u8{ "JavaScript execution. Native integration.", "id=\"architecture\"", "id=\"execution\"", "id=\"distribution\"", "id=\"quick-start\"", "libc_v8.a", "15.8.62.87", "v8.Script.compile", "bash scripts/build-prebuilt.sh release", "https://github.com/ivanUri/koko-v8", "Experimental migration", "not validated releases" }) |fragment| {
+        try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
+    }
+}

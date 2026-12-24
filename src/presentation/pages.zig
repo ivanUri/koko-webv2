@@ -192,6 +192,9 @@ pub fn detail(allocator: std.mem.Allocator, project: catalog.Project, seo_head: 
     if (std.mem.eql(u8, project.slug, "idl")) {
         return legacy(allocator, seo_head, @embedFile("content/idl.html"));
     }
+    if (std.mem.eql(u8, project.slug, "v8")) {
+        return legacy(allocator, seo_head, @embedFile("content/v8.html"));
+    }
     var current: ?ProjectView = null;
     for (static_views.all) |view| {
         if (std.mem.eql(u8, view.slug, project.slug)) current = view;

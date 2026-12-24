@@ -1,0 +1,95 @@
+<article class="v8-detail" aria-labelledby="v8-title">
+  <section id="overview" class="v8-hero">
+    <nav class="v8-breadcrumb" aria-label="Breadcrumb"><a href="/ecosystem">Ecosystem</a><span aria-hidden="true">/</span><span aria-current="page">Koko V8</span></nav>
+    <div class="v8-hero-grid">
+      <div class="v8-intro">
+        <p class="v8-kicker">Native JavaScript engine integration</p>
+        <h1 id="v8-title">Koko V8</h1>
+        <p class="v8-tagline">JavaScript execution. Native integration.</p>
+        <p>A native V8 build, C++ bridge and Zig bindings for the Koko ecosystem. Designed to link the engine directly into the Koko Core executable.</p>
+        <div class="v8-actions"><a class="v8-button v8-primary" href="https://github.com/ivanUri/koko-v8">View repository <span aria-hidden="true">↗</span></a><a class="v8-button" href="https://github.com/ivanUri/koko-v8#build-and-test">Build guide <span aria-hidden="true">→</span></a></div>
+      </div>
+      <figure class="v8-blueprint" aria-label="Conceptual native integration: Koko Core host executable contains Zig bindings, opaque C ABI, C++ bridge and the V8 engine, statically linked as libc_v8.a">
+        <figcaption>Koko Core <span>(host executable)</span></figcaption>
+        <div class="v8-blueprint-grid" aria-hidden="true">
+          <div class="v8-layer-stack">
+            <div class="v8-layer"><span>&lt;/&gt;</span><b>Zig bindings</b><small>src/v8.zig</small></div>
+            <div class="v8-layer-arrow">↓</div>
+            <div class="v8-layer"><span>▤</span><b>Opaque C ABI</b><small>binding.h</small></div>
+            <div class="v8-layer-arrow">↓</div>
+            <div class="v8-layer"><span>[+]</span><b>C++ bridge</b></div>
+            <div class="v8-layer-arrow">↓</div>
+            <div class="v8-layer v8-layer-engine"><span>◇</span><b>V8 engine</b></div>
+          </div>
+          <div class="v8-static-link">
+            <span>Direct static linkage</span>
+            <strong>libc_v8.a</strong>
+            <div class="v8-chip-area">
+              <div class="v8-chip"><span class="v8-chip-side v8-chip-left"></span><span class="v8-chip-side v8-chip-right"></span><span class="v8-chip-side v8-chip-top"></span><span class="v8-chip-side v8-chip-bottom"></span><b>V8</b></div>
+            </div>
+            <small>No network service</small>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <dl class="v8-metadata"><div><dt><span aria-hidden="true">&lt;/&gt;</span> Zig</dt><dd>0.17.1</dd></div><div><dt><span aria-hidden="true">◇</span> V8</dt><dd>15.8.62.87</dd></div><div><dt><span aria-hidden="true">▤</span> Artifact</dt><dd>Static archive</dd></div></dl>
+  </section>
+  <nav class="v8-section-nav" aria-label="Koko V8 page sections"><a href="#overview" aria-current="location">Overview</a><a href="#architecture">Architecture</a><a href="#execution">Execution</a><a href="#distribution">Distribution</a><a href="#quick-start">Quick start</a></nav>
+  <section id="architecture" class="v8-section" aria-labelledby="v8-architecture-title">
+    <h2 id="v8-architecture-title">One native boundary</h2>
+    <div class="v8-architecture-grid">
+      <p>Embed V8 through a defined native interface. Zig imports the translated C header, while the C++ bridge exposes V8 operations through an opaque C ABI.</p>
+      <figure class="v8-architecture-flow" aria-label="Native call flow from Koko Core through Zig bindings, C ABI and C++ bridge to V8">
+        <div class="v8-flow-node"><span aria-hidden="true">◇</span><a href="/core">Koko Core</a></div><span class="v8-flow-arrow" aria-hidden="true">→</span>
+        <div class="v8-wrapper"><span class="v8-wrapper-label">Koko wrapper</span><div class="v8-wrapper-nodes"><div class="v8-flow-node"><span aria-hidden="true">&lt;/&gt;</span>Zig bindings</div><span class="v8-flow-arrow" aria-hidden="true">→</span><div class="v8-flow-node"><span aria-hidden="true">▤</span>C ABI</div><span class="v8-flow-arrow" aria-hidden="true">→</span><div class="v8-flow-node"><span aria-hidden="true">[+]</span>C++ bridge</div></div></div><span class="v8-flow-arrow" aria-hidden="true">→</span>
+        <div class="v8-flow-node v8-flow-engine"><span aria-hidden="true">◇</span>V8 engine</div>
+      </figure>
+    </div>
+    <a class="v8-link" href="https://github.com/ivanUri/koko-v8/blob/main/src/binding.h">Inspect the C ABI <span aria-hidden="true">→</span></a>
+  </section>
+  <section id="execution" class="v8-section" aria-labelledby="v8-execution-title">
+    <h2 id="v8-execution-title">From isolate to execution</h2>
+    <p>Create an isolate and context, compile JavaScript, and run it through the native bindings.</p>
+    <div class="v8-execution-grid">
+      <figure class="v8-code"><figcaption><span aria-hidden="true">▤</span> <a href="https://github.com/ivanUri/koko-v8/blob/main/src/test.zig">src/test.zig</a><small>Selected excerpt</small></figcaption><pre tabindex="0"><code><span><i aria-hidden="true">1</i><b>var</b> isolate = v8.Isolate.init(&amp;params);</span>
+<span><i aria-hidden="true">2</i>isolate.enter();</span>
+<span><i aria-hidden="true">3</i><b>var</b> context = v8.Context.init(isolate, <em>null</em>, <em>null</em>);</span>
+<span><i aria-hidden="true">4</i>context.enter();</span>
+<span><i aria-hidden="true">5</i><b>const</b> script = <em>try</em> v8.Script.compile(context, source, <em>null</em>);</span>
+<span><i aria-hidden="true">6</i><b>const</b> value = <em>try</em> script.run(context);</span></code></pre></figure>
+      <figure class="v8-lifecycle" aria-label="Conceptual nesting: isolate contains a handle scope, context and compile/run operations within the context">
+        <div>Isolate<div>Handle scope<div>Context<div class="v8-lifecycle-actions"><span>Compile</span><b aria-hidden="true">→</b><span>Run</span></div></div></div></div>
+        <figcaption>Ownership and scope boundaries · conceptual</figcaption>
+      </figure>
+    </div>
+    <p class="v8-note">Excerpt from the repository smoke test; platform setup, handle scope initialization, source creation and cleanup are omitted here. Use the complete test as a reference for lifecycle management.</p>
+    <div class="v8-feature-grid" aria-label="Bridge capabilities">
+      <article class="v8-feature"><span class="v8-glyph" aria-hidden="true">[C]</span><div><h3>Opaque C ABI</h3><p>Expose native V8 operations through a C-compatible interface.</p></div></article>
+      <article class="v8-feature"><span class="v8-glyph" aria-hidden="true">[◇]</span><div><h3>Isolates &amp; contexts</h3><p>Create and enter engine isolates and JavaScript execution contexts.</p></div></article>
+      <article class="v8-feature"><span class="v8-glyph" aria-hidden="true">[ ]</span><div><h3>Handle scopes</h3><p>Manage V8 handles with explicit scope lifetimes.</p></div></article>
+      <article class="v8-feature"><span class="v8-glyph" aria-hidden="true">[≡]</span><div><h3>Microtask queues</h3><p>Expose microtask policies and queues to the host runtime.</p></div></article>
+      <article class="v8-feature"><span class="v8-glyph" aria-hidden="true">&lt;/&gt;</span><div><h3>Native callbacks</h3><p>Bridge function and property callbacks between Zig and JavaScript.</p></div></article>
+      <article class="v8-feature"><span class="v8-glyph" aria-hidden="true">[#]</span><div><h3>Pinned builds</h3><p>Record the V8 revision, Zig version, platform and build profile.</p></div></article>
+    </div>
+  </section>
+  <section id="distribution" class="v8-section" aria-labelledby="v8-distribution-title">
+    <h2 id="v8-distribution-title">Build once. Link natively.</h2>
+    <p>Build the pinned V8 source for a native target, test the archive, then package it with its ABI metadata and checksum.</p>
+    <ol class="v8-build-flow">
+      <li><span aria-hidden="true">↓</span><strong>Pinned V8 source</strong></li>
+      <li><span aria-hidden="true">[+]</span><strong>GN build</strong></li>
+      <li><span aria-hidden="true">[✓]</span><strong>ABI smoke test</strong></li>
+      <li><span aria-hidden="true">▤</span><strong>libc_v8.a</strong><small>Manifest + SHA-256</small></li>
+    </ol>
+    <div class="v8-targets"><span>Linux x86_64</span><span>macOS ARM64</span><p>Documented build targets, not validated releases.</p></div>
+    <p class="v8-status"><span aria-hidden="true">△</span> Experimental migration — ABI, runtime and licensing gates remain open.</p>
+    <p class="v8-note">The initial profiles enable pointer compression and disable the V8 sandbox. They are not browser sandbox guarantees. Build artifacts are platform-specific; checksum verification is not a signature.</p>
+    <a class="v8-link" href="https://github.com/ivanUri/koko-v8#distribution">Read distribution details <span aria-hidden="true">→</span></a>
+  </section>
+  <section id="quick-start" class="v8-section v8-start" aria-labelledby="v8-start-title">
+    <h2 id="v8-start-title">Quick start</h2><p>From a clean repository checkout, use Zig 0.17.1, Node 22, Python 3, Git and the required native SDK/build tools.</p>
+    <figure class="v8-terminal"><figcaption><span aria-hidden="true">›_</span> Koko V8 — native build</figcaption><pre tabindex="0"><code><span><b aria-hidden="true">$ </b>zig version</span>
+<span><b aria-hidden="true">$ </b>bash scripts/build-prebuilt.sh release</span></code></pre></figure>
+    <div class="v8-actions"><a class="v8-button v8-primary" href="https://github.com/ivanUri/koko-v8#build-and-test">Read build guide <span aria-hidden="true">→</span></a><a class="v8-button" href="https://github.com/ivanUri/koko-v8/tree/main/src">View source <span aria-hidden="true">↗</span></a></div>
+  </section>
+</article>

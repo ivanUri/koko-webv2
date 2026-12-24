@@ -72,9 +72,31 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
+      if (path === "/projects/v8") {
+        assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
+        assert.equal(await evaluate("document.querySelector('h1').textContent"), "Koko V8");
+        assert.equal(await evaluate("document.querySelectorAll('.v8-layer').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.v8-feature').length"), 6);
+        assert.equal(await evaluate("document.querySelectorAll('.v8-build-flow li').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.v8-section-nav a').length"), 5);
+        assert(await evaluate("[...document.querySelectorAll('.v8-section-nav a')].every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert(await evaluate("document.querySelector('.v8-code code').textContent.includes('v8.Script.compile(context, source, null)')"));
+        assert(await evaluate("document.querySelector('.v8-terminal code').textContent.includes('bash scripts/build-prebuilt.sh release')"));
+        assert(await evaluate("document.querySelector('#distribution').textContent.includes('not validated releases')"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.v8-hero-grid')).gridTemplateColumns.split(' ').length === (innerWidth <= 960 ? 1 : 2)"));
+        assert(await evaluate("[...document.querySelectorAll('.v8-blueprint,.v8-architecture-flow,.v8-code,.v8-lifecycle,.v8-feature,.v8-build-flow,.v8-terminal')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: await evaluate("({x:0,y:0,width:innerWidth,height:document.documentElement.scrollHeight,scale:1})") });
+          await writeFile(`ui-screenshots/koko-v8-${width}.png`, Buffer.from(data, "base64"));
+        }
+        await evaluate("document.querySelectorAll('.v8-section-nav a')[3].click();true");
+        await until(() => evaluate("location.hash==='#distribution'"), "V8 distribution anchor");
+        await until(() => evaluate("document.querySelectorAll('.v8-section-nav [aria-current=location]').length===1"), "V8 active navigation");
+      }
       if (path === "/projects/idl") {
         assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
         assert.equal(await evaluate("document.querySelector('h1').textContent"), "Koko IDL");

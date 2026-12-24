@@ -119,3 +119,9 @@ with a CSS-only compiler blueprint, staged pipeline, type-mapping example and
 integration diagram. The WebIDL source and CLI commands are from koko-idl;
 the simplified Zig signatures are illustrative, not literal generator output.
 Engine-specific conformance and Core adapter integration are separate gates.
+
+The Koko V8 detail route (`/projects/v8`) renders a native bridge blueprint,
+a selected excerpt of the repository smoke test, a conceptual ownership
+diagram and a native build/distribution flow. It describes the documented
+experimental migration, not verified releases or browser sandbox guarantees.
+No new runtime assets or frontend dependencies are needed.
