@@ -1,0 +1,64 @@
+<article class="kw-detail" aria-labelledby="kw-title">
+  <section id="overview" class="kw-hero">
+    <nav class="kw-breadcrumb" aria-label="Breadcrumb"><a href="/ecosystem">Ecosystem</a><span aria-hidden="true">/</span><span aria-current="page">KokoW</span></nav>
+    <div class="kw-hero-grid">
+      <div class="kw-intro">
+        <p class="kw-kicker">Native web framework</p>
+        <h1 id="kw-title">KokoW</h1>
+        <p class="kw-tagline">Define once. Run native.</p>
+        <p class="kw-lead">A contract-first web framework in Zig. Build native web applications and APIs with explicit control over routing, runtime and contracts.</p>
+        <div class="kw-actions"><a class="kw-button kw-button-primary" href="#quick-start">Quick start <span aria-hidden="true">→</span></a><a class="kw-button" href="https://github.com/ivanUri/kokoW">View on GitHub <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <figure class="kw-code-window" aria-labelledby="kw-example-title">
+        <figcaption class="kw-code-header"><span id="kw-example-title">hello.zig</span><span class="kw-example-label">Route example</span></figcaption>
+        <pre class="kw-code" tabindex="0"><code><span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">1</span><span><b>const</b> w = @import(<em>"kokow"</em>);</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">2</span><span></span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">3</span><span><b>fn</b> hello(ctx: *<i>w.Context</i>) !<i>w.Response</i> {</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">4</span><span>    <b>return</b> w.Response.json(ctx.allocator,</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">5</span><span>        .{ .hello = ctx.param(<em>"name"</em>).? });</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">6</span><span>}</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">7</span><span></span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">8</span><span><b>const</b> routes = [_]<i>w.Route</i>{</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">9</span><span>    .{ .method = .GET, .pattern = <em>"/hello/:name"</em>,</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">10</span><span>       .handler = hello },</span></span>
+<span class="kw-code-line"><span aria-hidden="true" class="kw-line-number">11</span><span>};</span></span></code></pre>
+        <div class="kw-response"><div class="kw-response-heading"><span><b>GET</b> /hello/Zig</span><span class="kw-response-status">200 OK</span></div><code>{ <em>"hello"</em>: <em>"Zig"</em> }</code><p>Illustrative response from the documented route</p></div>
+      </figure>
+    </div>
+  </section>
+  <nav class="kw-section-nav" aria-label="KokoW page sections"><a href="#overview" aria-current="location">Overview</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#built-with">Built with KokoW</a><a href="#quick-start">Quick start</a></nav>
+  <section id="architecture" class="kw-section" aria-labelledby="kw-architecture-title">
+    <div class="kw-contract-grid">
+      <div><h2 id="kw-architecture-title">Contracts at build time.<br>Native at runtime.</h2><p>Define an API contract once, generate typed integrations, and run a native web application with explicit control over the request flow. Code generation is optional, not a runtime dependency.</p></div>
+      <figure class="kw-contract" aria-label="Optional Koko IDL and HTTP mapping inputs generate Zig bindings, OpenAPI and a TypeScript client at build time">
+        <figcaption>Build time (contract-first)</figcaption>
+        <div class="kw-contract-flow"><div class="kw-contract-input">Koko IDL +<br>HTTP mapping<br><span>(optional)</span></div><div class="kw-branch" aria-hidden="true"><span>→</span><span>→</span><span>→</span></div><div class="kw-contract-outputs"><div>Zig bindings</div><div>OpenAPI</div><div>TypeScript client</div></div></div>
+      </figure>
+    </div>
+    <figure class="kw-runtime" aria-label="Native HTTP/1 request flow: transport, router, middleware, handler, response"><figcaption>Native runtime</figcaption><ol><li>HTTP/1</li><li>Router</li><li>Middleware</li><li>Handler</li><li>Response</li></ol></figure>
+  </section>
+  <section id="capabilities" class="kw-capabilities" aria-label="KokoW capabilities">
+    <div class="kw-feature"><span class="kw-glyph" aria-hidden="true">/&gt;</span><div><h2>Typed routing</h2><p>Explicit route definitions, parameter matching and request handlers with bounded inputs.</p></div></div>
+    <div class="kw-feature"><span class="kw-glyph" aria-hidden="true">{*}</span><div><h2>Middleware &amp; security</h2><p>Composable request middleware for authentication, sessions, CSRF and bounded rate limiting.</p></div></div>
+    <div class="kw-feature"><span class="kw-glyph" aria-hidden="true">&lt;&gt;</span><div><h2>Native SSR &amp; templates</h2><p>Render server-side HTML in Zig with compile-time templates and streaming responses.</p></div></div>
+    <div class="kw-feature"><span class="kw-glyph" aria-hidden="true">{ }</span><div><h2>Generated API contracts</h2><p>Optionally derive Zig bindings, OpenAPI and a TypeScript client from IDL and HTTP mapping.</p></div></div>
+    <div class="kw-feature"><span class="kw-glyph" aria-hidden="true">#</span><div><h2>Embedded assets &amp; SEO</h2><p>Serve allowlisted static assets with validators and render native metadata, sitemaps and feeds.</p></div></div>
+    <div class="kw-feature"><span class="kw-glyph" aria-hidden="true">[ ]</span><div><h2>Database adapters</h2><p>Use vendor-neutral pool, transaction and migration contracts with optional database drivers.</p></div></div>
+  </section>
+  <section id="built-with" class="kw-section kw-built" aria-labelledby="kw-built-title">
+    <h2 id="kw-built-title">Built with KokoW</h2>
+    <div class="kw-built-grid">
+      <a class="kw-site-preview" href="/" aria-label="Visit the Koko ecosystem homepage">
+        <div class="kw-preview-top" aria-hidden="true"><span><b>K</b> Koko</span><span>Ecosystem &nbsp; Core &nbsp; Docs</span><span class="kw-preview-cta">Get started</span></div>
+        <div class="kw-preview-body" aria-hidden="true"><span class="kw-preview-title">Native foundations<br>for the modern <i>web.</i></span><span class="kw-preview-copy">Browser execution, applications, versioned storage and typed contracts.</span><span class="kw-preview-cta">Explore ecosystem →</span></div>
+        <div class="kw-preview-foundations" aria-hidden="true"><span>Koko Core</span><span>KokoW</span><span>KokoB</span><span>Koko IDL</span></div>
+      </a>
+      <div class="kw-built-copy"><h3>This website runs on KokoW.</h3><p>Koko Web V2 is a real native application built with the framework, shipping HTML, assets and SEO resources from one Zig process.</p><ul><li><strong>Native Zig SSR</strong> — server-rendered pages.</li><li><strong>Embedded assets</strong> — CSS, JS and fonts in the binary.</li><li><strong>Technical SEO</strong> — crawlable HTML and metadata.</li><li><strong>No Node.js runtime</strong> — one native executable.</li></ul><a class="kw-link" href="https://github.com/ivanUri/koko-webv2">Explore source <span aria-hidden="true">→</span></a></div>
+    </div>
+  </section>
+  <section id="quick-start" class="kw-section kw-start" aria-labelledby="kw-start-title">
+    <div><h2 id="kw-start-title">Start building</h2><p>Try KokoW locally and build your own native web application.</p><div class="kw-start-links"><a class="kw-link" href="https://github.com/ivanUri/kokoW/blob/main/docs/QUICKSTART.md">Quickstart <span aria-hidden="true">→</span></a><a class="kw-link" href="https://github.com/ivanUri/kokoW/blob/main/docs/CLI.md">CLI reference <span aria-hidden="true">→</span></a></div></div>
+    <div class="kw-terminal"><span>From the KokoW checkout</span><pre tabindex="0"><code>zig build run -- 8080</code></pre><p>Requires Zig 0.17.1. The demo binds to loopback.</p></div>
+  </section>
+  <p class="kw-scope">Development foundation · HTTP/1 today; HTTP/2 and HTTP/3 remain future scope. <a href="https://github.com/ivanUri/kokoW/blob/main/docs/PRODUCTION_CHECKLIST.md">Production readiness checklist <span aria-hidden="true">→</span></a></p>
+</article>

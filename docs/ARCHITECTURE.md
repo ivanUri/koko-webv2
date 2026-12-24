@@ -97,3 +97,13 @@ same domain catalog as the ecosystem page. Other routes and visual tokens remain
 unchanged. Static homepage sections are embedded from
 `src/presentation/content/home/`. UI smoke tests capture native-rendered desktop
 and mobile screenshots as a CI artifact for visual review.
+
+## Dedicated project detail pages
+
+The KokoW detail route (`/projects/web-framework`) uses a checked-in native HTML
+fragment and scoped CSS. The code panel is a documented route example, not an
+embedded execution environment. The architecture diagram separates optional
+build-time IDL/HTTP generation from native dispatch, and the Koko Web V2 showcase
+links to the actual homepage and source. No new frontend dependencies or runtime
+requests are introduced. Core and KokoW section navigation share the optional
+scroll-location enhancement while their anchors remain usable without JavaScript.

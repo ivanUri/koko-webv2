@@ -219,3 +219,17 @@ test "Core project detail is the canonical V1 route" {
         try std.testing.expectEqualStrings("/core", alias.header("location") orelse "");
     }
 }
+
+test "KokoW project detail renders native framework examples and evidence" {
+    const app = try w.App.init(&routes.all, &.{});
+    const client = w.TestClient.init(std.testing.allocator, app);
+    var page = try client.get("/projects/web-framework", &.{});
+    defer page.deinit();
+    try std.testing.expectEqual(w.Status.ok, page.status);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
+    try std.testing.expectEqual(@as(usize, 6), std.mem.count(u8, page.body, "class=\"kw-feature\""));
+    for ([_][]const u8{ "Define once. Run native.", "id=\"architecture\"", "id=\"capabilities\"", "id=\"built-with\"", "id=\"quick-start\"", "/hello/:name", "200 OK", "zig build run -- 8080", "https://github.com/ivanUri/kokoW", "https://github.com/ivanUri/koko-webv2", "Illustrative response" }) |fragment| {
+        try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
+    }
+    try std.testing.expect(std.mem.indexOf(u8, page.body, "Development foundation") != null);
+}

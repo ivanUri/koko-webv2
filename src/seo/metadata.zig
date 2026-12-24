@@ -92,8 +92,8 @@ const project_entries = blk: {
         if (std.mem.eql(u8, project.slug, "core")) continue;
         result[i] = .{
             .path = std.fmt.comptimePrint("/projects/{s}", .{project.slug}),
-            .title = std.fmt.comptimePrint("{s} — {s} | Koko", .{ project.name, project.role }),
-            .description = project.description,
+            .title = if (std.mem.eql(u8, project.slug, "web-framework")) "KokoW — Native Zig Web Framework | Koko" else std.fmt.comptimePrint("{s} — {s} | Koko", .{ project.name, project.role }),
+            .description = if (std.mem.eql(u8, project.slug, "web-framework")) "Define once. Run native. Explore KokoW routing, compile-time API contracts, native server-side rendering, embedded assets, SEO and the Koko Web V2 application." else project.description,
             .kind = .project,
             .repository = project.repository,
         };

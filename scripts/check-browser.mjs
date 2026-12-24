@@ -72,9 +72,30 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
+      if (path === "/projects/web-framework") {
+        assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
+        assert.equal(await evaluate("document.querySelector('h1').textContent"), "KokoW");
+        assert.equal(await evaluate("document.querySelectorAll('.kw-feature').length"), 6);
+        assert.equal(await evaluate("document.querySelectorAll('.kw-section-nav a').length"), 5);
+        assert(await evaluate("[...document.querySelectorAll('.kw-section-nav a')].every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert(await evaluate("document.querySelector('.kw-code').textContent.includes('/hello/:name')"));
+        assert(await evaluate("document.querySelector('.kw-response').textContent.includes('200 OK')"));
+        assert(await evaluate("document.querySelector('.kw-terminal code').textContent === 'zig build run -- 8080'"));
+        assert(await evaluate("document.querySelector('.kw-site-preview').getAttribute('href') === '/'"));
+        assert(await evaluate("getComputedStyle(document.querySelector('.kw-hero-grid')).gridTemplateColumns.split(' ').length === (innerWidth <= 760 ? 1 : 2)"));
+        assert(await evaluate("[...document.querySelectorAll('.kw-code-window,.kw-contract-flow,.kw-feature,.kw-runtime,.kw-site-preview,.kw-terminal')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: await evaluate("({x:0,y:0,width:innerWidth,height:document.documentElement.scrollHeight,scale:1})") });
+          await writeFile(`ui-screenshots/kokow-${width}.png`, Buffer.from(data, "base64"));
+        }
+        await evaluate("document.querySelector('.kw-section-nav a[href=\"#built-with\"]').click();true");
+        await until(() => evaluate("location.hash==='#built-with'"), "KokoW showcase anchor");
+        await until(() => evaluate("document.querySelectorAll('.kw-section-nav [aria-current=location]').length===1"), "KokoW active navigation");
+      }
       if (path === "/core") {
         assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
         assert.equal(await evaluate("document.querySelector('h1').textContent"), "Koko Core");
@@ -225,7 +246,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (60 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (66 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();
