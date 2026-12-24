@@ -125,3 +125,12 @@ a selected excerpt of the repository smoke test, a conceptual ownership
 diagram and a native build/distribution flow. It describes the documented
 experimental migration, not verified releases or browser sandbox guarantees.
 No new runtime assets or frontend dependencies are needed.
+
+Documentation now has an ecosystem hub at `/docs` and scoped Core/SDK
+indexes at `/docs/projects/core` and `/docs/projects/sdk`. The 26 existing
+articles keep their original canonical URLs and section anchors; the registry
+assigns each to one project for contextual navigation. Global search includes
+project metadata and existing article titles/descriptions. Scoped search is
+restricted to the selected project's local articles. Other known project
+documentation routes redirect to their trusted repository until local guides
+exist; they do not create indexable placeholder pages.

@@ -72,7 +72,7 @@ try {
   }
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/quickstart", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/performance", "/blog/category/research"]) {
       await navigate(path);
       assert(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `Overflow: ${path} at ${width}px`);
       if (path === "/projects/v8") {
@@ -283,36 +283,52 @@ try {
         assert(await evaluate("const s=document.querySelector('.filter-controls input');s.value='Document.querySelector';s.dispatchEvent(new Event('input'));document.querySelector('.dashboard-table tbody').innerText.includes('Document.querySelector')"));
       }
       if (path === "/benchmarks") assert(await evaluate("[...document.querySelectorAll('.filter-tabs button')].find(b=>b.innerText==='Latency').click(); document.querySelectorAll('tbody tr[hidden]').length>0"));
-      if (path === "/docs" || path === "/docs/quickstart") {
-        assert.equal(await evaluate("document.querySelectorAll('.docs-nav-link').length"), 26);
+      if (path === "/docs" || path.startsWith("/docs/")) {
+        const hub = path === "/docs";
+        const sdk = path === "/docs/quickstart" || path === "/docs/projects/sdk";
+        const index = path.startsWith("/docs/projects/");
+        const count = hub ? 12 : sdk ? 6 : 20;
+        assert.equal(await evaluate("document.querySelectorAll('.docs-nav-link:not(.docs-project-link)').length + document.querySelectorAll('.docs-project-link').length"), count);
         assert.equal(await evaluate("document.querySelectorAll('.docs-nav a[aria-current=page]').length"), 1);
         assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
-        assert(await evaluate("Array.from(document.querySelectorAll('.docs-toc a')).every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert(await evaluate("Array.from(document.querySelectorAll('.docs-toc nav a')).every(a=>document.getElementById(a.hash.slice(1)))"));
         assert(await evaluate("document.querySelector('.docs-shell').getBoundingClientRect().width <= 1336"));
         assert.equal(await evaluate("document.querySelector('.docs-navigation').open"), width > 850);
-        if (path === "/docs") {
-          assert.equal(await evaluate("document.querySelectorAll('.docs-row').length"), 26);
-          assert.equal(await evaluate("document.querySelectorAll('.docs-index-group').length"), 6);
+        if (hub) {
+          assert.equal(await evaluate("document.querySelectorAll('.docs-project-row').length"), 12);
+          assert.equal(await evaluate("document.querySelectorAll('.docs-index-group').length"), 4);
+          assert.equal(await evaluate("document.querySelectorAll('.docs-search-result').length"), 26);
           assert(await evaluate("getComputedStyle(document.querySelector('.docs-index h1')).fontFamily.includes('KokoPixel')"));
-          assert(await evaluate("document.querySelector('.docs-install code').textContent === 'npm install koko-sdk'"));
-          assert(await evaluate("const s=document.querySelector('.docs-search input');document.querySelector('.docs-navigation').open=true;s.value='locators';s.dispatchEvent(new Event('input'));[...document.querySelectorAll('.docs-row')].filter(x=>!x.closest('[hidden]')).length>0&&[...document.querySelectorAll('.docs-row')].filter(x=>!x.closest('[hidden]')).length<26"));
+          assert(await evaluate("document.querySelector('.docs-install') === null"));
+          assert(await evaluate("const s=document.querySelector('.docs-search input');document.querySelector('.docs-navigation').open=true;s.value='locators';s.dispatchEvent(new Event('input'));!document.querySelector('.docs-global-results').hidden&&[...document.querySelectorAll('.docs-search-result')].some(x=>!x.closest('[hidden]')&&x.textContent.includes('Koko SDK'))"));
           await evaluate("document.querySelector('.docs-search input').value='';document.querySelector('.docs-search input').dispatchEvent(new Event('input'));true");
-          assert.equal(await evaluate("document.querySelectorAll('.docs-rows li[hidden]').length"), 0);
+          assert(await evaluate("document.querySelector('.docs-global-results').hidden && [...document.querySelectorAll('.docs-project-row')].every(x=>!x.closest('[hidden]'))"));
           await evaluate("document.querySelector('.docs-navigation').open=innerWidth>850;true");
         } else {
-          assert.equal(await evaluate("document.querySelector('.docs-nav a[aria-current=page]').getAttribute('href')"), "/docs/quickstart");
-          assert(await evaluate("document.getElementById('1-install-the-sdk') !== null && document.querySelector('.docs-article pre code') !== null"));
+          assert.equal(await evaluate("document.querySelector('.docs-nav a[aria-current=page]').getAttribute('href')"), path);
+          assert(await evaluate("document.querySelector('.docs-project-switch') !== null"));
+          assert.equal(await evaluate("document.querySelector('.docs-project-overview').getAttribute('href')"), sdk ? "/docs/projects/sdk" : "/docs/projects/core");
+          assert(await evaluate(sdk ? "[...document.querySelectorAll('.docs-nav-link')].every(a=>a.getAttribute('href')!=='/docs/mcp')" : "[...document.querySelectorAll('.docs-nav-link')].every(a=>a.getAttribute('href')!=='/docs/sdk-quickstart')"));
+          if (index) {
+            assert.equal(await evaluate("document.querySelectorAll('.docs-index-group .docs-row').length"), count);
+            const term = sdk ? "locators" : "CDP";
+            await evaluate(`document.querySelector('.docs-navigation').open=true;const s=document.querySelector('.docs-search input');s.value=${JSON.stringify(term)};s.dispatchEvent(new Event('input'));true`);
+            assert(await evaluate("[...document.querySelectorAll('.docs-index-group .docs-row')].some(x=>!x.closest('[hidden]'))&&[...document.querySelectorAll('.docs-index-group .docs-row')].some(x=>x.closest('[hidden]'))"));
+            await evaluate("document.querySelector('.docs-search input').value='';document.querySelector('.docs-search input').dispatchEvent(new Event('input'));document.querySelector('.docs-navigation').open=innerWidth>850;true");
+          } else if (sdk) {
+            assert(await evaluate("document.getElementById('1-install-the-sdk') !== null && document.querySelector('.docs-article pre code') !== null"));
+          }
         }
         if (width === 390 || width === 1440) {
           await mkdir("ui-screenshots", { recursive: true });
           const { data } = await send("Page.captureScreenshot", { format: "png" });
-          await writeFile(`ui-screenshots/${path === "/docs" ? "docs" : "docs-quickstart"}-${width}.png`, Buffer.from(data, "base64"));
+          await writeFile(`ui-screenshots/${path.slice(1).replaceAll("/", "-")}-${width}.png`, Buffer.from(data, "base64"));
         }
       }
     }
   }
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
-  console.log("PASS: native browser smoke (72 route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
+  console.log("PASS: native browser smoke (route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {
   socket?.close();
   chrome.kill();

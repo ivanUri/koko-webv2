@@ -193,7 +193,7 @@ async function run(production, port) {
         });
         for (const path of existingProjects) assert.ok(dynamicProjectPaths.includes(path), label + " lost project registry path: " + path);
 
-        const paths = [...new Set([...manifest.routes, ...existingProjects, ...dynamicProjectPaths])].filter(path => path !== coreAlias).sort();
+        const paths = [...new Set([...manifest.routes, ...existingProjects, ...dynamicProjectPaths, "/docs/projects/core", "/docs/projects/sdk"])].filter(path => path !== coreAlias).sort();
         const expected = new Set(paths);
         const indexed = new Set(paths.filter(path => !emptyTopics.has(path)));
         const registered = new Set([...paths, coreAlias, "/api/v1/projects", "/health", "/sitemap.xml", "/robots.txt", "/feed.xml", "/llms.txt", "/opengraph-image"]);
@@ -212,6 +212,12 @@ async function run(production, port) {
             const alias = await fetchText(origin, path);
             assert.equal(alias.response.status, 308, label + " Core alias redirect");
             assert.equal(alias.response.headers.get("location"), "/core", label + " Core canonical destination");
+        }
+        for (const project of apiProjects.filter(p => !["core", "sdk"].includes(p.slug))) {
+            const source = await fetchText(origin, "/docs/projects/" + project.slug);
+            assert.equal(source.response.status, 302, label + " repository docs redirect");
+            assert.equal(source.response.headers.get("location"), project.repository, label + " trusted repository docs URL");
+            assert.ok(containsNoindex(source.response.headers.get("x-robots-tag")));
         }
         const sitemap = await fetchText(origin, "/sitemap.xml");
         assert.equal(sitemap.response.status, 200, label + " sitemap");
@@ -271,7 +277,7 @@ async function run(production, port) {
         const health = await fetchText(origin, "/health");
         assert.equal(health.response.status, 200, label + " health status");
         assert.ok(containsNoindex(health.response.headers.get("x-robots-tag")), label + " health noindex");
-        for (const missing of ["/does-not-exist-seo", "/docs/unknown", "/blog/unknown", "/blog/category/unknown", "/projects/unknown"]) {
+        for (const missing of ["/does-not-exist-seo", "/docs/unknown", "/docs/projects/unknown", "/blog/unknown", "/blog/category/unknown", "/projects/unknown"]) {
             const response = await fetchText(origin, missing);
             assert.equal(response.response.status, 404, label + " true 404 " + missing);
             assert.ok(containsNoindex(response.response.headers.get("x-robots-tag")), label + " 404 noindex " + missing);

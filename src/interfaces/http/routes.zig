@@ -78,6 +78,19 @@ fn documentation(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     return secure(ctx, w.Response.html(try docs.render(ctx.allocator, page.path, page.body, try seo.headFor(ctx.allocator, meta))), meta.indexable);
 }
+fn projectDocumentation(ctx: *w.Context) !w.Response {
+    const slug = ctx.param("slug") orelse return pageNotFound(ctx);
+    const item = catalog.find(slug) orelse return pageNotFound(ctx);
+    if (docs.projectOwner(slug) == null) {
+        // No internal guide collection yet. Only trusted registry URLs may
+        // become redirect destinations; the request never controls the host.
+        const headers = try ctx.allocator.alloc(w.Header, 1);
+        headers[0] = .{ .name = "location", .value = item.repository };
+        return secure(ctx, .{ .status = @enumFromInt(302), .headers = headers }, false);
+    }
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    return secure(ctx, w.Response.html(try docs.render(ctx.allocator, meta.path, "", try seo.headFor(ctx.allocator, meta))), meta.indexable);
+}
 fn blogIndex(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     const html = try blog.render(ctx.allocator, ctx.param("slug"), try seo.headFor(ctx.allocator, meta)) orelse return pageNotFound(ctx);
@@ -138,6 +151,7 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/compatibility", .handler = migrated },
     .{ .method = .GET, .pattern = "/docs", .handler = documentation },
     .{ .method = .GET, .pattern = "/docs/:slug", .handler = documentation },
+    .{ .method = .GET, .pattern = "/docs/projects/:slug", .handler = projectDocumentation },
     .{ .method = .GET, .pattern = "/blog", .handler = blogIndex },
     .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
     .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = blogIndex },

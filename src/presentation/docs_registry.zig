@@ -239,3 +239,28 @@ pub const entry_count = blk: {
     for (groups) |group| count += group.entries.len;
     break :blk count;
 };
+
+// Existing article URLs remain canonical. Ownership is independent of topic
+// grouping, so a project sidebar never includes another repository's articles.
+pub const Owner = enum { core, sdk };
+
+pub fn owner(path: []const u8) Owner {
+    const std = @import("std");
+    for ([_][]const u8{
+        "/docs/quickstart", "/docs/sdk-quickstart", "/docs/browser-connect",
+        "/docs/page-locators", "/docs/agent-apis", "/docs/playwright-migration",
+    }) |sdk_path| {
+        if (std.mem.eql(u8, path, sdk_path)) return .sdk;
+    }
+    return .core;
+}
+
+pub fn ownerCount(project: Owner) usize {
+    var count: usize = 0;
+    for (groups) |group| {
+        for (group.entries) |entry| {
+            if (owner(entry.path) == project) count += 1;
+        }
+    }
+    return count;
+}

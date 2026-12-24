@@ -179,15 +179,32 @@ test "journal index and every topic are rendered on the server" {
 }
 
 
-test "documentation uses one shared navigation and keeps every article route" {
+test "documentation hub and project scopes preserve every canonical article" {
     const registry = @import("presentation/docs_registry.zig");
+    const catalog = @import("application/catalog.zig");
     const app = try w.App.init(&routes.all, &.{});
     const client = w.TestClient.init(std.testing.allocator, app);
     var index = try client.get("/docs", &.{});
     defer index.deinit();
     try std.testing.expectEqual(w.Status.ok, index.status);
-    try std.testing.expectEqual(registry.entry_count, std.mem.count(u8, index.body, "class=\"docs-row\""));
-    try std.testing.expectEqual(registry.groups.len, std.mem.count(u8, index.body, "class=\"docs-index-group\""));
+    try std.testing.expectEqual(catalog.all.len, std.mem.count(u8, index.body, "class=\"docs-row docs-project-row\""));
+    try std.testing.expectEqual(@as(usize, 4), std.mem.count(u8, index.body, "class=\"docs-index-group\""));
+    try std.testing.expectEqual(registry.entry_count, std.mem.count(u8, index.body, "class=\"docs-row docs-search-result\""));
+    for (catalog.all) |item| {
+        const path = try std.fmt.allocPrint(std.testing.allocator, "/docs/projects/{s}", .{item.slug});
+        defer std.testing.allocator.free(path);
+        var page = try client.get(path, &.{});
+        defer page.deinit();
+        if (std.mem.eql(u8, item.slug, "core") or std.mem.eql(u8, item.slug, "sdk")) {
+            const project: registry.Owner = if (std.mem.eql(u8, item.slug, "core")) .core else .sdk;
+            try std.testing.expectEqual(w.Status.ok, page.status);
+            try std.testing.expectEqual(registry.ownerCount(project), std.mem.count(u8, page.body, "class=\"docs-nav-link\""));
+            try std.testing.expectEqual(registry.ownerCount(project), std.mem.count(u8, page.body, "class=\"docs-row\""));
+        } else {
+            try std.testing.expectEqual(@as(w.Status, @enumFromInt(302)), page.status);
+            try std.testing.expectEqualStrings(item.repository, page.header("location") orelse "");
+        }
+    }
     for (registry.groups) |group| {
         for (group.entries) |entry| {
             var page = try client.get(entry.path, &.{});
@@ -195,10 +212,17 @@ test "documentation uses one shared navigation and keeps every article route" {
             try std.testing.expectEqual(w.Status.ok, page.status);
             try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, page.body, "<h1"));
             try std.testing.expect(std.mem.indexOf(u8, page.body, "class=\"docs-article blog-content\"") != null);
-            try std.testing.expectEqual(registry.entry_count, std.mem.count(u8, page.body, "class=\"docs-nav-link\""));
+            try std.testing.expectEqual(registry.ownerCount(registry.owner(entry.path)), std.mem.count(u8, page.body, "class=\"docs-nav-link\""));
             try std.testing.expect(std.mem.indexOf(u8, page.body, "class=\"sidebar\"") == null);
+            const other = if (registry.owner(entry.path) == .sdk) "/docs/mcp" else "/docs/sdk-quickstart";
+            const unwanted = try std.fmt.allocPrint(std.testing.allocator, "class=\"docs-nav-link\" href=\"{s}\"", .{other});
+            defer std.testing.allocator.free(unwanted);
+            try std.testing.expect(std.mem.indexOf(u8, page.body, unwanted) == null);
         }
     }
+    var missing = try client.get("/docs/projects/unknown", &.{});
+    defer missing.deinit();
+    try std.testing.expectEqual(w.Status.not_found, missing.status);
 }
 
 test "Core project detail is the canonical V1 route" {

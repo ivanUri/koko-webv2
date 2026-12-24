@@ -204,7 +204,9 @@
     const search = $("input", searchBox);
     const searchEmpty = $(".docs-search-empty", searchBox);
     const groups = $$(".docs-nav-group", docs);
-    const rows = $$(".docs-row", docs);
+    const rows = $$(".docs-index-group .docs-row", docs);
+    const resultSection = $(".docs-global-results", docs);
+    const resultLinks = $$(".docs-search-result", docs);
     const rowGroups = $$(".docs-index-group", docs);
     const mobileDocs = matchMedia("(max-width:850px)");
     const adapt = () => { navigation.open = !mobileDocs.matches; };
@@ -229,7 +231,13 @@
       }
       for (const row of rows) row.parentElement.hidden = !matches(row);
       for (const group of rowGroups) group.hidden = $$("li", group).every(item => item.hidden);
-      searchEmpty.hidden = count !== 0;
+      let resultCount = 0;
+      for (const link of resultLinks) {
+        link.parentElement.hidden = tokens.length === 0 || !matches(link);
+        if (!link.parentElement.hidden) resultCount++;
+      }
+      if (resultSection) resultSection.hidden = resultCount === 0;
+      searchEmpty.hidden = count + resultCount !== 0;
     }
     search.addEventListener("input", filterDocs);
     document.addEventListener("keydown", event => {
@@ -242,7 +250,7 @@
     const install = $(".docs-install", docs);
     if (install) addCopy(install, () => $("code", install).textContent);
 
-    const sections = $$(".docs-toc a", docs).map(link => ({
+    const sections = $$(".docs-toc nav a", docs).map(link => ({
       link, heading: document.getElementById(link.getAttribute("href").slice(1)),
     })).filter(item => item.heading);
     if (sections.length) {
