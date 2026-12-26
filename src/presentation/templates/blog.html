@@ -4,52 +4,74 @@
       <h1 id="journal-title">Engineering notes<span>.</span></h1>
       <p>{{ description }}</p>
     </div>
-    <pre class="journal-art" aria-hidden="true">                    · · · ──
-               · · · ──  · · ·
-          · · · ───     ·
-      · · · ───    · · · ──
-   · · · ───   · ·
- · · ──   · · · ──</pre>
+    <a href="/feed.xml" class="journal-rss"><span class="journal-rss-icon" aria-hidden="true"></span>RSS</a>
   </div>
-  <div class="journal-utilities"><a href="/feed.xml" class="landing-link journal-rss">RSS <span aria-hidden="true">↗</span></a></div>
   <div class="journal-layout">
-    <nav class="journal-topics" aria-labelledby="journal-topics-title">
-      <h2 id="journal-topics-title">Topics</h2>
-      <ul class="journal-topic-list">
-        {% for topic in topics %}
-        <li><a href="{{ topic.href }}" aria-current="{{ topic.current }}">{{ topic.label }}</a></li>
-        {% endfor %}
-      </ul>
-    </nav>
-    <section class="journal-feed" aria-labelledby="journal-feed-title">
-      <div class="journal-feed-header">
-        <h2 id="journal-feed-title">{{ heading }}</h2>
-        <span class="journal-count">{{ count }}</span>
-      </div>
-      <div class="journal-posts">
-        {% for post in posts %}
-        <article class="journal-post">
-          <h3><a class="journal-post-link" href="{{ post.href }}">{{ post.title }}<span class="journal-arrow" aria-hidden="true">→</span></a></h3>
-          <div class="journal-meta">
-            <time datetime="{{ post.datetime }}">{{ post.date }}</time>
-            <span aria-hidden="true">·</span>
-            <a href="{{ post.category_href }}">{{ post.category }}</a>
-            <span aria-hidden="true">·</span>
-            <span>{{ post.reading_time }}</span>
-          </div>
-        </article>
-        {% endfor %}
-        {% if empty %}
-        <div class="journal-empty"><p>No published articles in this category.</p><a class="landing-link" href="/blog">Browse all posts →</a></div>
-        {% endif %}
-      </div>
-      {% if has_pagination %}
-      <nav class="journal-pagination" aria-label="Blog pagination">
-        {% if has_previous %}<a class="journal-page-link" href="{{ previous_href }}" rel="prev">← Previous</a>{% endif %}
-        <span class="journal-page-label">{{ page_label }}</span>
-        {% if has_next %}<a class="journal-page-link" href="{{ next_href }}" rel="next">Next →</a>{% endif %}
+    <div class="journal-sidebar">
+      <nav class="journal-topics" aria-labelledby="journal-topics-title">
+        <h2 id="journal-topics-title">Topics</h2>
+        <ul class="journal-topic-list">
+          {% for topic in topics %}
+          <li><a href="{{ topic.href }}" aria-current="{{ topic.current }}"><span>{{ topic.label }}</span><span class="journal-topic-count">{{ topic.count }}</span></a></li>
+          {% endfor %}
+        </ul>
       </nav>
-      {% endif %}
-    </section>
+      <a href="/feed.xml" class="journal-sidebar-rss"><span class="journal-rss-icon" aria-hidden="true"></span>RSS feed</a>
+    </div>
+    <div class="journal-feed">
+      {% for post in featured %}
+      <article class="journal-post" data-featured="true">
+        <div class="journal-featured-copy">
+          <p class="journal-featured-label"><a href="{{ post.category_href }}">{{ post.category }}</a><span aria-hidden="true">·</span><span>Featured</span></p>
+          <h2><a class="journal-post-link" href="{{ post.href }}">{{ post.title }}<span class="journal-arrow" aria-hidden="true">→</span></a></h2>
+          <p class="journal-excerpt">{{ post.description }}</p>
+          <div class="journal-meta"><time datetime="{{ post.datetime }}">{{ post.date }}</time><span aria-hidden="true">·</span><span>{{ post.reading_time }}</span></div>
+        </div>
+        <div class="journal-featured-art" aria-hidden="true">
+          <div class="journal-diagram">
+            <div class="journal-diagram-core"><span>Core</span></div>
+            <div class="journal-diagram-bus"><i></i><i></i><i></i></div>
+            <div class="journal-diagram-nodes">
+              <div class="journal-diagram-node"><span class="journal-symbol journal-symbol-web"></span>KokoW</div>
+              <div class="journal-diagram-node"><span class="journal-symbol journal-symbol-storage"></span>KokoB</div>
+              <div class="journal-diagram-node"><span class="journal-symbol journal-symbol-idl">&lt;/&gt;</span>IDL</div>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+      <section aria-labelledby="journal-feed-title">
+        <div class="journal-feed-header">
+          <h2 id="journal-feed-title">{{ heading }}</h2>
+          <span class="journal-count">{{ count }}</span>
+        </div>
+        <div class="journal-posts">
+          {% for post in posts %}
+          <article class="journal-post">
+            <div class="journal-post-copy">
+              <a class="journal-category" href="{{ post.category_href }}">{{ post.category }}</a>
+              <h3><a class="journal-post-link" href="{{ post.href }}">{{ post.title }}<span class="journal-arrow" aria-hidden="true">→</span></a></h3>
+              <p class="journal-excerpt">{{ post.description }}</p>
+            </div>
+            <div class="journal-meta">
+              <time datetime="{{ post.datetime }}">{{ post.date }}</time>
+              <span aria-hidden="true">·</span>
+              <span>{{ post.reading_time }}</span>
+            </div>
+          </article>
+          {% endfor %}
+          {% if empty %}
+          <div class="journal-empty"><p>No published articles in this category.</p><a class="landing-link" href="/blog">Browse all posts →</a></div>
+          {% endif %}
+        </div>
+        {% if has_pagination %}
+        <nav class="journal-pagination" aria-label="Blog pagination">
+          {% if has_previous %}<a class="journal-page-link" href="{{ previous_href }}" rel="prev">← Previous</a>{% endif %}
+          <span class="journal-page-label">{{ page_label }}</span>
+          {% if has_next %}<a class="journal-page-link" href="{{ next_href }}" rel="next">Next →</a>{% endif %}
+        </nav>
+        {% endif %}
+      </section>
+    </div>
   </div>
 </section>

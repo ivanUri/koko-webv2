@@ -223,11 +223,22 @@ test "journal index and every topic are rendered on the server" {
     try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "aria-current=\"page\""));
     try std.testing.expect(std.mem.indexOf(u8, index.body, "href=\"/feed.xml\"") != null);
     try std.testing.expect(std.mem.indexOf(u8, index.body, "class=\"journal-pagination\"") != null);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "data-featured=\"true\""));
+    try std.testing.expectEqual(@min(posts.all.len, blog.page_size), std.mem.count(u8, index.body, "class=\"journal-excerpt\""));
+    try std.testing.expectEqual(@as(usize, blog.topics.len + 1), std.mem.count(u8, index.body, "class=\"journal-topic-count\""));
+    const featured_href = "/blog/" ++ posts.featured_slug;
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "href=\"" ++ featured_href ++ "\""));
     var second = try client.get("/blog?page=2", &.{});
     defer second.deinit();
     try std.testing.expectEqual(w.Status.ok, second.status);
     try std.testing.expectEqual(posts.all.len - blog.page_size, std.mem.count(u8, second.body, "class=\"journal-post\""));
     try std.testing.expect(std.mem.indexOf(u8, second.body, "href=\"/blog\" rel=\"prev\"") != null);
+    try std.testing.expectEqual(@as(usize, 0), std.mem.count(u8, second.body, "data-featured=\"true\""));
+    for (posts.all) |post| {
+        const link = try std.fmt.allocPrint(std.testing.allocator, "href=\"/blog/{s}\"", .{post.slug});
+        defer std.testing.allocator.free(link);
+        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, link) + std.mem.count(u8, second.body, link));
+    }
     for (blog.topics) |topic| {
         const path = try std.fmt.allocPrint(std.testing.allocator, "/blog/category/{s}", .{topic.slug});
         defer std.testing.allocator.free(path);
@@ -239,6 +250,8 @@ test "journal index and every topic are rendered on the server" {
         defer std.testing.allocator.free(active);
         try std.testing.expect(std.mem.indexOf(u8, response.body, active) != null);
         const count = std.mem.count(u8, response.body, "class=\"journal-post\"");
+        try std.testing.expectEqual(@min(posts.countIn(topic.slug), blog.page_size), count);
+        try std.testing.expect(std.mem.indexOf(u8, response.body, "data-featured=\"true\"") == null);
         const empty = std.mem.indexOf(u8, response.body, "No published articles in this category.") != null;
         try std.testing.expectEqual(count == 0, empty);
     }

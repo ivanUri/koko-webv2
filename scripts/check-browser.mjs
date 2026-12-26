@@ -78,7 +78,7 @@ try {
   assert(discovery.every(([, status, length]) => status === 200 && length > 0), "same-origin discovery resources blocked");
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl", "/blog/category/tools"]) {
       await navigate(path);
       if (width === 1440) {
         const { nodes } = await send("Accessibility.getFullAXTree");
@@ -277,10 +277,21 @@ try {
         assert.equal(await evaluate("document.querySelector('.journal-count').textContent.trim()"), total + (total === 1 ? " article" : " articles"));
         assert.equal(await evaluate("Boolean(document.querySelector('.journal-empty'))"), expected === 0);
         assert.equal(await evaluate("Boolean(document.querySelector('.journal-pagination'))"), path === "/blog");
-        assert(await evaluate("document.querySelector('.journal').getBoundingClientRect().width <= 1080"));
+        assert(await evaluate("document.querySelector('.journal').getBoundingClientRect().width <= 1328"));
         assert(await evaluate("getComputedStyle(document.querySelector('.journal-intro h1')).fontFamily.includes('KokoPixel')"));
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.journal-layout')).gridTemplateColumns.split(' ').length"), width < 900 ? 1 : 2);
         assert(await evaluate("document.querySelector('.journal-rss').getAttribute('href') === '/feed.xml'"));
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('.journal-topic-count')].map(el=>Number(el.textContent))"), [11,1,1,5,2,2,0]);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-excerpt').length"), expected);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-post[data-featured]').length"), path === "/blog" ? 1 : 0);
+        assert(await evaluate("[...document.querySelectorAll('.journal-post,.journal-feed,.journal-sidebar')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
+        if (path === "/blog") {
+          assert.equal(await evaluate("document.querySelector('.journal-post[data-featured] .journal-post-link').getAttribute('href')"), "/blog/kokoio-platform-architecture");
+          assert.equal(await evaluate("document.querySelector('.journal-posts .journal-post-link').getAttribute('href')"), "/blog/koko-core-stable-execution-boundary");
+          assert.equal(await evaluate("document.querySelectorAll('.journal-diagram-node').length"), 3);
+          assert.equal(await evaluate("getComputedStyle(document.querySelector('.journal-post[data-featured]')).gridTemplateColumns.split(' ').length"), width < 600 ? 1 : 2);
+        }
+
         if (path === "/blog" && (width === 390 || width === 1440)) {
           await mkdir("ui-screenshots", { recursive: true });
           const size = await send("Page.getLayoutMetrics");
@@ -342,6 +353,11 @@ try {
       }
     }
   }
+  await send("Page.navigate", { url: origin + "/blog?page=2" });
+  await until(() => evaluate("location.pathname==='/blog' && location.search==='?page=2' && document.readyState==='complete'"), "blog page two");
+  assert.equal(await evaluate("document.querySelectorAll('.journal-post').length"), 5);
+  assert.equal(await evaluate("document.querySelectorAll('.journal-post[data-featured]').length"), 0);
+  assert.equal(await evaluate("document.querySelector('.journal-page-label').textContent.trim()"), "Page 2 of 2");
   assert.deepEqual(errors, [], "No browser runtime or resource errors");
   console.log("PASS: native browser smoke (route/viewport checks, fonts, navigation, canvas, SDK, docs and dashboard interactions)");
 } finally {

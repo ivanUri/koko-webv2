@@ -355,10 +355,21 @@ async function run(production, port) {
         const queryCanonical = only(tags(queryHead, "link").filter(tag => (tag.get("rel") || "").toLowerCase() === "canonical").map(tag => tag.get("href")), label + " query canonical");
         assert.equal(queryCanonical, canonicalOrigin + "/docs", label + " query parameter canonical");
 
+        const pageOne = await fetchText(origin, "/blog");
+        assert.equal(pageOne.response.status, 200);
+        assert.equal((pageOne.text.match(/data-featured="true"/g) || []).length, 1);
+        assert.equal((pageOne.text.match(/class="journal-excerpt"/g) || []).length, 6);
         const pageTwo = await fetchText(origin, "/blog?page=2");
         assert.equal(pageTwo.response.status, 200, label + " blog pagination page 2");
         assert.equal((pageTwo.text.match(/class="journal-post"/g) || []).length, 5, label + " blog pagination page size");
         assert.match(pageTwo.text, /Page 2 of 2/, label + " blog pagination label");
+        assert.doesNotMatch(pageTwo.text, /data-featured="true"/, label + " featured belongs exclusively to first page");
+        const postLinks = (html) => [...html.matchAll(/class="journal-post-link" href="([^"]+)"/g)].map(match => match[1]);
+        const firstLinks = postLinks(pageOne.text);
+        const secondLinks = postLinks(pageTwo.text);
+        assert.equal(firstLinks[0], "/blog/kokoio-platform-architecture", label + " editorial feature");
+        assert.equal(new Set([...firstLinks, ...secondLinks]).size, articlePaths.size, label + " unique paginated posts");
+        assert.deepEqual(new Set([...firstLinks, ...secondLinks]), articlePaths, label + " complete blog inventory");
         assert.match(pageTwo.text, /href="\/blog" rel="prev"/, label + " blog pagination previous link");
         const invalidPage = await fetchText(origin, "/blog?page=999");
         assert.equal(invalidPage.response.status, 404, label + " invalid blog pagination page");

@@ -44,6 +44,9 @@ pub const Post = struct {
     topic: []const u8,
 };
 
+/// Editorial selection for the all-posts landing page; never duplicated in the feed.
+pub const featured_slug = "kokoio-platform-architecture";
+
 pub const all = [_]Post{
     .{ .slug = "what-is-kokow-native-zig-web-framework", .title = "What Is KokoW? A Native Zig Web Framework", .description = "Learn what KokoW is, how its native Zig architecture separates routing, contracts, lifecycle and integrations, and where it fits.", .date = "2026-12-25", .minutes = 8, .topic = "web-framework" },
     .{ .slug = "kokow-explicit-http-routing", .title = "How KokoW Makes HTTP Routing Explicit", .description = "Learn how KokoW validates routes, resolves precedence, handles methods and keeps HTTP routing explicit as applications grow.", .date = "2026-12-25", .minutes = 10, .topic = "web-framework" },
