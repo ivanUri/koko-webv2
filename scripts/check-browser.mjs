@@ -10,7 +10,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 const port = 18080;
 const origin = `http://127.0.0.1:${port}`;
 const profile = await mkdtemp(join(tmpdir(), "koko-ui-"));
-const server = spawn(process.env.KOKO_WEB_BINARY || "zig-out/bin/koko-web", [String(port)], { stdio: "ignore" });
+const server = spawn(process.env.KOKO_WEB_BINARY || "zig-out/bin/koko-web", [String(port)], { stdio: ["ignore", "ignore", "pipe"] });
+let serverLog = "";
+server.stderr.on("data", chunk => { serverLog = (serverLog + chunk).slice(-8000); });
 const chrome = spawn(process.env.CHROME_BIN || "google-chrome", [
   "--headless", "--no-sandbox", "--disable-dev-shm-usage", "--no-first-run",
   "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
@@ -30,6 +32,9 @@ async function until(fn, label) {
 }
 
 try {
+  // Wait for this server's own announcement, so that another process on the
+  // port is never the thing under test.
+  await until(() => serverLog.includes(origin), "server start");
   await until(async () => (await fetch(origin + "/health")).ok, "native server");
   const debugPort = await until(async () => Number((await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]), "Chrome");
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json()).find(t => t.type === "page"), "Chrome page");

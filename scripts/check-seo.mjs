@@ -173,10 +173,14 @@ async function waitReady(server, origin, port, startError, output) {
         if (server.exitCode !== null || server.signalCode !== null) {
             throw new Error(`server ${port} exited before readiness (exit=${server.exitCode}, signal=${server.signalCode}):\n${output.value}`);
         }
-        try {
-            const response = await fetch(origin + "/health", { signal: AbortSignal.timeout(1000) });
-            if (response.ok) return;
-        } catch {}
+        // Wait for this server's own announcement, so that another process on the
+        // port is never the thing under test.
+        if (output.value.includes(origin)) {
+            try {
+                const response = await fetch(origin + "/health", { signal: AbortSignal.timeout(1000) });
+                if (response.ok) return;
+            } catch {}
+        }
         await sleep(100);
     }
     throw new Error(`server ${port} readiness timeout:\n${output.value}`);

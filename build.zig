@@ -4,6 +4,8 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const framework = b.dependency("kokow", .{ .target = target, .optimize = optimize });
+    if (!framework.builder.modules.contains("kokow"))
+        std.process.fatal("vendor/kokow is empty. Run: git submodule update --init", .{});
     const module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
@@ -24,6 +26,8 @@ pub fn build(b: *std.Build) void {
     const app = b.addExecutable(.{ .name = "koko-web", .root_module = module });
     b.installArtifact(app);
     const run = b.addRunArtifact(app);
+    // Development convenience only: the installed binary keeps a fixed port.
+    run.addArg("--auto-port");
     run.addPassthruArgs();
     b.step("run", "Run the website").dependOn(&run.step);
     const tests = b.addTest(.{ .root_module = module });

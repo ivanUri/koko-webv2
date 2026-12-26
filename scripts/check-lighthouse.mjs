@@ -5,14 +5,17 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const port = 18083;
 const origin = `http://127.0.0.1:${port}`;
-const server = spawn("zig-out/bin/koko-web", [String(port)], { stdio: "inherit" });
+const server = spawn("zig-out/bin/koko-web", [String(port)], { stdio: ["ignore", "inherit", "pipe"] });
+let serverLog = "";
+server.stderr.on("data", chunk => { serverLog += chunk; process.stderr.write(chunk); });
 let startError;
 server.on("error", error => { startError = error; });
 try {
     let ready = false;
     for (let i = 0; i < 100; i++) {
         if (startError) throw startError;
-        try {
+        // Never test another process that holds this port.
+        if (serverLog.includes(origin)) try {
             if ((await fetch(origin + "/health", { signal: AbortSignal.timeout(1000) })).ok) { ready = true; break; }
         } catch {}
         await sleep(100);

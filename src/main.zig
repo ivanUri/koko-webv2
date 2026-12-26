@@ -5,18 +5,42 @@ const prerender = @import("interfaces/http/prerender.zig");
 const posts = @import("domain/posts.zig");
 const seo = @import("seo/runtime.zig");
 
+var mode: []const u8 = "production";
+
+fn announce(address: std.Io.net.IpAddress) void {
+    std.log.info("Koko Web V2 ({s}) on http://127.0.0.1:{d}", .{ mode, address.getPort() });
+}
+
+const Command = struct { port: u16 = 8080, production: bool = true, auto_port: bool = false };
+
+/// `[port] [--preview] [--auto-port]` in any order. The port is fixed unless
+/// `--auto-port` is given, so a reverse proxy never loses the server.
+fn parseArgs(args: []const []const u8) !Command {
+    var command: Command = .{};
+    var has_port = false;
+    for (args) |arg| {
+        if (std.mem.eql(u8, arg, "--preview")) {
+            command.production = false;
+        } else if (std.mem.eql(u8, arg, "--auto-port")) {
+            command.auto_port = true;
+        } else if (std.mem.eql(u8, arg, "--production")) {
+            command.production = true; // Legacy invocation.
+        } else {
+            if (has_port) return error.InvalidArguments;
+            command.port = std.fmt.parseInt(u16, arg, 10) catch return error.InvalidArguments;
+            if (command.port == 0) return error.InvalidPort;
+            has_port = true;
+        }
+    }
+    return command;
+}
+
 pub fn main(init: std.process.Init) !void {
     const args = try init.minimal.args.toSlice(init.arena.allocator());
-    const port: u16 = if (args.len > 1) try std.fmt.parseInt(u16, args[1], 10) else 8080;
-    if (port == 0) return error.InvalidPort;
-    if (args.len > 3) return error.InvalidArguments;
-    const production = if (args.len == 3) blk: {
-        if (std.mem.eql(u8, args[2], "--preview")) break :blk false;
-        if (std.mem.eql(u8, args[2], "--production")) break :blk true; // Legacy invocation.
-        return error.InvalidArguments;
-    } else true;
+    const command = try parseArgs(args[1..]);
+    const production = command.production;
     try seo.prepare(init.arena.allocator(), production);
-    const address = try std.Io.net.IpAddress.parse("127.0.0.1", port);
+    const address = try std.Io.net.IpAddress.parse("127.0.0.1", command.port);
     const app = try w.App.init(&routes.all, &routes.middleware);
     var store = try prerender.build(init.gpa, app);
     defer store.deinit();
@@ -24,12 +48,22 @@ pub fn main(init: std.process.Init) !void {
     var controller = w.server.ShutdownController.init(init.io);
     var signals = try w.runtime.signals.ProcessSignals.install(&controller);
     defer signals.deinit();
-    std.log.info("Koko Web V2 ({s}) on http://127.0.0.1:{d}", .{ if (production) "production" else "preview", port });
+    mode = if (production) "production" else "preview";
     try w.server.serveWithShutdown(init.io, init.gpa, address, app, .{
         .request_timeout_ms = 5000,
         .write_timeout_ms = 5000,
         .shutdown_timeout_ms = 1000,
+        .port_attempts = if (command.auto_port) 20 else 1,
+        .on_listening = announce,
     }, &controller);
+}
+
+test "the port is fixed unless fallback is requested" {
+    try std.testing.expectEqual(Command{}, try parseArgs(&.{}));
+    try std.testing.expectEqual(Command{ .port = 3000, .production = false, .auto_port = true }, try parseArgs(&.{ "--auto-port", "3000", "--preview" }));
+    try std.testing.expectError(error.InvalidPort, parseArgs(&.{"0"}));
+    try std.testing.expectError(error.InvalidArguments, parseArgs(&.{ "3000", "3001" }));
+    try std.testing.expectError(error.InvalidArguments, parseArgs(&.{"--prod"}));
 }
 
 test "native website routes" {
