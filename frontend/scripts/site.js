@@ -272,7 +272,58 @@
       highlightSection();
     }
   }
-  for (const pre of $$(".blog-content pre")) addCopy(pre, () => $("code", pre)?.textContent ?? pre.textContent.replace(/^Copy(?:ied)?/, ""));
+  // Article navigation is server-rendered; enhance the active section and copy link.
+  const journalDetail = $(".journal-detail");
+  if (journalDetail) {
+    const links = $(".journal-detail-toc a, .journal-mobile-toc a", journalDetail);
+    const sections = $(".journal-article h2[id]", journalDetail);
+    let scheduled = false;
+    const sync = () => {
+      scheduled = false;
+      const threshold = (header?.offsetHeight || 0) + 24;
+      let active = sections[0];
+      for (const heading of sections) {
+        if (heading.getBoundingClientRect().top <= threshold) active = heading;
+      }
+      for (const link of links) {
+        if (active && link.getAttribute("href") === "#" + active.id) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    };
+    const schedule = () => {
+      if (!scheduled) { scheduled = true; requestAnimationFrame(sync); }
+    };
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    addEventListener("hashchange", schedule);
+    sync();
+    const mobileToc = $(".journal-mobile-toc", journalDetail);
+    mobileToc?.addEventListener("click", event => {
+      if (event.target.closest("a")) mobileToc.open = false;
+    });
+    const copy = $(".journal-copy-link", journalDetail);
+    const status = $(".journal-copy-status", journalDetail);
+    if (copy && navigator.clipboard?.writeText) {
+      copy.hidden = false;
+      let timeout;
+      copy.addEventListener("click", async () => {
+        try {
+          const url = new URL(location.href);
+          url.hash = "";
+          url.search = "";
+          await navigator.clipboard.writeText(url.href);
+          copy.textContent = "Copied!";
+          status.textContent = "Article link copied.";
+        } catch {
+          copy.textContent = "Copy failed";
+          status.textContent = "Could not copy the article link.";
+        }
+        clearTimeout(timeout);
+        timeout = setTimeout(() => { copy.textContent = "▢ Copy link"; status.textContent = ""; }, 2200);
+      });
+    }
+  }
+  for (const pre of $(".blog-content pre")) addCopy(pre, () => $("code", pre)?.textContent ?? pre.textContent.replace(/^Copy(?:ied)?/, ""));
   // Avoid duplicated source markdown H1 immediately following the article header.
   for (const article of $$(".blog-content")) {
     const headings = $$("h1", article);

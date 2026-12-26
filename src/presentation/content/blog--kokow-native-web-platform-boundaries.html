@@ -1,11 +1,4 @@
-<article class="blog-content" aria-labelledby="kokow-boundaries-title">
-  <a href="/blog">Engineering notes</a>
-  <p class="article-kicker">KokoW · Native web framework</p>
-  <h1 id="kokow-boundaries-title">KokoW: Native Web Applications Without Framework Lock-In</h1>
-  <p class="lead">A practical guide to explicit routing, server rendering, lifecycle ownership and replaceable integrations in a native Zig web application.</p>
-  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
-
-  <aside class="article-answer" aria-label="Short answer">
+<aside class="article-answer" aria-label="Short answer">
     <strong>Short answer:</strong> KokoW keeps application meaning separate from web mechanics. The framework owns HTTP transport, route matching, middleware, rendering, assets and lifecycle; the application owns authorization, domain rules, persistence policy and user-facing failures.
   </aside>
   <ul class="article-takeaways">
@@ -109,4 +102,3 @@ const routes = [_]w.Route{
 
   <h2 id="next-step">Next step</h2>
   <p>Read the <a href="/projects/web-framework">KokoW project overview</a> for the native runtime example, then compare this application boundary with <a href="/blog/koko-core-stable-execution-boundary">Koko Core’s browser boundary</a> and <a href="/blog/koko-idl-contracts-without-runtime-coupling">Koko IDL’s contract boundary</a>.</p>
-</article>

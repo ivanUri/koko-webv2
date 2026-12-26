@@ -1,11 +1,4 @@
-<article class="blog-content" aria-labelledby="idl-contract-title">
-  <a href="/blog">Engineering notes</a>
-  <p class="article-kicker">Koko IDL · Contract architecture</p>
-  <h1 id="idl-contract-title">Koko IDL: Contracts Without Coupling the Runtime to Code Generation</h1>
-  <p class="lead">How a contract compiler can validate meaning, produce typed projections and keep generated code separate from runtime execution.</p>
-  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
-
-  <aside class="article-answer" aria-label="Short answer">
+<aside class="article-answer" aria-label="Short answer">
     <strong>Short answer:</strong> Koko IDL should be a build-time contract boundary. It parses and validates source, lowers definitions into a canonical intermediate representation and produces projections for runtimes, transports and clients. The production runtime consumes the resulting contract; it does not need to embed the compiler.
   </aside>
   <ul class="article-takeaways">
@@ -118,4 +111,3 @@ generate → deterministic calculator.generated.zig</code></pre>
 
   <h2 id="next-step">Next step</h2>
   <p>Try the <a href="https://github.com/ivanUri/koko-idl/blob/main/examples/calculator.idl">calculator contract</a> with the documented CLI, then read the <a href="/blog/kokow-native-web-platform-boundaries">KokoW boundary guide</a> to see where HTTP mapping belongs and the <a href="/blog/koko-core-stable-execution-boundary">Koko Core guide</a> to see where host execution belongs.</p>
-</article>

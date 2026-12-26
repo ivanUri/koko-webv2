@@ -189,3 +189,95 @@ pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, page: usize, seo_
     };
     return try BlogPage.renderAlloc(allocator, &model);
 }
+
+const SectionLink = struct {
+    href: w.SafeUrl,
+    label: []const u8,
+};
+
+const DetailModel = struct {
+    seo_head: w.TrustedHtml,
+    article: Post,
+    title_id: []const u8,
+    kicker: []const u8,
+    deck: []const u8,
+    topics: []const TopicView,
+    body: w.TrustedHtml,
+    sections: []const SectionLink,
+    has_sections: bool,
+    related: []const Post,
+};
+
+const DetailPage = w.web.template.Layout(@embedFile("templates/layout.html"), @embedFile("templates/blog-detail.html"), DetailModel);
+
+/// Article fragments use explicit, stable h2 IDs and plain-text headings.
+fn sectionLinks(a: std.mem.Allocator, body: []const u8) ![]const SectionLink {
+    var result: std.ArrayList(SectionLink) = .empty;
+    var remaining = body;
+    const prefix = "<h2 id=\"";
+    while (std.mem.indexOf(u8, remaining, prefix)) |start| {
+        remaining = remaining[start + prefix.len ..];
+        const id_end = std.mem.indexOf(u8, remaining, "\">") orelse return error.InvalidArticleHeading;
+        const id = remaining[0..id_end];
+        remaining = remaining[id_end + 2 ..];
+        const label_end = std.mem.indexOf(u8, remaining, "</h2>") orelse return error.InvalidArticleHeading;
+        const label = remaining[0..label_end];
+        if (id.len == 0 or label.len == 0) return error.InvalidArticleHeading;
+        const href = try w.SafeUrl.init(try std.fmt.allocPrint(a, "#{s}", .{id}));
+        try result.append(a, .{ .href = href, .label = label });
+        remaining = remaining[label_end + "</h2>".len ..];
+    }
+    return result.items;
+}
+
+pub fn renderDetail(allocator: std.mem.Allocator, slug: []const u8, body: []const u8, seo_head: w.TrustedHtml) !?[]const u8 {
+    var entry: ?journal.Post = null;
+    for (journal.all) |post| {
+        if (std.mem.eql(u8, post.slug, slug)) {
+            entry = post;
+            break;
+        }
+    }
+    const source = entry orelse return null;
+    const article = for (published_posts) |post| {
+        if (std.mem.eql(u8, post.slug, slug)) break post;
+    } else return null;
+    var links: [topics.len + 1]TopicView = undefined;
+    links[0] = .{ .count = "", .label = "All posts", .href = all_posts_href, .current = "false" };
+    for (topic_links, 0..) |link, i| {
+        links[i + 1] = .{
+            .count = link.count,
+            .label = link.label,
+            .href = link.href,
+            .current = if (article.topic_index == i) "true" else "false",
+        };
+    }
+    // Prefer articles in the same topic, then fill with the newest other topics.
+    var related: [2]Post = undefined;
+    var count: usize = 0;
+    for ([_]bool{ true, false }) |same_topic| {
+        for (published_posts) |post| {
+            if (count == related.len) break;
+            if (std.mem.eql(u8, post.slug, slug)) continue;
+            if ((post.topic_index == article.topic_index) != same_topic) continue;
+            related[count] = post;
+            count += 1;
+        }
+    }
+    var scratch = std.heap.ArenaAllocator.init(allocator);
+    defer scratch.deinit();
+    const sections = try sectionLinks(scratch.allocator(), body);
+    const model = DetailModel{
+        .seo_head = seo_head,
+        .article = article,
+        .title_id = source.title_id,
+        .kicker = if (source.kicker.len > 0) source.kicker else article.category,
+        .deck = source.deck,
+        .topics = &links,
+        .body = w.web.template.trusted(body),
+        .sections = sections,
+        .has_sections = sections.len > 0,
+        .related = related[0..count],
+    };
+    return try DetailPage.renderAlloc(allocator, &model);
+}

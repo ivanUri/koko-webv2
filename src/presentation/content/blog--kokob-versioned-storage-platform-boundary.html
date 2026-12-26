@@ -1,11 +1,4 @@
-<article class="blog-content" aria-labelledby="kokob-boundary-title">
-  <a href="/blog">Engineering notes</a>
-  <p class="article-kicker">KokoB · Versioned storage</p>
-  <h1 id="kokob-boundary-title">KokoB: Versioned Storage as a Durable Platform Boundary</h1>
-  <p class="lead">How content identity, immutable revisions, snapshots and recovery let an application preserve history without depending on storage layout.</p>
-  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
-
-  <aside class="article-answer" aria-label="Short answer">
+<aside class="article-answer" aria-label="Short answer">
     <strong>Short answer:</strong> KokoB separates logical object identity from immutable content and physical storage. Applications can create revisions, inspect history and restore known states while the engine remains free to change chunking, packs, indexes and transaction internals.
   </aside>
   <ul class="article-takeaways">
@@ -109,4 +102,3 @@ Storage adapter owns:
 
   <h2 id="next-step">Next step</h2>
   <p>Review the <a href="https://github.com/ivanUri/kokob/blob/main/README.md">KokoB documentation</a> and implementation status, then see how <a href="/blog/kokoio-platform-architecture">Koko’s platform boundaries</a> connect versioned storage with <a href="/blog/kokow-native-web-platform-boundaries">KokoW</a> and <a href="/blog/koko-core-stable-execution-boundary">Koko Core</a>.</p>
-</article>

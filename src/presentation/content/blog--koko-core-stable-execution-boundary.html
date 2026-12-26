@@ -1,11 +1,4 @@
-<article class="blog-content" aria-labelledby="core-boundary-title">
-  <a href="/blog">Engineering notes</a>
-  <p class="article-kicker">Koko Core · Browser runtime</p>
-  <h1 id="core-boundary-title">Koko Core: Designing a Stable Browser Execution Boundary</h1>
-  <p class="lead">How to run browser sessions, navigation and extraction without coupling application code to the engine underneath.</p>
-  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
-
-  <aside class="article-answer" aria-label="Short answer">
+<aside class="article-answer" aria-label="Short answer">
     <strong>Short answer:</strong> Koko Core should expose observable browser capabilities—sessions, navigation, JavaScript execution and extraction—while hiding scheduler, renderer, bridge and process details. Applications then own the workflow and policy, not the mechanics of browser execution.
   </aside>
   <ul class="article-takeaways">
@@ -100,4 +93,3 @@ await browser.close();</code></pre>
 
   <h2 id="next-step">Next step</h2>
   <p>Start with the <a href="/docs/quickstart">Koko quickstart</a>, then compare the browser boundary with <a href="/blog/kokow-native-web-platform-boundaries">KokoW’s native web boundary</a> and the <a href="/blog/kokoio-platform-architecture">Koko ecosystem architecture</a>. For agent-oriented extraction, read the <a href="/docs/agent-apis">agent extraction API guide</a>.</p>
-</article>

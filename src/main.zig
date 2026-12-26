@@ -417,3 +417,32 @@ test "Koko V8 detail renders native bridge and experimental build scope" {
         try std.testing.expect(std.mem.indexOf(u8, page.body, fragment) != null);
     }
 }
+
+test "journal detail renders every article with stable server-side section links" {
+    const legacy = @import("presentation/legacy_pages.zig");
+    const app = try w.App.init(&routes.all, &routes.middleware);
+    const client = w.TestClient.init(std.testing.allocator, app);
+    for (posts.all) |post| {
+        const path = try std.fmt.allocPrint(std.testing.allocator, "/blog/{s}", .{post.slug});
+        defer std.testing.allocator.free(path);
+        var response = try client.get(path, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.ok, response.status);
+        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, response.body, "<h1 "));
+        try std.testing.expect(std.mem.indexOf(u8, response.body, "class=\"journal-detail\"") != null);
+        try std.testing.expect(std.mem.indexOf(u8, response.body, "class=\"blog-content journal-article\"") != null);
+        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, response.body, "aria-current=\"true\""));
+        const fragment = (legacy.find(path) orelse unreachable).body;
+        try std.testing.expect(std.mem.indexOf(u8, response.body, fragment) != null);
+        var remaining = fragment;
+        const prefix = "<h2 id=\"";
+        while (std.mem.indexOf(u8, remaining, prefix)) |start| {
+            remaining = remaining[start + prefix.len ..];
+            const end = std.mem.indexOf(u8, remaining, "\">") orelse unreachable;
+            const href = try std.fmt.allocPrint(std.testing.allocator, "href=\"#{s}\"", .{remaining[0..end]});
+            defer std.testing.allocator.free(href);
+            try std.testing.expect(std.mem.count(u8, response.body, href) >= 2);
+            remaining = remaining[end + 2 ..];
+        }
+    }
+}

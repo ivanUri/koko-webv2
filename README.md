@@ -44,8 +44,13 @@ commit `b6b34ec`, and the SEO and Chrome smoke checks pass. Set
 
 ## Publishing an article
 
-Add one entry to `src/domain/posts.zig` and its body as
-`src/presentation/content/blog--<slug>.html`. Routes, the blog index, metadata,
+Add one entry to `src/domain/posts.zig` with its editorial deck and its body
+fragment as `src/presentation/content/blog--<slug>.html`. The shared detail
+layout renders the H1, author, date, reading time, topic sidebar and related
+articles from the registry. Use unique, stable IDs on each plain-text H2
+(e.g. `<h2 id="architecture">Architecture</h2>`) for the server-rendered section
+navigation; omit the outer article element and header from the fragment.
+Routes, the blog index, metadata,
 sitemap, feed and llms.txt follow from that entry. Then list the URL and the new
 post count in `migration/route-manifest.json`.
 

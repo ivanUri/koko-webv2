@@ -145,6 +145,13 @@ fn projectDocumentation(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     return w.Response.html(try docs.render(ctx.allocator, meta.path, "", try seo.headFor(ctx.allocator, meta)));
 }
+fn blogDetail(ctx: *w.Context) !w.Response {
+    const slug = ctx.param("slug") orelse return pageNotFound(ctx);
+    const page = legacy.find(ctx.request.path) orelse return pageNotFound(ctx);
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    const html = try blog.renderDetail(ctx.allocator, slug, page.body, try seo.headFor(ctx.allocator, meta)) orelse return pageNotFound(ctx);
+    return w.Response.html(html);
+}
 fn blogIndex(ctx: *w.Context) !w.Response {
     const page = if (ctx.query("page")) |raw| blk: {
         const value = std.fmt.parseInt(usize, raw, 10) catch return pageNotFound(ctx);
@@ -192,7 +199,7 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/docs/:slug", .handler = documentation },
     .{ .method = .GET, .pattern = "/docs/projects/:slug", .handler = projectDocumentation },
     .{ .method = .GET, .pattern = "/blog", .handler = blogIndex },
-    .{ .method = .GET, .pattern = "/blog/:slug", .handler = migrated },
+    .{ .method = .GET, .pattern = "/blog/:slug", .handler = blogDetail },
     .{ .method = .GET, .pattern = "/blog/category/:slug", .handler = blogIndex },
     .{ .method = .GET, .pattern = "/feed.xml", .handler = seo.resource },
     .{ .method = .GET, .pattern = "/sitemap.xml", .handler = seo.resource },

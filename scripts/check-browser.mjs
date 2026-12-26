@@ -83,7 +83,7 @@ try {
   assert(discovery.every(([, status, length]) => status === 200 && length > 0), "same-origin discovery resources blocked");
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl", "/blog/category/tools"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl", "/blog/category/tools", "/blog/kokoio-platform-architecture", "/blog/what-is-kokow-native-zig-web-framework"]) {
       await navigate(path);
       if (width === 1440) {
         const { nodes } = await send("Accessibility.getFullAXTree");
@@ -275,6 +275,22 @@ try {
             clip: { x: 0, y: 0, width: size.cssContentSize.width, height: size.cssContentSize.height, scale: 1 }
           });
           await writeFile(`ui-screenshots/ecosystem-${width}.png`, Buffer.from(data, "base64"));
+        }
+      }
+      if (path.startsWith("/blog/") && !path.startsWith("/blog/category/")) {
+        assert.equal(await evaluate("document.querySelectorAll('h1').length"), 1);
+        assert(await evaluate("document.querySelector('.journal-detail').getBoundingClientRect().width <= 1328"));
+        assert.equal(await evaluate("document.querySelectorAll('.journal-detail-topics [aria-current=true]').length"), 1);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-detail-toc a').length"), await evaluate("document.querySelectorAll('.journal-article h2').length"));
+        assert(await evaluate("[...document.querySelectorAll('.journal-detail-toc a,.journal-mobile-toc a')].every(a=>document.getElementById(a.hash.slice(1)))"));
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.journal-detail-toc')).display !== 'none'"), width >= 1200);
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.journal-mobile-toc')).display !== 'none'"), width < 1200);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-related a').length"), 2);
+        assert(await evaluate("[...document.querySelectorAll('.journal-related a')].every(a=>a.pathname!==location.pathname)"));
+        if (path.endsWith("kokoio-platform-architecture") && (width === 390 || width === 1440)) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png" });
+          await writeFile(`ui-screenshots/blog-detail-${width}.png`, Buffer.from(data, "base64"));
         }
       }
       if (path === "/blog" || path.startsWith("/blog/category/")) {

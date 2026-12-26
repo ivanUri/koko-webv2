@@ -1,68 +1,62 @@
-<article class="blog-content">
-  <a href="/blog">Engineering notes</a>
-  <h1>Database Integrations with KokoW: Keep Storage Replaceable</h1>
-  <p class="lead">December 25, 2026 · Koko dev · 7 min read</p>
-  <p class="muted">How a vendor-neutral database boundary lets applications choose storage without making the web framework own the database.</p>
-
-  <p>Most web applications eventually need durable state. The difficult architectural choice is not whether to run a query; it is deciding which layer owns connection behavior, transactions, migrations, retries and recovery.</p>
+<p>Most web applications eventually need durable state. The difficult architectural choice is not whether to run a query; it is deciding which layer owns connection behavior, transactions, migrations, retries and recovery.</p>
 
   <p>KokoW approaches this with a vendor-neutral database boundary. The framework provides contracts for pool admission, leases, query values, results, transactions, migrations and lifecycle integration. A concrete driver owns the database protocol, authentication and dialect.</p>
 
-  <h2>The framework owns the boundary, not the vendor</h2>
+  <h2 id="the-framework-owns-the-boundary-not-the-vendor">The framework owns the boundary, not the vendor</h2>
 
   <p>A web framework should not force every application to use one database simply because its own examples do. KokoW's database layer is intentionally an adapter boundary. PostgreSQL is supported by an integration and demonstrated by an example application, but the core framework does not bundle every possible database client.</p>
 
   <p>This keeps the default runtime focused. An application that only serves static HTML does not need to carry a database driver, while an API application can install the database service it actually needs.</p>
 
-  <h2>Connection pools are part of application behavior</h2>
+  <h2 id="connection-pools-are-part-of-application-behavior">Connection pools are part of application behavior</h2>
 
   <p>A pool is not just a performance optimization. It defines admission, waiting, lease lifetime and what happens when a connection is unavailable. Those decisions affect latency and failure behavior under load.</p>
 
   <p>KokoW's database contract makes acquire timeouts and cancellation visible at the boundary. A handler can request a bounded operation instead of waiting without a clear budget. The framework can manage leases, while the driver can report vendor-specific failures through stable operation errors.</p>
 
-  <h2>Transactions and migrations need lifecycle ownership</h2>
+  <h2 id="transactions-and-migrations-need-lifecycle-ownership">Transactions and migrations need lifecycle ownership</h2>
 
   <p>Transactions belong to the application operation that needs atomicity. Migrations belong to a release or preparation phase. Treating both as lifecycle-aware resources makes their ownership easier to reason about than hiding them inside the first request that happens to need a table.</p>
 
   <p>KokoW supports ordered migration orchestration and application-provided seed behavior at the database boundary. A deployment can run migrations as a release action, then start the serving process with preparation disabled. The exact rollout policy remains a deployment decision.</p>
 
-  <h2>Typed values protect the service boundary</h2>
+  <h2 id="typed-values-protect-the-service-boundary">Typed values protect the service boundary</h2>
 
   <p>Database parameters and results cross several ownership boundaries: the request, the driver, the network buffer and the application response. A stable database contract gives the framework a place to define how those values are owned and copied.</p>
 
   <p>This does not replace SQL review or application validation. It does make it harder for a driver buffer or request allocation to accidentally become long-lived application state.</p>
 
-  <h2>Failure policy remains application-owned</h2>
+  <h2 id="failure-policy-remains-application-owned">Failure policy remains application-owned</h2>
 
   <p>A framework can detect a failed connection or query, but it cannot know whether retrying a product operation is safe. An insert, payment, email or external side effect may have different idempotency requirements.</p>
 
   <p>KokoW therefore keeps driver errors and lifecycle failures explicit without inventing a universal retry policy. The application owns idempotency, quotas, recovery and user-facing error semantics.</p>
 
-  <h2>Keep the query path understandable</h2>
+  <h2 id="keep-the-query-path-understandable">Keep the query path understandable</h2>
 
   <p>A request that reads durable data usually crosses a small chain: route policy authenticates the caller, application code validates the input, a repository or service acquires a lease, the driver executes the operation and the result is mapped into an HTTP response.</p>
 
   <p>Each step should have a reason to exist. Authorization belongs before the query when access can be denied without touching storage. Query construction belongs near the repository that understands the data model. Response shaping belongs near the application boundary, where internal columns can be kept private.</p>
 
-  <h2>Transactions should follow business operations</h2>
+  <h2 id="transactions-should-follow-business-operations">Transactions should follow business operations</h2>
 
   <p>A transaction is useful when several storage changes must succeed or fail together. It is not a universal wrapper around every request. Long transactions can hold locks and pool leases while the application waits on unrelated work.</p>
 
   <p>Define the business operation first, then choose the smallest transaction that preserves its invariant. Do not keep a transaction open while calling an external API, rendering a large response or waiting for a user-controlled upload.</p>
 
-  <h2>Migration rollout is separate from request serving</h2>
+  <h2 id="migration-rollout-is-separate-from-request-serving">Migration rollout is separate from request serving</h2>
 
   <p>Schema changes can affect old and new application versions at the same time during a deployment. A safe rollout usually expands compatibility first, deploys code that can work with both shapes, backfills or migrates data, and removes old structures only after the transition is complete.</p>
 
   <p>KokoW can orchestrate ordered migrations through the application lifecycle, but it cannot choose a safe rollout for an unknown schema. The release process should own migration timing, backups, rollback strategy and the decision to fail closed when preparation cannot complete.</p>
 
-  <h2>Pool exhaustion is an application signal</h2>
+  <h2 id="pool-exhaustion-is-an-application-signal">Pool exhaustion is an application signal</h2>
 
   <p>If every database connection is busy, a request should not wait forever. A bounded acquire timeout lets the application return a controlled failure and gives operators a measurable signal that capacity or query behavior needs attention.</p>
 
   <p>Increasing the pool is not always the right fix. Slow queries, missing indexes, oversized transactions or an upstream traffic spike may be the real cause. Treat pool metrics and query timing as evidence rather than tuning by guesswork.</p>
 
-  <h2>Test the database boundary without hiding failure</h2>
+  <h2 id="test-the-database-boundary-without-hiding-failure">Test the database boundary without hiding failure</h2>
 
   <ul>
     <li>Test parameter and result ownership across the driver boundary.</li>
@@ -75,13 +69,12 @@
 
   <p>These tests are more valuable than a single successful CRUD request because they describe what the application does when its dependencies are slow, unavailable or partially complete.</p>
 
-  <h2>When should storage remain outside the framework?</h2>
+  <h2 id="when-should-storage-remain-outside-the-framework">When should storage remain outside the framework?</h2>
 
   <p>A small static site may not need a database at all. An event-driven or analytics-heavy system may choose a different storage service. The point of a database boundary is not to make persistence mandatory; it is to prevent persistence from becoming an invisible assumption in every HTTP handler.</p>
 
-  <h2>Use the smallest storage commitment</h2>
+  <h2 id="use-the-smallest-storage-commitment">Use the smallest storage commitment</h2>
 
   <p>The most durable storage design is often the one that exposes only the boundary the application needs. Start with a repository or service contract, choose a driver, define migrations and test failure behavior. Keep vendor-specific SQL and operational assumptions near the adapter that owns them.</p>
 
   <p>Read the <a href="https://github.com/ivanUri/kokoW/blob/main/docs/DATABASE.md">KokoW database guide</a> and the <a href="/blog/what-is-kokow-native-zig-web-framework">KokoW overview</a> for the broader architecture. Storage can change later when the application boundary stays clear.</p>
-</article>

@@ -1,0 +1,54 @@
+<div class="journal-detail">
+  <aside class="journal-detail-sidebar">
+    <div class="journal-detail-sticky">
+      <a class="journal-back" href="/blog">← Engineering notes</a>
+      <nav class="journal-detail-topics journal-topics" aria-label="Explore articles">
+        <p class="journal-detail-label">Explore articles</p>
+        <ul class="journal-topic-list">
+          {% for topic in topics %}
+          <li><a href="{{ topic.href }}" aria-current="{{ topic.current }}">{{ topic.label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <a href="/feed.xml" class="journal-sidebar-rss"><span class="journal-rss-icon" aria-hidden="true"></span>RSS feed</a>
+    </div>
+  </aside>
+  <div class="journal-detail-main">
+    <nav class="journal-breadcrumb" aria-label="Breadcrumb"><a href="/blog">Blog</a><span aria-hidden="true">/</span><a href="{{ article.category_href }}">{{ article.category }}</a></nav>
+    <article class="blog-content journal-article" aria-labelledby="{{ title_id }}">
+      <header class="journal-article-header">
+        <p class="article-kicker">{{ kicker }}</p>
+        <h1 id="{{ title_id }}">{{ article.title }}</h1>
+        <p class="lead">{{ deck }}</p>
+        <div class="journal-article-byline">
+          <div class="journal-meta"><time datetime="{{ article.datetime }}">{{ article.date }}</time><span aria-hidden="true">·</span><span>Koko dev</span><span aria-hidden="true">·</span><span>{{ article.reading_time }}</span></div>
+          <button type="button" class="journal-copy-link" hidden aria-label="Copy article link"><span aria-hidden="true">▢</span> Copy link</button>
+          <span class="journal-copy-status" role="status"></span>
+        </div>
+      </header>
+      {% if has_sections %}
+      <details class="journal-mobile-toc">
+        <summary>On this page</summary>
+        <nav aria-label="Article sections"><ul>
+          {% for section in sections %}<li><a href="{{ section.href }}">{{ section.label }}</a></li>{% endfor %}
+        </ul></nav>
+      </details>
+      {% endif %}
+      {{{ body }}}
+    </article>
+  </div>
+  <aside class="journal-detail-right">
+    <div class="journal-detail-sticky">
+      {% if has_sections %}
+      <nav class="journal-detail-toc" aria-label="On this page">
+        <p class="journal-detail-label">On this page</p>
+        <ul>{% for section in sections %}<li><a href="{{ section.href }}">{{ section.label }}</a></li>{% endfor %}</ul>
+      </nav>
+      {% endif %}
+      <section class="journal-related" aria-labelledby="journal-related-title">
+        <h2 id="journal-related-title" class="journal-detail-label">Related articles</h2>
+        <ul>{% for post in related %}<li><a href="{{ post.href }}">{{ post.title }} <span aria-hidden="true">↗</span></a></li>{% endfor %}</ul>
+      </section>
+    </div>
+  </aside>
+</div>

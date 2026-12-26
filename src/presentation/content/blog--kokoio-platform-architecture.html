@@ -1,11 +1,4 @@
-<article class="blog-content" aria-labelledby="kokoio-architecture-title">
-  <a href="/blog">Engineering notes</a>
-  <p class="article-kicker">Koko ecosystem · Platform architecture</p>
-  <h1 id="kokoio-architecture-title">The Koko Ecosystem: Architecture Around Stable Platform Boundaries</h1>
-  <p class="lead">How Koko Core, KokoW, KokoB and Koko IDL work together without forcing every application to depend on one implementation.</p>
-  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
-
-  <aside class="article-answer" aria-label="Short answer">
+<aside class="article-answer" aria-label="Short answer">
     <strong>Short answer:</strong> Koko separates browser execution, web application delivery, versioned storage and typed contracts into independent boundaries. The practical benefit is that an application can replace a runtime detail, storage adapter or generated projection without rewriting every other layer.
   </aside>
   <ul class="article-takeaways">
@@ -99,4 +92,3 @@
 
   <h2 id="next-step">Next step</h2>
   <p>Start with the boundary that owns the problem: read the <a href="/blog/koko-core-stable-execution-boundary">Koko Core execution guide</a> for browser workflows, the <a href="/blog/kokow-native-web-platform-boundaries">KokoW guide</a> for HTTP applications, the <a href="/blog/kokob-versioned-storage-platform-boundary">KokoB guide</a> for history, or the <a href="/blog/koko-idl-contracts-without-runtime-coupling">Koko IDL guide</a> for contracts. The <a href="/ecosystem">Koko ecosystem</a> page shows how those projects are grouped.</p>
-</article>
