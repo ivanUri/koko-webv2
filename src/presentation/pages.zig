@@ -22,7 +22,8 @@ const GroupView = struct {
     anchor: w.SafeUrl,
     name: []const u8,
     description: []const u8,
-    rowspan: []const u8,
+    count: []const u8,
+    is_flagship: bool,
     projects: []const ProjectView,
 };
 
@@ -46,6 +47,7 @@ const HomeModel = struct {
 const CatalogModel = struct {
     seo_head: w.TrustedHtml,
     show_nav: bool,
+    total_count: []const u8,
     groups: []const GroupView,
 };
 
@@ -150,7 +152,8 @@ const static_groups: [catalog.groups.len]GroupView = blk: {
             .anchor = w.SafeUrl.initComptime(anchor),
             .name = group.name,
             .description = group.description,
-            .rowspan = std.fmt.comptimePrint("{d}", .{count}),
+            .count = std.fmt.comptimePrint("{d}", .{count}),
+            .is_flagship = group_index == 0,
             .projects = static_all[start .. start + count],
         };
     }
@@ -178,7 +181,12 @@ pub fn index(allocator: std.mem.Allocator, is_home: bool, seo_head: w.TrustedHtm
         };
         return HomePage.renderAlloc(allocator, &model);
     }
-    const model = CatalogModel{ .seo_head = seo_head, .show_nav = true, .groups = views.groups };
+    const model = CatalogModel{
+        .seo_head = seo_head,
+        .show_nav = true,
+        .total_count = std.fmt.comptimePrint("{d}", .{catalog.all.len}),
+        .groups = views.groups,
+    };
     return CatalogPage.renderAlloc(allocator, &model);
 }
 

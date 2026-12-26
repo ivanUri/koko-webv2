@@ -3,38 +3,44 @@
     <div>
       <h1 id="registry-title">The Koko ecosystem<span>.</span></h1>
       <p>Independent native infrastructure for the web, built with Zig.</p>
-      <a class="landing-link" href="/architecture">View architecture <span aria-hidden="true">→</span></a>
     </div>
-    <pre class="registry-art" aria-hidden="true">·
-│···· core
-│···· apps
-│···· storage
-└···· contracts</pre>
+    <a class="landing-link registry-architecture" href="/architecture">View architecture <span aria-hidden="true">→</span></a>
   </div>
-  {% if show_nav %}
-  <nav class="registry-nav" aria-label="Project categories">
-    {% for group in groups %}<a href="{{ group.anchor }}">{{ group.name }}</a>{% endfor %}
-  </nav>
-  {% endif %}
-  <div class="registry-directory">
-    <table class="registry-table" role="table" aria-label="Koko project registry">
-      <thead role="rowgroup">
-        <tr role="row"><th scope="col" role="columnheader">Group</th><th scope="col" role="columnheader">Project</th><th scope="col" role="columnheader">Purpose</th><th scope="col" role="columnheader">Status</th></tr>
-      </thead>
+  <div class="registry-layout">
+    {% if show_nav %}
+    <aside class="registry-sidebar">
+      <nav class="registry-nav" aria-labelledby="registry-nav-title">
+        <h2 id="registry-nav-title">Projects</h2>
+        <ul class="registry-nav-list">
+          <li><a class="registry-all" href="#registry-title"><span>All projects</span><span class="registry-count">{{ total_count }}</span></a></li>
+          {% for group in groups %}
+          <li><a href="{{ group.anchor }}"><span>{{ group.name }}</span><span class="registry-count">{{ group.count }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </aside>
+    {% endif %}
+    <div class="registry-directory">
       {% for group in groups %}
-      <tbody id="{{ group.id }}" class="registry-group" role="rowgroup">
-        {% for project in group.projects %}
-        <tr class="registry-row" role="row">
-          {% if project.starts_group %}
-          <th rowspan="{{ group.rowspan }}" scope="rowgroup" role="rowheader" class="registry-group-name">{{ group.name }}</th>
-          {% endif %}
-          <th scope="row" role="rowheader" class="registry-project"><a href="{{ project.href }}">{{ project.name }}<span aria-hidden="true">→</span></a></th>
-          <td class="registry-purpose" role="cell">{{ project.description }}</td>
-          <td class="registry-status" role="cell" data-status="{{ project.registry_status }}">{{ project.registry_status }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <section id="{{ group.id }}" class="registry-group" aria-labelledby="registry-heading-{{ group.id }}">
+        <h2 class="registry-group-name" id="registry-heading-{{ group.id }}">{{ group.name }}</h2>
+        {% if group.is_flagship %}<p class="registry-group-description">{{ group.description }}</p>{% endif %}
+        <ul class="registry-items">
+          {% for project in group.projects %}
+          <li class="registry-row">
+            <a class="registry-project" href="{{ project.href }}">
+              <span class="registry-icon" data-project="{{ project.slug }}" aria-hidden="true"><i></i></span>
+              <span class="registry-project-name">{{ project.name }}</span>
+              <span class="registry-role">{{ project.role }}</span>
+              <span class="registry-purpose">{{ project.description }}</span>
+              {% if project.status %}<span class="registry-status">{{ project.status }}</span>{% endif %}
+              <span class="registry-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
       {% endfor %}
-    </table>
+    </div>
   </div>
 </section>

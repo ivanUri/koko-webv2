@@ -244,18 +244,23 @@ try {
       if (path === "/ecosystem") {
         assert.equal(await evaluate("document.querySelectorAll('.registry-row').length"), 12);
         assert.equal(await evaluate("document.querySelectorAll('.registry-group').length"), 5);
-        assert.equal(await evaluate("document.querySelectorAll('.registry-nav a').length"), 5);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-nav a').length"), 6);
         assert.equal(await evaluate("document.querySelectorAll('.registry-group-name').length"), 5);
-        assert(await evaluate("[...document.querySelectorAll('.registry-group')].every(g=>Number(g.querySelector('.registry-group-name').getAttribute('rowspan'))===g.querySelectorAll('.registry-row').length)"));
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('.registry-count')].map(el=>Number(el.textContent))"), [12,4,2,4,1,1]);
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('.registry-group')].map(g=>g.querySelectorAll('.registry-row').length)"), [4,2,4,1,1]);
         assert(await evaluate("[...document.querySelectorAll('.registry-nav a')].every(a=>document.querySelector(a.getAttribute('href')))"));
-        assert(await evaluate("[...document.querySelectorAll('.registry-project a')].every(a=>a.getAttribute('href')==='/core'||a.getAttribute('href').startsWith('/projects/'))"));
-        assert.equal(await evaluate("new Set([...document.querySelectorAll('.registry-project a')].map(a=>a.getAttribute('href'))).size"), 12);
-        assert.equal(await evaluate("document.querySelectorAll('.registry-status').length"), 12);
+        assert(await evaluate("[...document.querySelectorAll('.registry-project')].every(a=>a.getAttribute('href')==='/core'||a.getAttribute('href').startsWith('/projects/'))"));
+        assert.equal(await evaluate("new Set([...document.querySelectorAll('.registry-project')].map(a=>a.getAttribute('href'))).size"), 12);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-status').length"), 2);
         assert(await evaluate("document.querySelector('#applications .registry-status').textContent.includes('In development')"));
         assert(await evaluate("document.querySelector('#research .registry-status').textContent.includes('Experimental')"));
-        assert(await evaluate("document.querySelector('.registry').getBoundingClientRect().width <= 1050"));
+        assert(await evaluate("document.querySelector('.registry').getBoundingClientRect().width <= 1328"));
         assert(await evaluate("getComputedStyle(document.querySelector('.registry-intro h1')).fontFamily.includes('KokoPixel')"));
-        assert.equal(await evaluate("getComputedStyle(document.querySelector('.registry-table')).display"), width < 900 ? "block" : "table");
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('.registry-layout')).gridTemplateColumns.split(' ').length"), width < 900 ? 1 : 2);
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('#flagship .registry-items')).gridTemplateColumns.split(' ').length"), width < 600 ? 1 : 2);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-icon[aria-hidden=true]').length"), 12);
+        assert.equal(await evaluate("document.querySelectorAll('.registry-role').length"), 12);
+        assert(await evaluate("[...document.querySelectorAll('.registry-project')].every(a=>a.querySelector('.registry-project-name').textContent.trim() && a.querySelector('.registry-purpose').textContent.trim())"));
         assert(await evaluate("[...document.querySelectorAll('.registry-row,.registry-project,.registry-purpose')].every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"));
         if (width === 390 || width === 1440) {
           await mkdir("ui-screenshots", { recursive: true });

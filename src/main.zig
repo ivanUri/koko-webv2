@@ -177,9 +177,17 @@ test "ecosystem exposes every project in its designated group" {
             try std.testing.expect(std.mem.indexOf(u8, response.body, href) != null);
         }
         if (std.mem.eql(u8, url, "/ecosystem")) {
-            try std.testing.expect(std.mem.indexOf(u8, response.body, "registry-table") != null);
+            try std.testing.expect(std.mem.indexOf(u8, response.body, "class=\"registry-layout\"") != null);
             try std.testing.expectEqual(catalog.all.len, std.mem.count(u8, response.body, "class=\"registry-row\""));
             try std.testing.expectEqual(catalog.groups.len, std.mem.count(u8, response.body, "class=\"registry-group-name\""));
+            try std.testing.expectEqual(catalog.groups.len + 1, std.mem.count(u8, response.body, "class=\"registry-count\""));
+            try std.testing.expectEqual(catalog.all.len, std.mem.count(u8, response.body, "class=\"registry-project\""));
+            try std.testing.expectEqual(catalog.all.len, std.mem.count(u8, response.body, "class=\"registry-role\""));
+            var status_count: usize = 0;
+            for (catalog.all) |project| {
+                if (project.status != null) status_count += 1;
+            }
+            try std.testing.expectEqual(status_count, std.mem.count(u8, response.body, "class=\"registry-status\""));
             try std.testing.expect(std.mem.indexOf(u8, response.body, "flagship-item") == null);
             for (catalog.all) |project| {
                 if (project.status) |status| try std.testing.expect(std.mem.indexOf(u8, response.body, status) != null);
