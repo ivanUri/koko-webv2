@@ -73,3 +73,16 @@ follow in separate groups. Edit `src/domain/projects.zig` to update the
 catalog used by the homepage, ecosystem, project pages and JSON API.
 The original V1 routes remain available; the public website repository
 itself is not listed as an ecosystem product.
+
+## Benchmark reports
+
+The ecosystem benchmark hub is generated from `benchmarks/catalog.json` and
+`benchmarks/runs.json`. Each run has project, source, revision, capture time,
+build, environment, status, workloads and metric rows; the August 2026 Core
+archive is preserved and labeled historical. Projects without imported results
+remain accessible but noindex. See `/benchmarks/methodology`.
+
+To publish another measured run, append its validated data to the JSON file,
+run `node scripts/generate-benchmarks.mjs`, commit the JSON and generated HTML
+and Zig registry together, then rebuild. CI verifies deterministic output with
+`node scripts/generate-benchmarks.mjs --check`. No Node runtime is required.

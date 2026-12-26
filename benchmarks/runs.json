@@ -1,0 +1,836 @@
+{
+  "schema_version": 1,
+  "runs": [
+    {
+      "id": "core-2026-08-18",
+      "project": "core",
+      "suite": "Browser navigation",
+      "captured_at": "2026-08-18T06:59:23.857Z",
+      "revision": "6b998c3453add09091381136c8f6575d7bfb8960",
+      "build": "ReleaseFast",
+      "dirty_worktree": true,
+      "status": "historical",
+      "source": "https://github.com/ivanUri/koko-core",
+      "environment": null,
+      "notes": "Historical benchmark snapshot. These measurements do not describe current HEAD or an SLA. Workloads and configurations differ; no hardware details were provided in this archived page.",
+      "preview_metrics": [
+        {
+          "metric": "Total navigation",
+          "unit": "ms",
+          "label": "Mean navigation",
+          "direction": "lower"
+        },
+        {
+          "metric": "Peak RSS",
+          "unit": "bytes",
+          "label": "Peak RSS",
+          "direction": "lower"
+        }
+      ],
+      "workloads": [
+        {
+          "name": "Kokoio",
+          "rows": [
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Total navigation",
+              "unit": "ms",
+              "mean": 188.57,
+              "p50": 189.71,
+              "p95": 233.26,
+              "p99": 237.13
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Navigation ACK",
+              "unit": "ms",
+              "mean": 180.29,
+              "p50": 184.94,
+              "p95": 220.57,
+              "p99": 223.74
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "ACK → DOMContentLoaded",
+              "unit": "ms",
+              "mean": 8.28,
+              "p50": 6.5,
+              "p95": 12.86,
+              "p99": 13.43
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "HTTP status",
+              "unit": "code",
+              "mean": 200,
+              "p50": 200,
+              "p95": 200,
+              "p99": 200
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 24,
+              "p50": 24,
+              "p95": 25.8,
+              "p99": 25.96
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses at DCL",
+              "unit": "responses",
+              "mean": 1,
+              "p50": 1,
+              "p95": 1,
+              "p99": 1
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 24,
+              "p50": 24,
+              "p95": 25.8,
+              "p99": 25.96
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Serialized HTML",
+              "unit": "chars",
+              "mean": 86000,
+              "p50": 86000,
+              "p95": 86000,
+              "p99": 86000
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Visible text",
+              "unit": "chars",
+              "mean": 26360,
+              "p50": 26360,
+              "p95": 26360,
+              "p99": 26360
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "DOM elements",
+              "unit": "elements",
+              "mean": 768,
+              "p50": 768,
+              "p95": 768,
+              "p99": 768
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Baseline RSS",
+              "unit": "bytes",
+              "mean": 25313280,
+              "p50": 25313280,
+              "p95": 25313280,
+              "p99": 25313280
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS",
+              "unit": "bytes",
+              "mean": 202200405,
+              "p50": 200441856,
+              "p95": 216499814,
+              "p99": 217927188
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS (sampled)",
+              "unit": "bytes",
+              "mean": 202200405,
+              "p50": 200441856,
+              "p95": 216499814,
+              "p99": 217927188
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Incremental RSS",
+              "unit": "bytes",
+              "mean": 176887125,
+              "p50": 175128576,
+              "p95": 191186534,
+              "p99": 192613908
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "RSS per session",
+              "unit": "bytes",
+              "mean": 176887125,
+              "p50": 175128576,
+              "p95": 191186534,
+              "p99": 192613908
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Process count",
+              "unit": "processes",
+              "mean": 1,
+              "p50": 1,
+              "p95": 1,
+              "p99": 1
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Thread count",
+              "unit": "threads",
+              "mean": 14,
+              "p50": 14,
+              "p95": 14,
+              "p99": 14
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Average CPU",
+              "unit": "%",
+              "mean": 89.03,
+              "p50": 88,
+              "p95": 91.37,
+              "p99": 91.67
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Total navigation",
+              "unit": "ms",
+              "mean": 260.17,
+              "p50": 256.64,
+              "p95": 268.97,
+              "p99": 270.06
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Navigation ACK",
+              "unit": "ms",
+              "mean": 161.99,
+              "p50": 165.38,
+              "p95": 177.36,
+              "p99": 178.42
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "ACK → DOMContentLoaded",
+              "unit": "ms",
+              "mean": 98.17,
+              "p50": 91.65,
+              "p95": 112.42,
+              "p99": 114.27
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "HTTP status",
+              "unit": "code",
+              "mean": 200,
+              "p50": 200,
+              "p95": 200,
+              "p99": 200
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 29.67,
+              "p50": 30,
+              "p95": 30,
+              "p99": 30
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses at DCL",
+              "unit": "responses",
+              "mean": 15.67,
+              "p50": 14,
+              "p95": 21.2,
+              "p99": 21.84
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 29.67,
+              "p50": 30,
+              "p95": 30,
+              "p99": 30
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Serialized HTML",
+              "unit": "chars",
+              "mean": 85979,
+              "p50": 85979,
+              "p95": 85979,
+              "p99": 85979
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Visible text",
+              "unit": "chars",
+              "mean": 26358,
+              "p50": 26358,
+              "p95": 26358,
+              "p99": 26358
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "DOM elements",
+              "unit": "elements",
+              "mean": 768,
+              "p50": 768,
+              "p95": 768,
+              "p99": 768
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Baseline RSS",
+              "unit": "bytes",
+              "mean": 1079984128,
+              "p50": 1079984128,
+              "p95": 1079984128,
+              "p99": 1079984128
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS",
+              "unit": "bytes",
+              "mean": 1571072683,
+              "p50": 1599963136,
+              "p95": 1603089203,
+              "p99": 1603367076
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS (sampled)",
+              "unit": "bytes",
+              "mean": 1585266688,
+              "p50": 1599963136,
+              "p95": 1641413018,
+              "p99": 1645097452
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Incremental RSS",
+              "unit": "bytes",
+              "mean": 491088555,
+              "p50": 519979008,
+              "p95": 523105075,
+              "p99": 523382948
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "RSS per session",
+              "unit": "bytes",
+              "mean": 491088555,
+              "p50": 519979008,
+              "p95": 523105075,
+              "p99": 523382948
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Process count",
+              "unit": "processes",
+              "mean": 11,
+              "p50": 11,
+              "p95": 11.9,
+              "p99": 11.98
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Thread count",
+              "unit": "threads",
+              "mean": 44.67,
+              "p50": 45,
+              "p95": 45,
+              "p99": 45
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Average CPU",
+              "unit": "%",
+              "mean": 143.4,
+              "p50": 141.64,
+              "p95": 147.08,
+              "p99": 147.56
+            }
+          ]
+        },
+        {
+          "name": "GitHub",
+          "rows": [
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Total navigation",
+              "unit": "ms",
+              "mean": 1843.19,
+              "p50": 1549.91,
+              "p95": 2343.51,
+              "p99": 2414.05
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Navigation ACK",
+              "unit": "ms",
+              "mean": 215.82,
+              "p50": 227.14,
+              "p95": 230.1,
+              "p99": 230.36
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "ACK → DOMContentLoaded",
+              "unit": "ms",
+              "mean": 1627.37,
+              "p50": 1358.09,
+              "p95": 2119.9,
+              "p99": 2187.62
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "HTTP status",
+              "unit": "code",
+              "mean": 200,
+              "p50": 200,
+              "p95": 200,
+              "p99": 200
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 190.33,
+              "p50": 193,
+              "p95": 198.4,
+              "p99": 198.88
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses at DCL",
+              "unit": "responses",
+              "mean": 117.67,
+              "p50": 111,
+              "p95": 133.5,
+              "p99": 135.5
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 190.33,
+              "p50": 193,
+              "p95": 198.4,
+              "p99": 198.88
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Serialized HTML",
+              "unit": "chars",
+              "mean": 574043.67,
+              "p50": 574023,
+              "p95": 574192.2,
+              "p99": 574207.24
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Visible text",
+              "unit": "chars",
+              "mean": 136602,
+              "p50": 136602,
+              "p95": 136602,
+              "p99": 136602
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "DOM elements",
+              "unit": "elements",
+              "mean": 1777.67,
+              "p50": 1777,
+              "p95": 1778.8,
+              "p99": 1778.96
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Baseline RSS",
+              "unit": "bytes",
+              "mean": 27082752,
+              "p50": 27082752,
+              "p95": 27082752,
+              "p99": 27082752
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS",
+              "unit": "bytes",
+              "mean": 397688832,
+              "p50": 396967936,
+              "p95": 429998080,
+              "p99": 432934093
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS (sampled)",
+              "unit": "bytes",
+              "mean": 397694293,
+              "p50": 396984320,
+              "p95": 429999718,
+              "p99": 432934420
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Incremental RSS",
+              "unit": "bytes",
+              "mean": 370606080,
+              "p50": 369885184,
+              "p95": 402915328,
+              "p99": 405851341
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "RSS per session",
+              "unit": "bytes",
+              "mean": 370606080,
+              "p50": 369885184,
+              "p95": 402915328,
+              "p99": 405851341
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Process count",
+              "unit": "processes",
+              "mean": 1,
+              "p50": 1,
+              "p95": 1,
+              "p99": 1
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Thread count",
+              "unit": "threads",
+              "mean": 26.67,
+              "p50": 32,
+              "p95": 32,
+              "p99": 32
+            },
+            {
+              "series": "Koko CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Average CPU",
+              "unit": "%",
+              "mean": 109.13,
+              "p50": 109.32,
+              "p95": 111.3,
+              "p99": 111.48
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Total navigation",
+              "unit": "ms",
+              "mean": 1060.7,
+              "p50": 1134,
+              "p95": 1158.43,
+              "p99": 1160.61
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Navigation ACK",
+              "unit": "ms",
+              "mean": 260.51,
+              "p50": 234.74,
+              "p95": 315.05,
+              "p99": 322.19
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "ACK → DOMContentLoaded",
+              "unit": "ms",
+              "mean": 800.19,
+              "p50": 810.03,
+              "p95": 914.77,
+              "p99": 924.08
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "HTTP status",
+              "unit": "code",
+              "mean": 200,
+              "p50": 200,
+              "p95": 200,
+              "p99": 200
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 143.33,
+              "p50": 144,
+              "p95": 144,
+              "p99": 144
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses at DCL",
+              "unit": "responses",
+              "mean": 112.67,
+              "p50": 116,
+              "p95": 118.7,
+              "p99": 118.94
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Responses after settle",
+              "unit": "responses",
+              "mean": 143.33,
+              "p50": 144,
+              "p95": 144,
+              "p99": 144
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Serialized HTML",
+              "unit": "chars",
+              "mean": 579723.67,
+              "p50": 579711,
+              "p95": 579745.2,
+              "p99": 579748.24
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Visible text",
+              "unit": "chars",
+              "mean": 136602,
+              "p50": 136602,
+              "p95": 136602,
+              "p99": 136602
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "DOM elements",
+              "unit": "elements",
+              "mean": 1784,
+              "p50": 1784,
+              "p95": 1784,
+              "p99": 1784
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Baseline RSS",
+              "unit": "bytes",
+              "mean": 1076035584,
+              "p50": 1076035584,
+              "p95": 1076035584,
+              "p99": 1076035584
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS",
+              "unit": "bytes",
+              "mean": 1646499157,
+              "p50": 1601830912,
+              "p95": 1723319910,
+              "p99": 1734118932
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Peak RSS (sampled)",
+              "unit": "bytes",
+              "mean": 1646499157,
+              "p50": 1601830912,
+              "p95": 1723319910,
+              "p99": 1734118932
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Incremental RSS",
+              "unit": "bytes",
+              "mean": 570463573,
+              "p50": 525795328,
+              "p95": 647284326,
+              "p99": 658083348
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "RSS per session",
+              "unit": "bytes",
+              "mean": 570463573,
+              "p50": 525795328,
+              "p95": 647284326,
+              "p99": 658083348
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Process count",
+              "unit": "processes",
+              "mean": 12,
+              "p50": 12,
+              "p95": 12,
+              "p99": 12
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Thread count",
+              "unit": "threads",
+              "mean": 46.67,
+              "p50": 47,
+              "p95": 47,
+              "p99": 47
+            },
+            {
+              "series": "Chromium CDP",
+              "successes": 3,
+              "attempts": 3,
+              "metric": "Average CPU",
+              "unit": "%",
+              "mean": 42.26,
+              "p50": 32.56,
+              "p95": 61.4,
+              "p99": 63.96
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

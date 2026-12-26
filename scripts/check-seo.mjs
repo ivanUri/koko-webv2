@@ -14,6 +14,11 @@ const existingProjects = [
 const coreAlias = "/projects/core";
 const activeTopics = ["ecosystem", "core", "web-framework", "storage", "idl", "tools"].map(slug => `/blog/category/${slug}`);
 const emptyTopics = new Set(["tools", "kokow", "bug-stories", "captcha-detection", "fingerprint", "performance", "sdk", "browser-engine", "automation", "research", "dev-story"].map(slug => `/blog/category/${slug}`));
+const benchmarkCatalog = JSON.parse(await readFile("benchmarks/catalog.json", "utf8"));
+const benchmarkRuns = JSON.parse(await readFile("benchmarks/runs.json", "utf8")).runs;
+for (const project of benchmarkCatalog) {
+    if (!benchmarkRuns.some(run => run.project === project.slug)) emptyTopics.add("/benchmarks/" + project.slug);
+}
 const articlePaths = new Set(manifest.routes.filter(path => /^\/blog\/(?!category\/)[^/]+$/.test(path)));
 const practicalArticlePaths = new Set([
     "/blog/kokoio-platform-architecture",
@@ -210,7 +215,7 @@ async function run(production, port) {
         });
         for (const path of existingProjects) assert.ok(dynamicProjectPaths.includes(path), label + " lost project registry path: " + path);
 
-        const paths = [...new Set([...manifest.routes, ...activeTopics, ...existingProjects, ...dynamicProjectPaths, "/docs/projects/core", "/docs/projects/sdk"])].filter(path => path !== coreAlias).sort();
+        const paths = [...new Set([...manifest.routes, ...activeTopics, ...existingProjects, ...benchmarkCatalog.map(p => "/benchmarks/" + p.slug), "/benchmarks/methodology", ...dynamicProjectPaths, "/docs/projects/core", "/docs/projects/sdk"])].filter(path => path !== coreAlias).sort();
         const expected = new Set(paths);
         const indexed = new Set(paths.filter(path => !emptyTopics.has(path)));
         const registered = new Set([...paths, coreAlias, "/api/v1/projects", "/health", "/sitemap.xml", "/robots.txt", "/feed.xml", "/llms.txt", "/opengraph-image"]);
@@ -345,7 +350,7 @@ async function run(production, port) {
         const health = await fetchText(origin, "/health");
         assert.equal(health.response.status, 200, label + " health status");
         assert.ok(containsNoindex(health.response.headers.get("x-robots-tag")), label + " health noindex");
-        for (const missing of ["/does-not-exist-seo", "/docs/unknown", "/docs/projects/unknown", "/blog/unknown", "/blog/category/unknown", "/projects/unknown"]) {
+        for (const missing of ["/does-not-exist-seo", "/docs/unknown", "/docs/projects/unknown", "/blog/unknown", "/blog/category/unknown", "/benchmarks/unknown", "/projects/unknown"]) {
             const response = await fetchText(origin, missing);
             assert.equal(response.response.status, 404, label + " true 404 " + missing);
             assert.ok(containsNoindex(response.response.headers.get("x-robots-tag")), label + " 404 noindex " + missing);

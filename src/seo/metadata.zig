@@ -2,6 +2,7 @@ const std = @import("std");
 const w = @import("kokow");
 const projects = @import("../domain/projects.zig");
 const journal = @import("../domain/posts.zig");
+const benchmarks = @import("../presentation/benchmark_index.zig");
 
 /// The public origin is intentionally independent of request Host and preview URLs.
 pub const origin = "https://kokoio.com";
@@ -38,7 +39,6 @@ const page_entries = [_]Metadata{
     .{ .path = "/sdk", .title = "SDK | Koko", .description = "koko-sdk — TypeScript browser automation over direct CDP transport, with agent-friendly extraction APIs.", .kind = .website, .indexable = true },
     .{ .path = "/features", .title = "Features | Koko", .description = "Koko features — controlled browser execution, journey observability, agent extraction, profiles, and deterministic export for automation workloads.", .kind = .website, .indexable = true },
     .{ .path = "/how-it-works", .title = "How it works | Koko", .description = "Build Koko with Zig, start the CDP server, and automate with the SDK — three steps to programmable browsing.", .kind = .website, .indexable = true },
-    .{ .path = "/benchmarks", .title = "Benchmarks | Koko", .description = "Detailed Koko browser runtime benchmark dashboard with latency, memory, CPU, network, DOM, and content-parity signals.", .kind = .website, .indexable = true },
     .{ .path = "/compatibility", .title = "WebIDL Compatibility | Koko", .description = "Explore Koko Runtime SPA Core Web API coverage, missing interfaces and implementation evidence.", .kind = .website, .indexable = true },
     .{ .path = "/status", .title = "Status | Koko", .description = "Koko project status, development focus, and what is production-ready today.", .kind = .website, .indexable = true },
     .{ .path = "/security", .title = "Security | Koko", .description = "How to report security vulnerabilities in Koko responsibly.", .kind = .website, .indexable = true },
@@ -136,7 +136,19 @@ const project_entries = blk: {
     break :blk result;
 };
 
-pub const entries = page_entries ++ post_entries ++ topic_entries ++ legacy_topic_entries ++ project_entries;
+const benchmark_entries = blk: {
+    var result: [benchmarks.all.len]Metadata = undefined;
+    for (benchmarks.all, 0..) |entry, i| result[i] = .{
+        .path = entry.path,
+        .title = entry.title,
+        .description = entry.description,
+        .kind = .collection,
+        .indexable = entry.indexable,
+    };
+    break :blk result;
+};
+
+pub const entries = page_entries ++ post_entries ++ topic_entries ++ legacy_topic_entries ++ project_entries ++ benchmark_entries;
 
 pub const not_found: Metadata = .{
     .path = "",

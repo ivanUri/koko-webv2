@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "core",
+    "name": "Koko Core",
+    "group": "Core infrastructure",
+    "description": "Browser execution; navigation, DOM, CPU & memory",
+    "icon": "▣",
+    "flagship": true
+  },
+  {
+    "slug": "web-framework",
+    "name": "KokoW",
+    "group": "Core infrastructure",
+    "description": "HTTP framework; throughput · latency",
+    "icon": "▤",
+    "flagship": true
+  },
+  {
+    "slug": "storage",
+    "name": "KokoB",
+    "group": "Core infrastructure",
+    "description": "Versioned storage; read · write · storage",
+    "icon": "▱",
+    "flagship": true
+  },
+  {
+    "slug": "idl",
+    "name": "Koko IDL",
+    "group": "Core infrastructure",
+    "description": "Contract compiler; parse · validation · codegen",
+    "icon": "</>",
+    "flagship": true
+  },
+  {
+    "slug": "v8",
+    "name": "Koko V8",
+    "group": "Core infrastructure",
+    "description": "JavaScript execution; startup · memory",
+    "icon": "V8",
+    "flagship": false
+  },
+  {
+    "slug": "markdown",
+    "name": "Koko Markdown",
+    "group": "Libraries & protocols",
+    "description": "HTML-to-Markdown conversion; throughput · memory",
+    "icon": "▤",
+    "flagship": false
+  },
+  {
+    "slug": "websocket",
+    "name": "Koko WebSocket",
+    "group": "Libraries & protocols",
+    "description": "Message throughput · latency · connections",
+    "icon": "↔",
+    "flagship": false
+  },
+  {
+    "slug": "mcp",
+    "name": "Koko MCP",
+    "group": "Libraries & protocols",
+    "description": "Request throughput · response time",
+    "icon": "◇",
+    "flagship": false
+  },
+  {
+    "slug": "sdk",
+    "name": "Koko SDK",
+    "group": "Developer tools",
+    "description": "Automation API overhead · session latency",
+    "icon": "⌘",
+    "flagship": false
+  },
+  {
+    "slug": "observatory",
+    "name": "Koko Observatory",
+    "group": "Developer tools",
+    "description": "Telemetry overhead · inspection latency",
+    "icon": "◎",
+    "flagship": false
+  },
+  {
+    "slug": "watch",
+    "name": "KokoWatch",
+    "group": "Applications & labs",
+    "description": "Capture throughput · query latency",
+    "icon": "↗",
+    "flagship": false
+  },
+  {
+    "slug": "captcha",
+    "name": "Koko Captcha",
+    "group": "Applications & labs",
+    "description": "Controlled lab inference latency · memory",
+    "icon": "▧",
+    "flagship": false
+  }
+]

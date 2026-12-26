@@ -18,7 +18,7 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const path = location.pathname.replace(/\/$/, "") || "/";
   const current = (href) => href === path ||
-    (["/blog", "/docs"].includes(href) && path.startsWith(href + "/")) ||
+    (["/blog", "/docs", "/benchmarks"].includes(href) && path.startsWith(href + "/")) ||
     (href === "/ecosystem" && path.startsWith("/projects/"));
   for (const link of $$(".site-nav a, .sidebar a, .category-pills a")) {
     if (current(link.getAttribute("href"))) link.setAttribute("aria-current", "page");
@@ -426,38 +426,40 @@
     }
   }
 
-  if (path === "/benchmarks") {
-    const main = $("#main"), tables = $$("table", main);
-    if (tables.length) {
-      const tabs = el("div", undefined, "filter-tabs");
-      const patterns = [
-        ["Overview", null], ["Latency", /navigation|DOMContentLoaded/i],
-        ["Resources", /RSS|CPU|process|thread/i],
-        ["Content & network", /HTTP|response|HTML|text|DOM elements/i]
-      ];
-      const buttons = patterns.map(([name], i) => button(name, () => select(i)));
-      const workloads = tables.map(table => ({
-        table, wrapper: table.closest(".table-wrap"),
-        heading: table.closest(".table-wrap").previousElementSibling
-      }));
-      const workload = el("select");
-      workload.setAttribute("aria-label", "Benchmark workload");
-      workload.append(new Option("All workloads", ""));
-      workloads.forEach((item, index) => workload.append(new Option(item.heading.textContent, String(index))));
-      let active = 0;
-      workload.addEventListener("change", () => select(active));
-      const methodology = el("a", "Methodology"); methodology.href = "/docs/methodology";
-      function select(index) {
-        active = index;
-        workloads.forEach((item, i) => {
-          item.wrapper.hidden = item.heading.hidden = workload.value !== "" && Number(workload.value) !== i;
-        });
-        buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
-        for (const table of tables) for (const row of $$("tbody tr", table)) {
-          row.hidden = !!patterns[index][1] && !patterns[index][1].test(row.cells[3]?.textContent || "");
+  // Benchmark reports and charts are fully rendered without JavaScript.
+  // Enhance each report independently, never filter the overview run table.
+  for (const preview of $$("[data-bench-preview]")) {
+    const control = $("[data-bench-workload]", preview);
+    const panels = $$("[data-bench-workload-panel]", preview);
+    if (control && panels.length > 1) {
+      control.closest("label").hidden = false;
+      const filter = () => {
+        for (const panel of panels) panel.hidden = panel.dataset.benchWorkloadPanel !== control.value;
+      };
+      control.addEventListener("change", filter);
+      filter();
+    }
+  }
+  for (const report of $$("[data-bench-report]")) {
+    const filters = $(".bench-filters", report);
+    const workload = $("[data-report-workload]", report);
+    const buttons = $$("[data-metric-filter]", report);
+    const patterns = [null, /navigation|DOMContentLoaded|latency/i, /RSS|CPU|process|thread|memory/i, /HTTP|response|HTML|text|DOM elements/i];
+    let active = 0;
+    const filter = () => {
+      for (const panel of $$("[data-report-panel]", report)) {
+        panel.hidden = workload.value !== "" && panel.dataset.reportPanel !== workload.value;
+        for (const row of $$("[data-bench-metric]", panel)) {
+          row.hidden = Boolean(patterns[active] && !patterns[active].test(row.dataset.benchMetric));
         }
       }
-      tabs.append(...buttons, workload, methodology); workloads[0].heading.before(tabs); select(0);
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === active)));
+    };
+    if (filters && workload) {
+      filters.hidden = false;
+      buttons.forEach((b, i) => b.addEventListener("click", () => { active = i; filter(); }));
+      workload.addEventListener("change", filter);
+      filter();
     }
   }
 

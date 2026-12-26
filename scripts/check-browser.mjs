@@ -83,7 +83,7 @@ try {
   assert(discovery.every(([, status, length]) => status === 200 && length > 0), "same-origin discovery resources blocked");
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl", "/blog/category/tools", "/blog/kokoio-platform-architecture", "/blog/what-is-kokow-native-zig-web-framework"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/benchmarks/core", "/benchmarks/web-framework", "/benchmarks/methodology", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl", "/blog/category/tools", "/blog/kokoio-platform-architecture", "/blog/what-is-kokow-native-zig-web-framework"]) {
       await navigate(path);
       if (width === 1440) {
         const { nodes } = await send("Accessibility.getFullAXTree");
@@ -332,9 +332,27 @@ try {
         assert.equal(await evaluate("document.querySelectorAll('.dashboard-table tbody tr').length"), 50);
         assert(await evaluate("document.querySelector('.dash-pagination').innerText.includes('1204 matching APIs')"));
         assert(await evaluate("[...document.querySelectorAll('.dash-pagination button')].find(b=>b.innerText==='Next').click(); document.querySelector('.dash-pagination').innerText.includes('Page 2')"));
-        assert(await evaluate("const s=document.querySelector('.filter-controls input');s.value='Document.querySelector';s.dispatchEvent(new Event('input'));document.querySelector('.dashboard-table tbody').innerText.includes('Document.querySelector')"));
+        assert(await evaluate(`(() => { const s=document.querySelector('[data-bench-workload]'); s.value='1'; s.dispatchEvent(new Event('change')); const passed=document.querySelector('[data-bench-workload-panel="0"]').hidden && !document.querySelector('[data-bench-workload-panel="1"]').hidden; s.value='0'; s.dispatchEvent(new Event('change')); return passed; })()`));
       }
-      if (path === "/benchmarks") assert(await evaluate("[...document.querySelectorAll('.filter-tabs button')].find(b=>b.innerText==='Latency').click(); document.querySelectorAll('tbody tr[hidden]').length>0"));
+      if (path === "/benchmarks") {
+        assert.equal(await evaluate("document.querySelectorAll('.bench-card').length"), 4);
+        assert.equal(await evaluate("document.querySelectorAll('.bench-suite-row').length"), 8);
+        assert(await evaluate("document.querySelector('.bench-hub').getBoundingClientRect().width<=1328"));
+        assert(await evaluate("document.querySelector('.bench-runs').textContent.includes('Historical')"));
+        assert(await evaluate("document.querySelector('.bench-chart-panel').textContent.includes('188.57')"));
+        assert(await evaluate("const s=document.querySelector('[data-bench-workload]');s.value='1';s.dispatchEvent(new Event('change'));document.querySelector('[data-bench-workload-panel=\"0\"]').hidden && !document.querySelector('[data-bench-workload-panel=\"1\"]').hidden"));
+        if (width === 390 || width === 1440) {
+          await mkdir("ui-screenshots", { recursive: true });
+          const { data } = await send("Page.captureScreenshot", { format: "png" });
+          await writeFile(`ui-screenshots/benchmarks-${width}.png`, Buffer.from(data, "base64"));
+        }
+      }
+      if (path === "/benchmarks/core") {
+        assert.equal(await evaluate("document.querySelectorAll('[data-bench-metric]').length"), 72);
+        assert(await evaluate(`document.querySelector('[data-metric-filter="1"]').click();document.querySelectorAll('[data-bench-metric][hidden]').length>0`));
+      }
+      if (path === "/benchmarks/web-framework") assert(await evaluate("document.querySelector('.bench-pending').textContent.includes('Awaiting benchmark import')"));
+      if (path === "/benchmarks/methodology") assert(await evaluate("document.querySelector('.bench-methodology').textContent.includes('Required provenance')"));
       if (path === "/docs" || path.startsWith("/docs/")) {
         const hub = path === "/docs";
         const sdk = path === "/docs/quickstart" || path === "/docs/projects/sdk";

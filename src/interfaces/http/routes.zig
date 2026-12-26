@@ -5,6 +5,7 @@ const pages = @import("../../presentation/pages.zig");
 const legacy = @import("../../presentation/legacy_pages.zig");
 const blog = @import("../../presentation/blog.zig");
 const docs = @import("../../presentation/docs.zig");
+const benchmarks = @import("../../presentation/benchmark_index.zig");
 const assets = @import("assets.zig");
 
 const metadata = @import("../../seo/metadata.zig");
@@ -127,6 +128,11 @@ fn migrated(ctx: *w.Context) !w.Response {
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
     return w.Response.html(try pages.legacy(ctx.allocator, try seo.headFor(ctx.allocator, meta), page.body));
 }
+fn benchmarkPage(ctx: *w.Context) !w.Response {
+    const page = benchmarks.find(ctx.request.path) orelse return pageNotFound(ctx);
+    const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
+    return w.Response.html(try pages.legacy(ctx.allocator, try seo.headFor(ctx.allocator, meta), page.body));
+}
 fn documentation(ctx: *w.Context) !w.Response {
     const page = legacy.find(ctx.request.path) orelse return pageNotFound(ctx);
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
@@ -193,7 +199,8 @@ pub const all = [_]w.Route{
     .{ .method = .GET, .pattern = "/security", .handler = migrated },
     .{ .method = .GET, .pattern = "/license", .handler = migrated },
     .{ .method = .GET, .pattern = "/roadmap", .handler = migrated },
-    .{ .method = .GET, .pattern = "/benchmarks", .handler = migrated },
+    .{ .method = .GET, .pattern = "/benchmarks", .handler = benchmarkPage },
+    .{ .method = .GET, .pattern = "/benchmarks/:slug", .handler = benchmarkPage },
     .{ .method = .GET, .pattern = "/compatibility", .handler = migrated },
     .{ .method = .GET, .pattern = "/docs", .handler = documentation },
     .{ .method = .GET, .pattern = "/docs/:slug", .handler = documentation },

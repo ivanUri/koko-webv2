@@ -446,3 +446,21 @@ test "journal detail renders every article with stable server-side section links
         }
     }
 }
+
+test "ecosystem benchmark routes match the generated release registry" {
+    const benchmarks = @import("presentation/benchmark_index.zig");
+    const metadata = @import("seo/metadata.zig");
+    const app = try w.App.init(&routes.all, &routes.middleware);
+    const client = w.TestClient.init(std.testing.allocator, app);
+    for (benchmarks.all) |entry| {
+        var response = try client.get(entry.path, &.{});
+        defer response.deinit();
+        try std.testing.expectEqual(w.Status.ok, response.status);
+        try std.testing.expect(std.mem.indexOf(u8, response.body, "class=\"bench-hub\"") != null);
+        try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, response.body, "<h1 "));
+        try std.testing.expectEqual(entry.indexable, (metadata.lookup(entry.path) orelse unreachable).indexable);
+    }
+    var unknown = try client.get("/benchmarks/unknown", &.{});
+    defer unknown.deinit();
+    try std.testing.expectEqual(w.Status.not_found, unknown.status);
+}

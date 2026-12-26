@@ -22,6 +22,7 @@ jobs:
         with:
           version: 0.17.1
       - run: node scripts/check-migration.mjs
+      - run: node scripts/generate-benchmarks.mjs --check
       - run: node --check frontend/scripts/site.js
       - run: zig build
       - uses: actions/setup-node@v4

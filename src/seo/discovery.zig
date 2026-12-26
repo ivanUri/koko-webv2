@@ -7,6 +7,7 @@ fn groupFor(path: []const u8) Group {
     if (std.mem.startsWith(u8, path, "/docs")) return .documentation;
     if (std.mem.startsWith(u8, path, "/projects/") or std.mem.eql(u8, path, "/core") or std.mem.eql(u8, path, "/sdk") or std.mem.eql(u8, path, "/observatory")) return .projects;
     if (std.mem.startsWith(u8, path, "/blog")) return .engineering;
+    if (std.mem.startsWith(u8, path, "/benchmarks/")) return .evidence;
     for ([_][]const u8{ "/benchmarks", "/compatibility", "/status", "/compare", "/changelog", "/roadmap" }) |p| {
         if (std.mem.eql(u8, path, p)) return .evidence;
     }
