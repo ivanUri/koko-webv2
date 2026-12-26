@@ -43,6 +43,13 @@
         <div class="journal-empty"><p>No published articles in this category.</p><a class="landing-link" href="/blog">Browse all posts →</a></div>
         {% endif %}
       </div>
+      {% if has_pagination %}
+      <nav class="journal-pagination" aria-label="Blog pagination">
+        {% if has_previous %}<a class="journal-page-link" href="{{ previous_href }}" rel="prev">← Previous</a>{% endif %}
+        <span class="journal-page-label">{{ page_label }}</span>
+        {% if has_next %}<a class="journal-page-link" href="{{ next_href }}" rel="next">Next →</a>{% endif %}
+      </nav>
+      {% endif %}
     </section>
   </div>
 </section>

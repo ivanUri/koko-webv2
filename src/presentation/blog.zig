@@ -3,6 +3,7 @@ const w = @import("kokow");
 const journal = @import("../domain/posts.zig");
 
 pub const topics = journal.topics;
+pub const page_size: usize = 6;
 
 const Post = struct {
     href: w.SafeUrl,
@@ -52,6 +53,15 @@ const TopicLink = struct {
 
 const all_posts_href = w.SafeUrl.initComptime("/blog");
 
+fn pageHref(allocator: std.mem.Allocator, slug: ?[]const u8, page: usize) !w.SafeUrl {
+    const base = if (slug) |value|
+        try std.fmt.allocPrint(allocator, "/blog/category/{s}", .{value})
+    else
+        "/blog";
+    if (page == 1) return try w.SafeUrl.init(base);
+    return try w.SafeUrl.init(try std.fmt.allocPrint(allocator, "{s}?page={d}", .{ base, page }));
+}
+
 const topic_links = blk: {
     @setEvalBranchQuota(30_000);
     var links: [topics.len]TopicLink = undefined;
@@ -72,12 +82,19 @@ const Model = struct {
     topics: []const TopicView,
     posts: []const Post,
     empty: bool,
+    page_label: []const u8,
+    previous_href: w.SafeUrl,
+    next_href: w.SafeUrl,
+    has_previous: bool,
+    has_next: bool,
+    has_pagination: bool,
 };
 
 const BlogPage = w.web.template.Layout(@embedFile("templates/layout.html"), @embedFile("templates/blog.html"), Model);
 
-pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, seo_head: w.TrustedHtml) !?[]const u8 {
+pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, page: usize, seo_head: w.TrustedHtml) !?[]const u8 {
     var selected: ?usize = null;
+    var legacy_selected: ?usize = null;
     if (slug) |value| {
         for (topics, 0..) |topic, i| {
             if (std.mem.eql(u8, topic.slug, value)) {
@@ -85,7 +102,8 @@ pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, seo_head: w.Trust
                 break;
             }
         }
-        if (selected == null) return null;
+        if (selected == null) legacy_selected = journal.legacyTopicIndex(value);
+        if (selected == null and legacy_selected == null) return null;
     }
 
     var links: [topics.len + 1]TopicView = undefined;
@@ -105,21 +123,34 @@ pub fn render(allocator: std.mem.Allocator, slug: ?[]const u8, seo_head: w.Trust
     var filtered: [published_posts.len]Post = undefined;
     var count: usize = 0;
     for (published_posts) |article| {
-        if (selected == null or article.topic_index == selected.?) {
+        if ((selected == null and legacy_selected == null) or (selected != null and article.topic_index == selected.?)) {
             filtered[count] = article;
             count += 1;
         }
     }
     var count_buffer: [40]u8 = undefined;
     const count_label = try std.fmt.bufPrint(&count_buffer, "{d} {s}", .{ count, if (count == 1) "article" else "articles" });
+    const page_count = if (count == 0) 1 else (count + page_size - 1) / page_size;
+    if (page > page_count) return null;
+    const page_start = (page - 1) * page_size;
+    const page_end = @min(page_start + page_size, count);
+    var page_buffer: [40]u8 = undefined;
+    const page_label = try std.fmt.bufPrint(&page_buffer, "Page {d} of {d}", .{ page, page_count });
+    const legacy_topic = if (legacy_selected) |i| journal.legacy_topics[i] else null;
     const model = Model{
         .seo_head = seo_head,
-        .description = if (selected) |i| topics[i].description else "Published development stories and benchmark context.",
-        .heading = if (selected) |i| topics[i].label else "All posts",
+        .description = if (selected) |i| topics[i].description else if (legacy_topic) |topic| topic.description else "Published engineering notes across the Koko ecosystem.",
+        .heading = if (selected) |i| topics[i].label else if (legacy_topic) |topic| topic.label else "All posts",
         .count = count_label,
         .topics = &links,
-        .posts = filtered[0..count],
+        .posts = filtered[page_start..page_end],
         .empty = count == 0,
+        .page_label = page_label,
+        .previous_href = if (page > 1) try pageHref(allocator, slug, page - 1) else all_posts_href,
+        .next_href = if (page < page_count) try pageHref(allocator, slug, page + 1) else all_posts_href,
+        .has_previous = page > 1,
+        .has_next = page < page_count,
+        .has_pagination = page_count > 1,
     };
     return try BlogPage.renderAlloc(allocator, &model);
 }

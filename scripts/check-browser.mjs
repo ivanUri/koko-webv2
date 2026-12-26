@@ -78,7 +78,7 @@ try {
   assert(discovery.every(([, status, length]) => status === 200 && length > 0), "same-origin discovery resources blocked");
   for (const width of [390, 768, 1440, 1920, 2560, 3840]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/performance", "/blog/category/research"]) {
+    for (const path of ["/", "/ecosystem", "/core", "/projects/web-framework", "/projects/storage", "/projects/idl", "/projects/v8", "/compatibility", "/benchmarks", "/docs", "/docs/projects/core", "/docs/projects/sdk", "/docs/quickstart", "/docs/mcp", "/blog", "/blog/category/web-framework", "/blog/category/idl"]) {
       await navigate(path);
       if (width === 1440) {
         const { nodes } = await send("Accessibility.getFullAXTree");
@@ -268,13 +268,15 @@ try {
         }
       }
       if (path === "/blog" || path.startsWith("/blog/category/")) {
-        const expected = path === "/blog" || path.endsWith("/kokow") ? 6 : 0;
+        const expected = path === "/blog" ? 6 : path.endsWith("/web-framework") ? 5 : path.endsWith("/idl") ? 2 : 0;
         assert.equal(await evaluate("document.querySelectorAll('.journal-post').length"), expected);
-        assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list a').length"), 11);
+        assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list a').length"), 7);
         assert.equal(await evaluate("document.querySelectorAll('.journal-topic-list [aria-current=page]').length"), 1);
         assert.equal(await evaluate("document.querySelector('.journal-topic-list [aria-current=page]').getAttribute('href')"), path);
-        assert.equal(await evaluate("document.querySelector('.journal-count').textContent.trim()"), expected + (expected === 1 ? " article" : " articles"));
+        const total = path === "/blog" ? 11 : expected;
+        assert.equal(await evaluate("document.querySelector('.journal-count').textContent.trim()"), total + (total === 1 ? " article" : " articles"));
         assert.equal(await evaluate("Boolean(document.querySelector('.journal-empty'))"), expected === 0);
+        assert.equal(await evaluate("Boolean(document.querySelector('.journal-pagination'))"), path === "/blog");
         assert(await evaluate("document.querySelector('.journal').getBoundingClientRect().width <= 1080"));
         assert(await evaluate("getComputedStyle(document.querySelector('.journal-intro h1')).fontFamily.includes('KokoPixel')"));
         assert.equal(await evaluate("getComputedStyle(document.querySelector('.journal-layout')).gridTemplateColumns.split(' ').length"), width < 900 ? 1 : 2);

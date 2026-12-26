@@ -71,7 +71,14 @@ fn secure(ctx: *w.Context, response: w.Response) !w.Response {
 
 fn respond(ctx: *w.Context, next: w.Next) anyerror!w.Response {
     if (store) |ready| {
-        if (ready.contains(ctx.request.path)) return secure(ctx, try ready.respond(ctx.allocator, ctx.request));
+        // Query-bearing pages must reach their handler. The blog uses the
+        // query string for pagination, while the canonical page remains
+        // safely served from the prerendered asset store.
+        const is_blog_pagination = ctx.request.query.len != 0 and
+            (std.mem.eql(u8, ctx.request.path, "/blog") or
+                std.mem.startsWith(u8, ctx.request.path, "/blog/category/"));
+        if (!is_blog_pagination and ready.contains(ctx.request.path))
+            return secure(ctx, try ready.respond(ctx.allocator, ctx.request));
     }
     return secure(ctx, try next.run(ctx));
 }
@@ -139,8 +146,12 @@ fn projectDocumentation(ctx: *w.Context) !w.Response {
     return w.Response.html(try docs.render(ctx.allocator, meta.path, "", try seo.headFor(ctx.allocator, meta)));
 }
 fn blogIndex(ctx: *w.Context) !w.Response {
+    const page = if (ctx.query("page")) |raw| blk: {
+        const value = std.fmt.parseInt(usize, raw, 10) catch return pageNotFound(ctx);
+        break :blk if (value == 0) return pageNotFound(ctx) else value;
+    } else 1;
     const meta = metadata.lookup(ctx.request.path) orelse return pageNotFound(ctx);
-    const html = try blog.render(ctx.allocator, ctx.param("slug"), try seo.headFor(ctx.allocator, meta)) orelse return pageNotFound(ctx);
+    const html = try blog.render(ctx.allocator, ctx.param("slug"), page, try seo.headFor(ctx.allocator, meta)) orelse return pageNotFound(ctx);
     return w.Response.html(html);
 }
 // Only known canonical HTML routes are redirected. Unknown URLs keep a

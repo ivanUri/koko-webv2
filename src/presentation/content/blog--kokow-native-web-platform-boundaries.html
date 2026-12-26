@@ -1,0 +1,112 @@
+<article class="blog-content" aria-labelledby="kokow-boundaries-title">
+  <a href="/blog">Engineering notes</a>
+  <p class="article-kicker">KokoW · Native web framework</p>
+  <h1 id="kokow-boundaries-title">KokoW: Native Web Applications Without Framework Lock-In</h1>
+  <p class="lead">A practical guide to explicit routing, server rendering, lifecycle ownership and replaceable integrations in a native Zig web application.</p>
+  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
+
+  <aside class="article-answer" aria-label="Short answer">
+    <strong>Short answer:</strong> KokoW keeps application meaning separate from web mechanics. The framework owns HTTP transport, route matching, middleware, rendering, assets and lifecycle; the application owns authorization, domain rules, persistence policy and user-facing failures.
+  </aside>
+  <ul class="article-takeaways">
+    <li>Routes are explicit public contracts, not hidden framework plumbing.</li>
+    <li>Server-rendered HTML is a stable document boundary for crawlers, accessibility tools and clients without JavaScript.</li>
+    <li>Database, browser and IDL integrations attach at optional seams instead of becoming mandatory runtime dependencies.</li>
+  </ul>
+
+  <h2 id="problem">The practical problem: framework details become application policy</h2>
+  <p>Framework lock-in rarely starts with a single import. It starts when application code depends on decisions that were meant to remain internal: route precedence, request allocation, template lookup, database ownership or shutdown order.</p>
+  <p>After those details leak, changing the framework is no longer a transport migration. The product code must be rewritten because every handler knows too much about the framework’s internals. KokoW addresses this by defining a native boundary around the request lifecycle while leaving application meaning in application code.</p>
+
+  <h2 id="route-example">A concrete route and its output</h2>
+  <p>The following route is based on the documented KokoW example. It accepts a name parameter and returns a JSON response. The important part is not the helper name; it is that the method, path parameter and response are visible in one place.</p>
+  <pre><code class="language-zig">const w = @import("kokow");
+
+fn hello(ctx: *w.Context) !w.Response {
+    return w.Response.json(ctx.allocator,
+        .{ .hello = ctx.param("name").? });
+}
+
+const routes = [_]w.Route{
+    .{ .method = .GET, .pattern = "/hello/:name",
+       .handler = hello },
+};</code></pre>
+  <div class="article-output">
+    <strong>Expected request</strong>
+    <pre><code>GET /hello/Zig</code></pre>
+    <strong>Expected response</strong>
+    <pre><code>200 OK
+{ "hello": "Zig" }</code></pre>
+  </div>
+  <p>This explicit shape gives reviewers and tests a stable target. A route with an unknown path is different from a known path with an unsupported method. A missing parameter is different from a handler failure. Those distinctions are useful to clients and operators.</p>
+
+  <h2 id="routing">Routing is a public boundary</h2>
+  <p>Routes define how a method, path, parameter and response policy meet. Literal paths should remain distinct from parameter paths. Encoded delimiters should not silently change resource identity. Conflicting patterns should be rejected during composition rather than discovered by a production request.</p>
+  <p>The application still owns authorization and domain validation. KokoW can match <code>/hello/:name</code> and expose the parameter, but it should not decide whether a user is allowed to access a particular name. Keeping those concerns separate prevents middleware from pretending to be resource-level policy.</p>
+  <figure class="article-flow" aria-label="KokoW request lifecycle">
+    <figcaption>Native request flow</figcaption>
+    <ol>
+      <li><strong>HTTP transport</strong> receives the request and preserves method, path and query.</li>
+      <li><strong>Router</strong> resolves the explicit route and parameters.</li>
+      <li><strong>Middleware</strong> applies broad policies such as security headers or authentication.</li>
+      <li><strong>Handler</strong> owns application validation and side effects.</li>
+      <li><strong>Response</strong> serializes JSON, HTML or another declared representation.</li>
+    </ol>
+  </figure>
+
+  <h2 id="rendering">Server rendering is a document contract</h2>
+  <p>Server-rendered HTML is often described as a performance choice. It is also a compatibility choice. The initial document can be read by a crawler, an accessibility tool, a no-script client and a normal browser before any enhancement code runs.</p>
+  <p>The application owns the document model. Templates should not decide authorization. Route handlers should not turn arbitrary URL segments into filesystem paths. Asset handlers should serve an allowlist, not infer public access from a filename.</p>
+  <p>That boundary lets a site add progressive enhancement later. Stable URLs, headings, links, status codes and canonical metadata continue to work even if one page later gains richer client interaction.</p>
+
+  <h2 id="assets">Assets and SEO belong to the response boundary</h2>
+  <p>Public assets need an explicit policy: which URL exists, which bytes it serves, which content type is returned and how long a client may cache it. Immutable, versioned assets can be cached for a long time; HTML usually needs revalidation.</p>
+  <p>The same principle applies to SEO. A page should expose a meaningful title, description, canonical URL, article date and semantic headings from the server-rendered response. These are not decorations added after the application is complete; they describe how the response should be interpreted by people and machines.</p>
+
+  <h2 id="lifecycle">Lifecycle is part of the framework contract</h2>
+  <p>A native server has composition, startup, serving and shutdown phases. During composition, routes, middleware, services and assets are selected. During startup, dependencies are validated and owned resources are prepared. During serving, handlers use prepared resources. During shutdown, work drains and dependencies are released in order.</p>
+  <p>This prevents handlers from becoming accidental resource managers. A request should not create a process-wide pool on its first call. A response should not retain request memory after the request ends. A database or browser service should not be destroyed while another service still depends on it.</p>
+
+  <h2 id="integrations">Integrations should remain replaceable</h2>
+  <p>KokoW can integrate with Koko IDL, KokoB, Koko Core, WebSocket transports and client modules. Each integration needs a clear owner:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Integration</th><th>KokoW should provide</th><th>Application should own</th></tr></thead>
+      <tbody>
+        <tr><td>Koko IDL</td><td>HTTP mapping seam and generated artifact integration.</td><td>Contract meaning and compatibility policy.</td></tr>
+        <tr><td>KokoB</td><td>Lifecycle/adaptor slot for storage access.</td><td>Authorization, repository policy and transaction intent.</td></tr>
+        <tr><td>Koko Core</td><td>Service boundary for browser operations.</td><td>URL policy, retry, extraction schema and evidence.</td></tr>
+        <tr><td>Database driver</td><td>Pool, lease, transaction and migration contracts.</td><td>Schema rollout, backup and recovery decisions.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>An unavailable integration should fail during preparation when possible. A driver error should be translated at the application boundary. KokoW should not invent a universal retry policy for an operation whose idempotency it cannot know.</p>
+
+  <h2 id="tradeoffs">What remains stable when the implementation changes?</h2>
+  <ul class="article-checklist">
+    <li>HTTP method, route pattern, parameter names and response status.</li>
+    <li>Application-owned validation and authorization rules.</li>
+    <li>Document headings, link destinations and canonical metadata.</li>
+    <li>Lifecycle ownership and shutdown guarantees.</li>
+    <li>Integration failure behavior and the boundary where it is translated.</li>
+  </ul>
+  <p>Template syntax, route indexes, allocation strategies, compression, database drivers and deployment topology may change. The goal is not to freeze implementation. The goal is to freeze the small set of observable commitments that consumers actually depend on.</p>
+
+  <h2 id="quickstart">How to validate the boundary locally</h2>
+  <p>From a KokoW checkout, the documented development command starts the native application on loopback:</p>
+  <pre><code class="language-shell">zig build run -- 8080</code></pre>
+  <p>For a route-level check, send a request and inspect both the status and body:</p>
+  <pre><code class="language-shell">curl -i http://127.0.0.1:8080/hello/Zig</code></pre>
+  <p>The useful test is not only “does it return 200?”. Also verify unknown paths, unsupported methods, malformed parameters, response headers and shutdown behavior. Boundary tests should exercise the behavior an external client can observe.</p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="article-faq">
+    <details><summary>Is KokoW only for server-rendered websites?</summary><p>No. The same HTTP boundary can serve JSON APIs, internal tools, server-rendered pages or a combination. Rendering is one response projection, not the definition of the framework.</p></details>
+    <details><summary>Does KokoW force one database?</summary><p>No. Database integrations should attach through pool, lease, transaction and migration boundaries. The application chooses its storage and owns schema policy.</p></details>
+    <details><summary>Why make routes explicit?</summary><p>Explicit routes make method behavior, parameters and precedence reviewable. They also turn ambiguous route definitions into startup or composition failures instead of surprising production behavior.</p></details>
+    <details><summary>Can the frontend be replaced later?</summary><p>Yes, when the server preserves stable URLs, status codes, semantic HTML and API contracts. A client can add interaction without becoming the only path to the content.</p></details>
+  </div>
+
+  <h2 id="next-step">Next step</h2>
+  <p>Read the <a href="/projects/web-framework">KokoW project overview</a> for the native runtime example, then compare this application boundary with <a href="/blog/koko-core-stable-execution-boundary">Koko Core’s browser boundary</a> and <a href="/blog/koko-idl-contracts-without-runtime-coupling">Koko IDL’s contract boundary</a>.</p>
+</article>

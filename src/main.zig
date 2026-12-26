@@ -218,10 +218,16 @@ test "journal index and every topic are rendered on the server" {
     var index = try client.get("/blog", &.{});
     defer index.deinit();
     try std.testing.expectEqual(w.Status.ok, index.status);
-    try std.testing.expectEqual(posts.all.len, std.mem.count(u8, index.body, "class=\"journal-post\""));
+    try std.testing.expectEqual(@min(posts.all.len, blog.page_size), std.mem.count(u8, index.body, "class=\"journal-post\""));
     try std.testing.expect(std.mem.indexOf(u8, index.body, std.fmt.comptimePrint("{d} articles", .{posts.all.len})) != null);
     try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, index.body, "aria-current=\"page\""));
     try std.testing.expect(std.mem.indexOf(u8, index.body, "href=\"/feed.xml\"") != null);
+    try std.testing.expect(std.mem.indexOf(u8, index.body, "class=\"journal-pagination\"") != null);
+    var second = try client.get("/blog?page=2", &.{});
+    defer second.deinit();
+    try std.testing.expectEqual(w.Status.ok, second.status);
+    try std.testing.expectEqual(posts.all.len - blog.page_size, std.mem.count(u8, second.body, "class=\"journal-post\""));
+    try std.testing.expect(std.mem.indexOf(u8, second.body, "href=\"/blog\" rel=\"prev\"") != null);
     for (blog.topics) |topic| {
         const path = try std.fmt.allocPrint(std.testing.allocator, "/blog/category/{s}", .{topic.slug});
         defer std.testing.allocator.free(path);

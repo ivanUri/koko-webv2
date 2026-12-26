@@ -17,9 +17,11 @@ assert.equal(gitBlob("frontend/styles/legacy/styles-globals.css"), "dc2aea17f375
 assert.equal(manifest.docs,26);
 // The journal registry and the manifest must describe the same pages.
 const journal = fs.readFileSync("src/domain/posts.zig", "utf8");
-const [topicSource, postSource] = journal.split("pub const all = [_]Post{");
+const legacyTopicSource = journal.match(/pub const legacy_topics = \[_\]Topic\{([\s\S]*?)\n\};/);
+assert(legacyTopicSource, "Missing legacy topic registry");
+const [, postSource] = journal.split("pub const all = [_]Post{");
 const slugs = source => [...source.matchAll(/\.slug = "([^"]+)"/g)].map(match => match[1]);
-const posts = slugs(postSource), topics = slugs(topicSource);
+const posts = slugs(postSource), topics = slugs(legacyTopicSource[1]);
 assert.equal(manifest.posts, posts.length);
 assert.equal(manifest.categories, topics.length);
 assert.deepEqual(new Set(manifest.routes.filter(path => /^\/blog\/(?!category\/)/.test(path))), new Set(posts.map(slug => "/blog/" + slug)));

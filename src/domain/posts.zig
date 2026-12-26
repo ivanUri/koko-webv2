@@ -10,16 +10,28 @@ pub const Topic = struct {
 };
 
 pub const topics = [_]Topic{
-    .{ .slug = "kokow", .label = "KokoW", .description = "Routing, contracts, rendering, lifecycle and storage in the native KokoW web framework." },
-    .{ .slug = "bug-stories", .label = "Bug Stories", .description = "Post-mortems and fixes — what broke, what we assumed, and what actually worked." },
-    .{ .slug = "captcha-detection", .label = "Captcha & Detection", .description = "Bot detection, Google Search, trust tiers, and real-world gatekeeping." },
-    .{ .slug = "fingerprint", .label = "Fingerprint", .description = "Canvas, WebGL, navigator, TLS, CreepJS parity, and antidetect signals." },
-    .{ .slug = "performance", .label = "Performance", .description = "Benchmarks, crawl throughput, memory density, and measurement harnesses." },
-    .{ .slug = "sdk", .label = "SDK", .description = "TypeScript SDK workflows, smoke tests, and agent-oriented APIs." },
-    .{ .slug = "browser-engine", .label = "Browser Engine", .description = "DOM, CSS, layout, iframes, navigation, and engine-level behavior." },
-    .{ .slug = "automation", .label = "Automation", .description = "CDP, input, scrolling, screenshots, and AI-driven automation." },
-    .{ .slug = "research", .label = "Research", .description = "Papers, experiments, and notes from other browser projects." },
-    .{ .slug = "dev-story", .label = "Dev Story", .description = "General engineering notes that do not fit a single folder." },
+    .{ .slug = "ecosystem", .label = "Koko Ecosystem", .description = "How Koko's execution, application, storage and contract projects fit together." },
+    .{ .slug = "core", .label = "Koko Core", .description = "Browser execution, extraction and AI-agent workflows powered by Koko Core." },
+    .{ .slug = "web-framework", .label = "KokoW", .description = "Native web applications and APIs built with the KokoW framework." },
+    .{ .slug = "storage", .label = "KokoB", .description = "Versioned storage, durable data and application integrations with KokoB." },
+    .{ .slug = "idl", .label = "Koko IDL", .description = "Typed contracts, WebIDL modeling and generated bindings across the Koko ecosystem." },
+    .{ .slug = "tools", .label = "Koko Tools & Libraries", .description = "SDKs, protocols and supporting libraries that connect Koko projects together." },
+};
+
+/// V1 category URLs remain available as empty, noindex compatibility pages.
+/// They are kept separate so the current blog navigation only exposes topics
+/// that match the published Koko ecosystem articles.
+pub const legacy_topics = [_]Topic{
+    .{ .slug = "kokow", .label = "KokoW", .description = "Archived KokoW engineering notes." },
+    .{ .slug = "bug-stories", .label = "Bug Stories", .description = "Archived post-mortems and fixes." },
+    .{ .slug = "captcha-detection", .label = "Captcha & Detection", .description = "Archived notes on bot detection and trust tiers." },
+    .{ .slug = "fingerprint", .label = "Fingerprint", .description = "Archived notes on browser fingerprint signals." },
+    .{ .slug = "performance", .label = "Performance", .description = "Archived benchmark and measurement notes." },
+    .{ .slug = "sdk", .label = "SDK", .description = "Archived SDK workflow notes." },
+    .{ .slug = "browser-engine", .label = "Browser Engine", .description = "Archived browser engine notes." },
+    .{ .slug = "automation", .label = "Automation", .description = "Archived automation notes." },
+    .{ .slug = "research", .label = "Research", .description = "Archived research notes." },
+    .{ .slug = "dev-story", .label = "Dev Story", .description = "Archived general engineering notes." },
 };
 
 pub const Post = struct {
@@ -33,16 +45,28 @@ pub const Post = struct {
 };
 
 pub const all = [_]Post{
-    .{ .slug = "what-is-kokow-native-zig-web-framework", .title = "What Is KokoW? A Native Zig Web Framework", .description = "Learn what KokoW is, how its native Zig architecture separates routing, contracts, lifecycle and integrations, and where it fits.", .date = "2026-12-25", .minutes = 8, .topic = "kokow" },
-    .{ .slug = "kokow-explicit-http-routing", .title = "How KokoW Makes HTTP Routing Explicit", .description = "Learn how KokoW validates routes, resolves precedence, handles methods and keeps HTTP routing explicit as applications grow.", .date = "2026-12-25", .minutes = 10, .topic = "kokow" },
-    .{ .slug = "contract-first-apis-with-kokow", .title = "Contract-First APIs with KokoW and Koko IDL", .description = "How KokoW and Koko IDL separate service contracts, HTTP mapping and generated clients without coupling the runtime to a frontend.", .date = "2026-12-25", .minutes = 10, .topic = "kokow" },
-    .{ .slug = "native-web-assets-and-server-rendering", .title = "Native Web Assets and Server-Rendered HTML with KokoW", .description = "Explore server-rendered HTML, explicit asset manifests and technical SEO in a native KokoW web application.", .date = "2026-12-25", .minutes = 9, .topic = "kokow" },
-    .{ .slug = "lifecycle-and-resource-ownership-in-zig", .title = "Lifecycle and Resource Ownership in a Native Zig Server", .description = "Why KokoW treats startup, ownership, shutdown and resource lifetimes as first-class parts of a native web architecture.", .date = "2026-12-25", .minutes = 10, .topic = "kokow" },
-    .{ .slug = "kokow-database-integrations", .title = "Database Integrations with KokoW: Keep Storage Replaceable", .description = "How KokoW provides a vendor-neutral database boundary for pools, transactions and migrations while keeping storage replaceable.", .date = "2026-12-25", .minutes = 10, .topic = "kokow" },
+    .{ .slug = "what-is-kokow-native-zig-web-framework", .title = "What Is KokoW? A Native Zig Web Framework", .description = "Learn what KokoW is, how its native Zig architecture separates routing, contracts, lifecycle and integrations, and where it fits.", .date = "2026-12-25", .minutes = 8, .topic = "web-framework" },
+    .{ .slug = "kokow-explicit-http-routing", .title = "How KokoW Makes HTTP Routing Explicit", .description = "Learn how KokoW validates routes, resolves precedence, handles methods and keeps HTTP routing explicit as applications grow.", .date = "2026-12-25", .minutes = 10, .topic = "web-framework" },
+    .{ .slug = "contract-first-apis-with-kokow", .title = "Contract-First APIs with KokoW and Koko IDL", .description = "How KokoW and Koko IDL separate service contracts, HTTP mapping and generated clients without coupling the runtime to a frontend.", .date = "2026-12-25", .minutes = 10, .topic = "idl" },
+    .{ .slug = "native-web-assets-and-server-rendering", .title = "Native Web Assets and Server-Rendered HTML with KokoW", .description = "Explore server-rendered HTML, explicit asset manifests and technical SEO in a native KokoW web application.", .date = "2026-12-25", .minutes = 9, .topic = "web-framework" },
+    .{ .slug = "lifecycle-and-resource-ownership-in-zig", .title = "Lifecycle and Resource Ownership in a Native Zig Server", .description = "Why KokoW treats startup, ownership, shutdown and resource lifetimes as first-class parts of a native web architecture.", .date = "2026-12-25", .minutes = 10, .topic = "web-framework" },
+    .{ .slug = "kokow-database-integrations", .title = "Database Integrations with KokoW: Keep Storage Replaceable", .description = "How KokoW provides a vendor-neutral database boundary for pools, transactions and migrations while keeping storage replaceable.", .date = "2026-12-25", .minutes = 10, .topic = "storage" },
+    .{ .slug = "kokoio-platform-architecture", .title = "The Koko Ecosystem: Architecture Around Stable Platform Boundaries", .description = "A practical guide to how Koko Core, KokoW, KokoB and Koko IDL divide responsibility, integrate through explicit boundaries and remain replaceable.", .date = "2026-12-26", .minutes = 10, .topic = "ecosystem" },
+    .{ .slug = "koko-core-stable-execution-boundary", .title = "Koko Core: Designing a Stable Browser Execution Boundary", .description = "A practical browser-runtime guide to sessions, navigation, extraction, capability status and failure ownership in Koko Core.", .date = "2026-12-26", .minutes = 10, .topic = "core" },
+    .{ .slug = "kokow-native-web-platform-boundaries", .title = "KokoW: Native Web Applications Without Framework Lock-In", .description = "A practical KokoW guide to explicit routing, server rendering, lifecycle ownership and replaceable native web integrations.", .date = "2026-12-26", .minutes = 10, .topic = "web-framework" },
+    .{ .slug = "kokob-versioned-storage-platform-boundary", .title = "KokoB: Versioned Storage as a Durable Platform Boundary", .description = "A practical KokoB guide to logical objects, immutable revisions, snapshots, chunk reuse and recovery without storage-layout coupling.", .date = "2026-12-26", .minutes = 10, .topic = "storage" },
+    .{ .slug = "koko-idl-contracts-without-runtime-coupling", .title = "Koko IDL: Contracts Without Coupling the Runtime to Code Generation", .description = "A practical Koko IDL guide to parsing, semantic validation, canonical IR, generated projections and runtime adapter boundaries.", .date = "2026-12-26", .minutes = 10, .topic = "idl" },
 };
 
 pub fn topicIndex(slug: []const u8) ?usize {
     for (topics, 0..) |topic, i| {
+        if (std.mem.eql(u8, topic.slug, slug)) return i;
+    }
+    return null;
+}
+
+pub fn legacyTopicIndex(slug: []const u8) ?usize {
+    for (legacy_topics, 0..) |topic, i| {
         if (std.mem.eql(u8, topic.slug, slug)) return i;
     }
     return null;

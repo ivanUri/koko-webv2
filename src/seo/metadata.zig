@@ -26,7 +26,7 @@ const page_entries = [_]Metadata{
     .{ .path = "/", .title = "Koko — Native infrastructure for the web", .description = "Explore the Koko ecosystem: native web execution, applications, storage, interface contracts, and engineering projects built around Zig.", .kind = .website, .indexable = true },
     .{ .path = "/ecosystem", .title = "Ecosystem | Koko", .description = "Explore the Koko projects, from Core, KokoW, KokoB and Koko IDL to developer tools, libraries, applications and research.", .kind = .collection, .indexable = true },
     .{ .path = "/architecture", .title = "Architecture | Koko", .description = "Learn how Koko’s execution runtime, native web framework, versioned storage and interface contracts fit together.", .kind = .website, .indexable = true },
-    .{ .path = "/blog", .title = "Engineering Blog | Koko", .description = "Evergreen engineering notes on KokoW, native web infrastructure, typed contracts and the Koko ecosystem.", .kind = .collection, .indexable = true },
+    .{ .path = "/blog", .title = "Engineering Blog | Koko", .description = "Engineering notes across Koko Core, KokoW, KokoB, Koko IDL and the wider Koko ecosystem.", .kind = .collection, .indexable = true },
     .{ .path = "/docs", .title = "Documentation | Koko", .description = "Explore documentation for each Koko ecosystem project, including native infrastructure, SDK guides, libraries and repository documentation.", .kind = .collection, .indexable = true },
     .{ .path = "/docs/projects/core", .title = "Koko Core Documentation | Koko", .description = "Browser runtime guides, CDP and MCP integration, architecture, benchmarks and native development workflows for Koko Core.", .kind = .collection, .indexable = true },
     .{ .path = "/docs/projects/sdk", .title = "Koko SDK Documentation | Koko", .description = "TypeScript SDK quickstarts, browser connections, page locators, extraction APIs and Playwright migration guides.", .kind = .collection, .indexable = true },
@@ -96,10 +96,22 @@ const topic_entries = blk: {
     var result: [journal.topics.len]Metadata = undefined;
     for (journal.topics, 0..) |topic, i| result[i] = .{
         .path = "/blog/category/" ++ topic.slug,
-        .title = topic.label ++ " — Engineering Blog | Koko",
+        .title = topic.label ++ " — Archived Engineering Blog | Koko",
         .description = topic.description,
         .kind = .collection,
         .indexable = journal.countIn(topic.slug) != 0,
+    };
+    break :blk result;
+};
+
+const legacy_topic_entries = blk: {
+    var result: [journal.legacy_topics.len]Metadata = undefined;
+    for (journal.legacy_topics, 0..) |topic, i| result[i] = .{
+        .path = "/blog/category/" ++ topic.slug,
+        .title = topic.label ++ " — Engineering Blog | Koko",
+        .description = topic.description,
+        .kind = .collection,
+        .indexable = false,
     };
     break :blk result;
 };
@@ -124,7 +136,7 @@ const project_entries = blk: {
     break :blk result;
 };
 
-pub const entries = page_entries ++ post_entries ++ topic_entries ++ project_entries;
+pub const entries = page_entries ++ post_entries ++ topic_entries ++ legacy_topic_entries ++ project_entries;
 
 pub const not_found: Metadata = .{
     .path = "",
@@ -168,5 +180,6 @@ test "SEO metadata paths and titles are unique and article dates are sourced" {
     try std.testing.expect(lookup("/projects/core") == null);
     try std.testing.expect(lookup("/core") != null);
     try std.testing.expect(!canIndex(not_found, true));
+    try std.testing.expect(canIndex(lookup("/blog/category/web-framework").?, true));
     try std.testing.expect(!canIndex(lookup("/blog/category/research").?, true));
 }

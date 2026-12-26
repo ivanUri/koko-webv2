@@ -1,0 +1,103 @@
+<article class="blog-content" aria-labelledby="core-boundary-title">
+  <a href="/blog">Engineering notes</a>
+  <p class="article-kicker">Koko Core · Browser runtime</p>
+  <h1 id="core-boundary-title">Koko Core: Designing a Stable Browser Execution Boundary</h1>
+  <p class="lead">How to run browser sessions, navigation and extraction without coupling application code to the engine underneath.</p>
+  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
+
+  <aside class="article-answer" aria-label="Short answer">
+    <strong>Short answer:</strong> Koko Core should expose observable browser capabilities—sessions, navigation, JavaScript execution and extraction—while hiding scheduler, renderer, bridge and process details. Applications then own the workflow and policy, not the mechanics of browser execution.
+  </aside>
+  <ul class="article-takeaways">
+    <li>A <strong>session</strong> is the unit of isolation for cookies, storage, pages and lifecycle.</li>
+    <li>A browser <strong>protocol</strong> is a transport adapter, not the complete platform model.</li>
+    <li>Extraction belongs above execution so crawlers, agents and debugging tools can choose different result policies.</li>
+  </ul>
+
+  <h2 id="problem">The practical problem: browser details leak into product code</h2>
+  <p>A page-capture service often starts with one simple task: open a URL and return its title. It becomes harder when the page requires JavaScript, a persistent profile, a bounded timeout, evidence for the result and cleanup after a failed navigation.</p>
+  <p>Without a stable execution boundary, the service starts depending on private details. A handler keeps a page object beyond its valid lifetime. A retry policy assumes one scheduler implementation. An extraction feature imports protocol-specific identifiers. A browser process is left alive when a request is cancelled.</p>
+  <p>The correct separation is straightforward: Core owns the mechanics of executing web content; the application owns which pages to visit, what data to trust, how to retry and where to store the result.</p>
+
+  <h2 id="workflow">A real workflow: capture a dynamic page</h2>
+  <p>The Koko quickstart uses the SDK to launch or connect to a runtime, create a page and wait for the document to reach a useful state. The same sequence is a good boundary test because every step has an observable input and output.</p>
+  <figure class="article-flow" aria-label="Koko Core browser capture workflow">
+    <figcaption>Browser execution from process startup to extracted result</figcaption>
+    <ol>
+      <li>Launch a Koko runtime or connect to an existing CDP endpoint.</li>
+      <li>Create a page in an isolated browser context.</li>
+      <li>Navigate to an authorized URL and wait for <code>domcontentloaded</code>.</li>
+      <li>Run an extraction operation such as title, markdown or structured data.</li>
+      <li>Close the launched process or browser connection according to the owner.</li>
+    </ol>
+  </figure>
+  <p>Core can change how a process, session or protocol message is implemented. The application should still receive a clear navigation result, an extraction result or an explicit failure.</p>
+
+  <h2 id="example">Minimal executable example</h2>
+  <p>This example follows the repository quickstart. It is intentionally small: the application gets a page title and closes the process without reaching into browser internals.</p>
+  <pre><code class="language-typescript">import { Browser } from "koko-sdk";
+
+const launched = await Browser.launch({
+  binary: "/path/to/koko",
+});
+
+const page = await launched.browser.newPage();
+await page.goto("https://example.com", { waitUntil: "domcontentloaded" });
+console.log(await page.title());
+
+await launched.close();</code></pre>
+  <p class="article-note"><strong>Expected output:</strong> the page title is printed, for example <code>Example Domain</code>. The exact title depends on the authorized target; the important contract is that navigation completes before extraction and the launched owner is closed.</p>
+  <p>If a runtime is already running, the connection boundary changes but the page workflow remains recognizable:</p>
+  <pre><code class="language-typescript">const browser = await Browser.connect("http://127.0.0.1:9222");
+const page = await browser.newPage();
+await page.goto("https://example.com");
+console.log(await page.title());
+await browser.close();</code></pre>
+
+  <h2 id="sessions">Why sessions are the unit of isolation</h2>
+  <p>A session groups the state that must not unexpectedly cross a workflow boundary: cookies, storage, permissions, pages, init scripts and the resources attached to a run. Isolation is useful for privacy, but it is also essential for reproducibility. A failed capture should not leave a later capture with the wrong cookie jar or document state.</p>
+  <p>Session ownership also defines cleanup. If an application launches the browser, it owns the launched process. If it connects to a shared server, it should close its connection without assuming that it owns the server. The boundary must make that difference visible in the calling code.</p>
+
+  <h2 id="observability">Observe semantic events, not engine internals</h2>
+  <p>Navigation produces a sequence: a request starts, responses arrive, scripts execute and the document may be replaced. A consumer needs useful signals such as “navigation completed”, “document was replaced”, “evaluation returned” or “extraction failed”. It should not need private object addresses or event-loop state codes.</p>
+  <p>Semantic events make debugging and AI workflows more reliable. A crawler can record the URL, wait condition and extraction result. An agent can distinguish a missing element from a page that never became ready. A service can attach evidence to the result without storing an unbounded engine trace.</p>
+  <p>The repository’s agent APIs demonstrate this separation: markdown, semantic trees, structured data and form detection are consumer-facing extraction operations. They are more useful than exposing raw DOM plumbing to every caller.</p>
+
+  <h2 id="capabilities">Make capability status honest</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Capability state</th><th>What the caller should know</th><th>Safe response</th></tr></thead>
+      <tbody>
+        <tr><td>Supported</td><td>Behavior is available under documented conditions.</td><td>Continue and record the result.</td></tr>
+        <tr><td>Partial</td><td>Some pages, protocols or options remain limited.</td><td>Check the limitation before trusting the result.</td></tr>
+        <tr><td>Unavailable</td><td>The runtime cannot provide the operation.</td><td>Fallback, skip, or report capability mismatch.</td></tr>
+        <tr><td>Experimental</td><td>Behavior may change between revisions.</td><td>Pin the version and keep a compatibility test.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>An API method existing is not proof that the feature is complete. Explicit capability status prevents an agent or crawler from treating a plausible but incomplete result as verified data.</p>
+
+  <h2 id="failure-modes">Failure modes and ownership</h2>
+  <ul class="article-checklist">
+    <li>Navigation times out: return a bounded error and release page-owned resources.</li>
+    <li>The document changes while a handle is used: identify the lifetime failure instead of returning stale data.</li>
+    <li>JavaScript evaluation fails: keep the browser session usable only if the runtime guarantees it is safe.</li>
+    <li>Extraction is partial: mark the result as incomplete rather than silently returning a successful-looking object.</li>
+    <li>The request is cancelled: stop waiting work without destroying a session owned by another workflow.</li>
+  </ul>
+
+  <h2 id="tradeoffs">When to use Core directly</h2>
+  <p>Use Koko Core directly when the product is a crawler, browser automation worker, evidence collector or agent runtime. Use KokoW around Core when the browser capability must be exposed through an HTTP application, server-rendered UI or contract-first service.</p>
+  <p>Do not put product-specific extraction policy in the runtime merely because the runtime can access the page. The same browser session can support markdown for one consumer, a semantic tree for another and a structured evidence record for a third.</p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="article-faq">
+    <details><summary>Does Koko Core replace the application workflow?</summary><p>No. Core executes web content and exposes browser capabilities. The application still owns URL selection, authorization, retry policy, extraction schema and persistence.</p></details>
+    <details><summary>Why use Browser.launch instead of starting a server manually?</summary><p>Browser.launch keeps process ownership and connection setup together for a script or test. Browser.connect is better when a shared CDP server already exists.</p></details>
+    <details><summary>Is CDP the public architecture of Core?</summary><p>CDP is an important transport, but a transport should not define every platform invariant. The durable model is the operation, its ownership, result and failure behavior.</p></details>
+    <details><summary>What should an agent store after extraction?</summary><p>Store the requested URL, readiness condition, extraction method, result status and evidence needed to verify the answer. Avoid storing private engine state that cannot be replayed or interpreted later.</p></details>
+  </div>
+
+  <h2 id="next-step">Next step</h2>
+  <p>Start with the <a href="/docs/quickstart">Koko quickstart</a>, then compare the browser boundary with <a href="/blog/kokow-native-web-platform-boundaries">KokoW’s native web boundary</a> and the <a href="/blog/kokoio-platform-architecture">Koko ecosystem architecture</a>. For agent-oriented extraction, read the <a href="/docs/agent-apis">agent extraction API guide</a>.</p>
+</article>

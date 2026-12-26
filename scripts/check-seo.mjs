@@ -12,8 +12,16 @@ const existingProjects = [
     "websocket", "mcp", "markdown", "v8", "watch", "captcha",
 ].map(slug => `/projects/${slug}`);
 const coreAlias = "/projects/core";
-const emptyTopics = new Set(["bug-stories", "captcha-detection", "fingerprint", "performance", "sdk", "browser-engine", "automation", "research", "dev-story"].map(slug => `/blog/category/${slug}`));
+const activeTopics = ["ecosystem", "core", "web-framework", "storage", "idl", "tools"].map(slug => `/blog/category/${slug}`);
+const emptyTopics = new Set(["tools", "kokow", "bug-stories", "captcha-detection", "fingerprint", "performance", "sdk", "browser-engine", "automation", "research", "dev-story"].map(slug => `/blog/category/${slug}`));
 const articlePaths = new Set(manifest.routes.filter(path => /^\/blog\/(?!category\/)[^/]+$/.test(path)));
+const practicalArticlePaths = new Set([
+    "/blog/kokoio-platform-architecture",
+    "/blog/koko-core-stable-execution-boundary",
+    "/blog/kokow-native-web-platform-boundaries",
+    "/blog/kokob-versioned-storage-platform-boundary",
+    "/blog/koko-idl-contracts-without-runtime-coupling",
+]);
 const executable = process.env.KOKO_WEB_BINARY || (process.platform === "win32" ? "zig-out/bin/koko-web.exe" : "zig-out/bin/koko-web");
 const warnings = new Set();
 
@@ -102,7 +110,7 @@ function checkHead(html, response, path, production, titleSeen, articleDates) {
     assert.equal(containsNoindex(response.headers.get("x-robots-tag")), shouldNoindex, context + " HTTP noindex policy");
 
     const csp = response.headers.get("content-security-policy") || "";
-    assert.match(csp, /(?:^|; )connect-src 'self'(?:;|$)/, context + " same-origin discovery fetch");
+    assert.match(csp, /(?:^|; )connect-src 'self'(?:\s[^;]+)?(?:;|$)/, context + " same-origin discovery fetch");
     assert.match(csp, /(?:^|; )default-src 'none'(?:;|$)/, context + " restrictive CSP");
     assert.equal(Boolean(response.headers.get("link")?.includes('rel="ard"')), production && !shouldNoindex, context + " ARD discovery link");
 
@@ -198,7 +206,7 @@ async function run(production, port) {
         });
         for (const path of existingProjects) assert.ok(dynamicProjectPaths.includes(path), label + " lost project registry path: " + path);
 
-        const paths = [...new Set([...manifest.routes, ...existingProjects, ...dynamicProjectPaths, "/docs/projects/core", "/docs/projects/sdk"])].filter(path => path !== coreAlias).sort();
+        const paths = [...new Set([...manifest.routes, ...activeTopics, ...existingProjects, ...dynamicProjectPaths, "/docs/projects/core", "/docs/projects/sdk"])].filter(path => path !== coreAlias).sort();
         const expected = new Set(paths);
         const indexed = new Set(paths.filter(path => !emptyTopics.has(path)));
         const registered = new Set([...paths, coreAlias, "/api/v1/projects", "/health", "/sitemap.xml", "/robots.txt", "/feed.xml", "/llms.txt", "/opengraph-image"]);
@@ -210,6 +218,16 @@ async function run(production, port) {
             assert.equal(response.status, 200, `${label} ${path}: HTML status`);
             assert.match(response.headers.get("content-type") || "", /text\/html/i, `${label} ${path}: HTML content type`);
             checkHead(text, response, path, production, titleSeen, articleDates);
+            if (practicalArticlePaths.has(path)) {
+                for (const marker of [
+                    'class="article-answer"',
+                    'class="article-takeaways"',
+                    'class="article-flow"',
+                    'class="article-checklist"',
+                    'class="article-faq"',
+                ]) assert.match(text, new RegExp(marker), `${label} ${path}: missing practical article block ${marker}`);
+                assert.match(text, /class="article-output"|class="language-(?:zig|typescript|webidl|shell|text)"/, `${label} ${path}: missing executable or architecture example`);
+            }
             if (production) checkKnownLinks(text, path, registered);
         }
 
@@ -336,6 +354,14 @@ async function run(production, port) {
         const queryHead = query.text.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] || "";
         const queryCanonical = only(tags(queryHead, "link").filter(tag => (tag.get("rel") || "").toLowerCase() === "canonical").map(tag => tag.get("href")), label + " query canonical");
         assert.equal(queryCanonical, canonicalOrigin + "/docs", label + " query parameter canonical");
+
+        const pageTwo = await fetchText(origin, "/blog?page=2");
+        assert.equal(pageTwo.response.status, 200, label + " blog pagination page 2");
+        assert.equal((pageTwo.text.match(/class="journal-post"/g) || []).length, 5, label + " blog pagination page size");
+        assert.match(pageTwo.text, /Page 2 of 2/, label + " blog pagination label");
+        assert.match(pageTwo.text, /href="\/blog" rel="prev"/, label + " blog pagination previous link");
+        const invalidPage = await fetchText(origin, "/blog?page=999");
+        assert.equal(invalidPage.response.status, 404, label + " invalid blog pagination page");
 
         const slash = await fetchText(origin, "/docs/");
         assert.equal(slash.response.status, 308, label + " trailing slash redirect");

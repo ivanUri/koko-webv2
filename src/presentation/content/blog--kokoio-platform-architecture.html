@@ -1,0 +1,102 @@
+<article class="blog-content" aria-labelledby="kokoio-architecture-title">
+  <a href="/blog">Engineering notes</a>
+  <p class="article-kicker">Koko ecosystem · Platform architecture</p>
+  <h1 id="kokoio-architecture-title">The Koko Ecosystem: Architecture Around Stable Platform Boundaries</h1>
+  <p class="lead">How Koko Core, KokoW, KokoB and Koko IDL work together without forcing every application to depend on one implementation.</p>
+  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
+
+  <aside class="article-answer" aria-label="Short answer">
+    <strong>Short answer:</strong> Koko separates browser execution, web application delivery, versioned storage and typed contracts into independent boundaries. The practical benefit is that an application can replace a runtime detail, storage adapter or generated projection without rewriting every other layer.
+  </aside>
+  <ul class="article-takeaways">
+    <li><strong>Koko Core</strong> owns browser sessions, navigation, JavaScript execution and extraction primitives.</li>
+    <li><strong>KokoW</strong> owns HTTP routes, responses, server-rendered pages and application lifecycle.</li>
+    <li><strong>KokoB and Koko IDL</strong> own durable history and portable contracts without becoming hidden dependencies of the runtime.</li>
+  </ul>
+
+  <h2 id="problem">The practical problem: one change crosses every layer</h2>
+  <p>Imagine a service that captures a JavaScript-rendered page, exposes the capture through an HTTP API and keeps every revision for later comparison. A browser runtime is needed to execute the page. A web boundary is needed to accept requests. Storage is needed to preserve history. A contract is needed so another team can consume the API.</p>
+  <p>The system becomes fragile when those concerns are mixed. The HTTP handler starts knowing browser object lifetimes. The browser worker writes directly into a storage pack. The generated client imports compiler internals. A storage migration changes the route response. Each local change becomes a release across the entire product.</p>
+  <p>The fix is not to remove integration. The fix is to make the integration explicit and assign one owner to every responsibility.</p>
+
+  <h2 id="responsibilities">What each Koko project owns</h2>
+  <p>A repository boundary says where code is stored. A platform boundary says which behavior a component is responsible for and what it promises to consumers.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Project</th><th>Owns</th><th>Does not own</th></tr></thead>
+      <tbody>
+        <tr><td>Koko Core</td><td>Browser execution, sessions, documents, navigation and extraction primitives.</td><td>Product-specific HTTP policy or storage schema.</td></tr>
+        <tr><td>KokoW</td><td>HTTP transport, routing, middleware, rendering, assets and lifecycle.</td><td>Browser engine internals or a mandatory database.</td></tr>
+        <tr><td>KokoB</td><td>Content identity, revisions, snapshots, history and recovery boundaries.</td><td>HTTP semantics or application authorization.</td></tr>
+        <tr><td>Koko IDL</td><td>Contract parsing, validation, canonical IR and generated projections.</td><td>Runtime execution or engine-specific lifetime policy.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The names and implementations can evolve. The ownership rules are the durable part. A good integration is one where a consumer needs the boundary, not the private representation behind it.</p>
+
+  <h2 id="workflow">A concrete workflow: versioned web captures</h2>
+  <p>Consider a request to capture a page and publish the result:</p>
+  <figure class="article-flow" aria-label="Koko capture workflow">
+    <figcaption>One request crosses four explicit boundaries</figcaption>
+    <ol>
+      <li><strong>KokoW</strong> validates <code>POST /captures</code> and creates the application command.</li>
+      <li><strong>Koko Core</strong> launches or reuses a browser session, navigates to the authorized URL and returns an extraction result.</li>
+      <li><strong>KokoB</strong> stores the result as a new revision while reusing unchanged content.</li>
+      <li><strong>Koko IDL</strong> defines the command and response shape consumed by the client.</li>
+    </ol>
+  </figure>
+  <p>The handler does not need to know how a browser process schedules JavaScript. The browser worker does not need to know how an HTTP response is serialized. The storage engine does not need to know whether the caller arrived through HTTP, a job queue or a command line tool.</p>
+
+  <h2 id="boundary-example">Architecture sketch and observable output</h2>
+  <p>The following sketch is intentionally expressed in terms of messages, not concrete internal types. That keeps the example useful if the implementation changes later.</p>
+  <pre><code class="language-text">POST /captures
+  → CaptureCommand { url, session }
+  → Koko Core: navigation + extraction
+  → CaptureResult { title, content, evidence }
+  → KokoB: revision 0007
+  → HTTP 201 { id, revision, status }</code></pre>
+  <p>For a successful request, the observable result should answer four questions: which logical capture was updated, which revision was created, whether the browser operation completed, and where the caller can retrieve the result. Internal handles, chunk addresses and event-loop details should stay behind their owning boundaries.</p>
+
+  <h2 id="control-data">Separate preparation from request traffic</h2>
+  <p>Build-time and startup-time checks form a control plane. Request handling forms a data plane. The control plane can validate contracts, prepare route tables, select integrations and verify required capabilities before traffic is admitted.</p>
+  <p>This distinction changes failure behavior. An invalid contract is a preparation error. An unavailable browser capability is an explicit capability failure. A storage provider that cannot open its journal fails startup. These failures are easier to diagnose than a generic request error discovered several layers later.</p>
+  <p>Optional integrations are part of this design. A static KokoW page should not need KokoB. A browser extraction worker should not need KokoW. A service using hand-written types should not carry the IDL compiler into production just to serve a request.</p>
+
+  <h2 id="tradeoffs">What changes and what stays stable?</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>May change</th><th>Should remain observable</th></tr></thead>
+      <tbody>
+        <tr><td>Browser scheduler, parser or bridge</td><td>Session isolation, navigation result and capability errors.</td></tr>
+        <tr><td>Route index or template implementation</td><td>HTTP method, path, status and response contract.</td></tr>
+        <tr><td>Storage pack, index or chunk layout</td><td>Logical identity, revision history and recovery semantics.</td></tr>
+        <tr><td>Compiler backend or generated language target</td><td>Contract meaning, compatibility rules and diagnostics.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>This is the trade-off: boundaries require explicit translation and tests. That adds a little design work at integration points, but it prevents private implementation details from becoming accidental public APIs.</p>
+
+  <h2 id="failure-modes">Failure modes to test</h2>
+  <ul class="article-checklist">
+    <li>Reject a contract that cannot be validated before the service starts.</li>
+    <li>Return a clear capability error when the browser cannot provide a requested operation.</li>
+    <li>Do not publish a storage revision when extraction failed halfway through.</li>
+    <li>Keep a failed request from leaking a session, lease or request-owned buffer.</li>
+    <li>Verify that replacing one adapter does not change the public HTTP response.</li>
+  </ul>
+
+  <h2 id="when-to-use">When this architecture is useful</h2>
+  <p>Use these boundaries when a product combines browser execution, APIs, durable history or multiple contract consumers. They are especially useful for crawl workers, evidence-backed extraction, versioned archives and native services that must evolve without inheriting a frontend runtime.</p>
+  <p>Do not introduce four projects merely to rename a small script. The boundary is worth its cost when ownership, lifecycle or compatibility needs to remain stable across more than one implementation or consumer.</p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="article-faq">
+    <details><summary>Does KokoW require Koko Core?</summary><p>No. KokoW is the native web application boundary. It can serve pages and APIs without a browser runtime. Koko Core is an optional integration for workflows that need browser execution.</p></details>
+    <details><summary>Does Koko IDL have to run in production?</summary><p>No. Contract parsing and code generation can happen during development or build preparation. The runtime consumes the resulting contract or generated projection.</p></details>
+    <details><summary>Why not let the HTTP handler write directly to KokoB?</summary><p>The application may call a storage service, but the handler should not depend on pack layout, chunk identity or recovery internals. Keeping storage behind a service boundary preserves replaceability and makes failure handling explicit.</p></details>
+    <details><summary>Is this a linear stack?</summary><p>No. The projects form cooperating boundaries. A KokoW service can consume Koko Core and KokoB independently, while Koko IDL can produce projections for more than one transport or runtime.</p></details>
+  </div>
+
+  <h2 id="next-step">Next step</h2>
+  <p>Start with the boundary that owns the problem: read the <a href="/blog/koko-core-stable-execution-boundary">Koko Core execution guide</a> for browser workflows, the <a href="/blog/kokow-native-web-platform-boundaries">KokoW guide</a> for HTTP applications, the <a href="/blog/kokob-versioned-storage-platform-boundary">KokoB guide</a> for history, or the <a href="/blog/koko-idl-contracts-without-runtime-coupling">Koko IDL guide</a> for contracts. The <a href="/ecosystem">Koko ecosystem</a> page shows how those projects are grouped.</p>
+</article>

@@ -1,0 +1,112 @@
+<article class="blog-content" aria-labelledby="kokob-boundary-title">
+  <a href="/blog">Engineering notes</a>
+  <p class="article-kicker">KokoB · Versioned storage</p>
+  <h1 id="kokob-boundary-title">KokoB: Versioned Storage as a Durable Platform Boundary</h1>
+  <p class="lead">How content identity, immutable revisions, snapshots and recovery let an application preserve history without depending on storage layout.</p>
+  <p class="muted">December 26, 2026 · Koko dev · 10 min read</p>
+
+  <aside class="article-answer" aria-label="Short answer">
+    <strong>Short answer:</strong> KokoB separates logical object identity from immutable content and physical storage. Applications can create revisions, inspect history and restore known states while the engine remains free to change chunking, packs, indexes and transaction internals.
+  </aside>
+  <ul class="article-takeaways">
+    <li>A revision records a new state instead of overwriting the previous state.</li>
+    <li>Content addressing and chunk reuse reduce repeated storage for unchanged data.</li>
+    <li>Snapshots and recovery are platform behavior; pack layout is an implementation detail.</li>
+  </ul>
+
+  <h2 id="problem">The practical problem: overwriting destroys useful evidence</h2>
+  <p>Web captures, generated artifacts, documents and datasets often change incrementally. If a service only stores the latest file, it cannot answer which version produced an earlier result, what changed between two captures or whether a bad deployment can be restored safely.</p>
+  <p>A naive solution copies the entire dataset for every change. That preserves history but wastes space and makes recovery slow. Another solution exposes database tables directly to the application. That may be fast to start, but the application becomes coupled to indexes, chunk layout and transaction details that are difficult to migrate.</p>
+  <p>KokoB addresses the boundary problem by making identity and history explicit while keeping the physical representation replaceable.</p>
+
+  <h2 id="model">The storage model in one minute</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Concept</th><th>Meaning</th><th>Why the boundary matters</th></tr></thead>
+      <tbody>
+        <tr><td>Logical object</td><td>The stable name of a document, capture or artifact.</td><td>Callers can refer to the same object across changes.</td></tr>
+        <tr><td>Revision</td><td>An immutable state published at a point in time.</td><td>History remains inspectable and comparable.</td></tr>
+        <tr><td>Content chunk</td><td>Addressable immutable data referenced by manifests.</td><td>Unchanged content can be reused.</td></tr>
+        <tr><td>Snapshot</td><td>A retained view of selected objects and revisions.</td><td>Recovery can target a known state.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The application should ask for “the revision of project/document” or “the snapshot at release 12”. It should not need to know which pack contains a chunk or which index maps a digest to a byte range.</p>
+
+  <h2 id="workflow">A concrete workflow: preserve a changed document</h2>
+  <p>Suppose a crawler stores <code>project/document</code>. The first capture contains sections A, B and C. The next capture changes only B. The durable workflow is:</p>
+  <figure class="article-flow" aria-label="KokoB revision workflow">
+    <figcaption>Revision publication with unchanged content reuse</figcaption>
+    <ol>
+      <li>Read or create the logical object identity.</li>
+      <li>Split the new content into addressable chunks and compare references.</li>
+      <li>Reuse A and C; write the changed B content once.</li>
+      <li>Publish a new immutable revision pointing to A, D and C.</li>
+      <li>Keep the previous revision available for history, comparison or restoration.</li>
+    </ol>
+  </figure>
+  <p>The result is not “the document changed in place”. It is “the logical document now points to a new revision”. That distinction gives the application a reliable audit trail.</p>
+
+  <h2 id="cli-example">Run the documented CLI example</h2>
+  <p>The repository documentation uses a local store, Zig 0.17.1 and an existing <code>input.bin</code> file. These commands show the observable workflow without requiring the application to know the internal pack format.</p>
+  <pre><code class="language-shell">zig build
+./zig-out/bin/kokob version .kokob namespace project
+./zig-out/bin/kokob version .kokob put project document input.bin
+./zig-out/bin/kokob version .kokob history project document</code></pre>
+  <p class="article-note"><strong>Expected result:</strong> the namespace command prepares the logical scope, <code>put</code> publishes a revision for <code>project/document</code>, and <code>history</code> lists the retained revisions. Exact revision identifiers and output formatting depend on the current KokoB build.</p>
+  <p>In an application, the same boundary can be exposed through a service API. The service should return the logical object, revision identifier and operation status. It should not return a promise that the caller can mutate in place.</p>
+
+  <h2 id="transactions">Publication and recovery are separate decisions</h2>
+  <p>Writing chunks is not the same as publishing a revision. A storage engine may need to write content, update an index, append a journal record and then make the new manifest visible. If the process stops halfway through, recovery must know which parts are committed and which are not.</p>
+  <p>This is why transaction and recovery behavior belong to the storage boundary. The application decides whether a failed write should be retried, surfaced to a user or placed in a queue. KokoB decides how its own records become consistent according to the documented durability guarantees.</p>
+  <p>A safe application test should simulate a failure before publication and verify that readers still see the previous revision. It should then verify that a completed publication becomes visible as one coherent state rather than a mixture of old and new references.</p>
+
+  <h2 id="integration">Keep storage replaceable in the application</h2>
+  <pre><code class="language-text">Capture service
+  → authorize logical object
+  → publish immutable revision
+  → return { object, revision, status }
+
+Storage adapter owns:
+  chunking · content index · packs · journal · recovery</code></pre>
+  <p>A KokoW handler can call a storage service after validating the request. A Koko Core worker can publish a capture without knowing whether the storage is local or remote. A reporting tool can read history through a stable query without importing the storage engine’s internal data structures.</p>
+
+  <h2 id="tradeoffs">What KokoB gives up and what it protects</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Decision</th><th>Benefit</th><th>Cost or limitation</th></tr></thead>
+      <tbody>
+        <tr><td>Immutable revisions</td><td>History, comparison and rollback are explicit.</td><td>Applications need a retention policy.</td></tr>
+        <tr><td>Chunk reuse</td><td>Repeated content can avoid duplicate physical writes.</td><td>Chunking and indexing add metadata work.</td></tr>
+        <tr><td>Snapshots</td><td>Restore targets are named and inspectable.</td><td>Snapshots must be retained and tested.</td></tr>
+        <tr><td>Storage boundary</td><td>Application code avoids pack and index coupling.</td><td>Queries and errors need an explicit adapter contract.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Versioned storage is not automatically a backup. A deployment still needs replication, retention, integrity checks and restore drills appropriate to the data. KokoB’s boundary makes those policies possible; it does not choose them for the application.</p>
+
+  <h2 id="failure-modes">Failure modes and operational checklist</h2>
+  <ul class="article-checklist">
+    <li>Do not publish a manifest before all referenced content is durable enough for the declared policy.</li>
+    <li>Reject or quarantine a revision with a missing chunk reference.</li>
+    <li>Keep object identity stable when content changes.</li>
+    <li>Test reading the previous revision after an interrupted write.</li>
+    <li>Verify that restore produces a known state rather than silently selecting the newest state.</li>
+    <li>Do not use the development snapshot as the sole copy of important data.</li>
+  </ul>
+
+  <h2 id="when-to-use">When versioned storage is the right tool</h2>
+  <p>Use a versioned boundary for web archives, generated artifacts, document history, datasets, backups and any workflow where “what did we know at that time?” is a real question.</p>
+  <p>For a disposable cache where only the newest value matters and recovery is handled elsewhere, a simpler store may be better. The extra history model is justified when auditability, comparison or restoration has product value.</p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="article-faq">
+    <details><summary>Does KokoB overwrite existing content?</summary><p>The platform model is based on immutable revisions. A logical object can advance to a new revision, but earlier revisions remain addressable while the retention policy keeps them.</p></details>
+    <details><summary>Is content addressing the same as a backup?</summary><p>No. Content addressing helps identify and reuse immutable content. A backup also needs durability, copies, retention and a tested restore process.</p></details>
+    <details><summary>Should an HTTP handler know the chunk ID?</summary><p>No. The handler should work with logical objects and revision identifiers. Chunk IDs, packs and indexes belong to the storage adapter.</p></details>
+    <details><summary>Can KokoB store browser captures?</summary><p>Yes, a capture service can store serialized HTML, extracted data and evidence as versioned artifacts. Koko Core owns execution; KokoB owns the durable history after the result crosses the storage boundary.</p></details>
+  </div>
+
+  <h2 id="next-step">Next step</h2>
+  <p>Review the <a href="https://github.com/ivanUri/kokob/blob/main/README.md">KokoB documentation</a> and implementation status, then see how <a href="/blog/kokoio-platform-architecture">Koko’s platform boundaries</a> connect versioned storage with <a href="/blog/kokow-native-web-platform-boundaries">KokoW</a> and <a href="/blog/koko-core-stable-execution-boundary">Koko Core</a>.</p>
+</article>
