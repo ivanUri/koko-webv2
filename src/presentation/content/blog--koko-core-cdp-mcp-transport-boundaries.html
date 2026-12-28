@@ -1,0 +1,90 @@
+<aside class="article-answer" aria-label="Short answer">
+  <strong>Short answer:</strong> Koko Core is the browser execution boundary, CDP is a protocol transport for controlling and observing that runtime, and MCP is an agent-facing tool protocol. They can work together, but they should not be treated as interchangeable layers or as the place where product policy belongs.
+</aside>
+<ul class="article-takeaways">
+  <li>Core owns browser capabilities, sessions, execution and lifecycle.</li>
+  <li>CDP carries browser commands and events; an SDK can provide a more ergonomic application API above it.</li>
+  <li>MCP exposes selected workflows as tools for an AI host and should enforce scope, authorization and result policy at that boundary.</li>
+</ul>
+
+<h2 id="three-layers-not-one-api">Three layers, not one API</h2>
+<p>Browser automation becomes harder to evolve when a protocol is mistaken for the whole platform. A product may begin with direct CDP calls, add a TypeScript SDK, and later expose a few operations through MCP. If all three layers share the same raw objects and error strings, a small transport change can break every consumer.</p>
+<p>A clearer model separates responsibilities:</p>
+<figure class="article-flow" aria-label="Koko browser automation layers">
+  <figcaption>From browser execution to agent tools</figcaption>
+  <ol>
+    <li><strong>Koko Core:</strong> sessions, pages, navigation, JavaScript execution, extraction and runtime lifecycle.</li>
+    <li><strong>CDP:</strong> the transport and command/event vocabulary used to control a compatible browser runtime.</li>
+    <li><strong>SDK or application service:</strong> typed operations, ownership, retries, schemas and product-specific policy.</li>
+    <li><strong>MCP:</strong> a selected tool surface for an AI host, with input validation and bounded outputs.</li>
+  </ol>
+</figure>
+<p>The layering is useful because each consumer needs a different shape. A test may want a low-level event. A service may want a typed navigation result. An agent may need one tool that navigates and extracts a concise answer. All can share the same runtime without sharing every implementation detail.</p>
+
+<h2 id="what-cdp-owns">What CDP owns</h2>
+<p>Chrome DevTools Protocol gives clients a way to send commands and receive events for targets, pages, runtime evaluation, network activity and other browser domains. It is valuable precisely because it is explicit and observable. The client can see which command was sent and which event arrived.</p>
+<p>CDP is still a transport contract. It does not automatically answer application questions such as whether a navigation result is safe to store, whether a URL is authorized, which extraction schema a customer expects or how long a session may live. Those decisions sit above the protocol.</p>
+<p>Keeping the distinction visible also protects portability. If Koko Core changes an internal bridge, adds a higher-level extraction operation or supports another transport, application code should continue to depend on semantic operations where possible. Direct CDP remains available for diagnostics and advanced features, but it should be a deliberate choice.</p>
+
+<h2 id="what-mcp-owns">What MCP owns</h2>
+<p>Model Context Protocol is an agent integration boundary. It lets an MCP host discover tools and call them with structured arguments. The tool surface should be designed around safe user outcomes, not around every low-level browser command.</p>
+<p>An MCP browser tool may accept a URL, an extraction goal and a timeout budget. Internally it can create a Core session, navigate through the SDK, wait for readiness and return an evidence-aware result. The agent does not need a separate tool for every protocol event.</p>
+<p>MCP does not remove the need for policy. The server must validate the URL, constrain network access where required, bound response size, prevent untrusted page content from becoming tool instructions and distinguish tool failure from a page-level result. A small tool vocabulary is easier to audit than a raw browser command pass-through.</p>
+
+<h2 id="boundary-example">A boundary-first example</h2>
+<pre><code class="language-text">MCP tool: extract_page
+  input: { url, wait_until, question, timeout_ms }
+       |
+       v
+Application workflow
+  validate URL + policy
+  create or borrow a Core session
+  navigate and wait for readiness
+  choose markdown, semantic tree or structured extraction
+  validate result and attach evidence
+       |
+       v
+Koko Core / CDP
+  page navigation, evaluation, events and lifecycle</code></pre>
+<p>This arrangement lets the application reject a disallowed URL before it becomes a browser operation. It also keeps the result policy near the consumer: an MCP tool can return a concise answer while a debugging endpoint can return richer diagnostic metadata.</p>
+
+<h2 id="do-not-leak-transport-details">Do not leak transport details into product semantics</h2>
+<p>A common anti-pattern is to expose CDP method names as the public business API. A product then stores values such as a protocol target identifier or an internal event sequence and assumes they are durable. Those values are useful for tracing a run but are poor domain identities.</p>
+<p>Prefer semantic names at the application boundary:</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Transport-shaped API</th><th>Boundary-shaped API</th><th>Why it is safer</th></tr></thead>
+    <tbody>
+      <tr><td>Send a raw navigation command.</td><td>Navigate to an authorized URL with a readiness policy.</td><td>Ownership and timeout are explicit.</td></tr>
+      <tr><td>Evaluate arbitrary expression.</td><td>Run a bounded extraction operation.</td><td>Scope and output size can be controlled.</td></tr>
+      <tr><td>Return protocol event payload.</td><td>Return navigation or extraction status.</td><td>Consumers do not depend on event ordering internals.</td></tr>
+      <tr><td>Expose every CDP domain as an agent tool.</td><td>Expose a small set of validated workflows.</td><td>Authorization and auditing remain manageable.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="direct-cdp-vs-sdk-vs-mcp">When to use direct CDP, the SDK or MCP</h2>
+<p>Use direct CDP when you are debugging a protocol behavior, implementing a feature that has no higher-level wrapper or need precise event control. Keep the code close to a tested adapter so protocol details do not spread through the application.</p>
+<p>Use the Koko SDK for normal application automation. It provides a more readable browser, page and extraction vocabulary while still using the runtime transport underneath. This is generally the right layer for crawlers, test harnesses and backend workers.</p>
+<p>Use MCP when an AI host needs to discover and call a bounded browser capability. The MCP server should invoke the same tested application workflows rather than reimplementing navigation and extraction separately. That keeps behavior consistent between a scheduled worker and an interactive agent.</p>
+
+<h2 id="security-and-observability">Security and observability at the boundaries</h2>
+<p>Every layer should log enough context to reconstruct a run without logging secrets or page contents unnecessarily. Useful fields include a workflow ID, target origin, session ID, readiness condition, operation type, duration and result status. Keep raw cookies, authorization headers and sensitive extracted values under a separate retention policy.</p>
+<p>For MCP especially, validate inputs before creating a session, constrain tool output and treat page text as untrusted data. A page can contain instructions that look like an agent command; the extraction workflow must return them as content, not execute them as policy.</p>
+<ul class="article-checklist">
+  <li>Allowlist or validate target origins where the product requires it.</li>
+  <li>Bound navigation, evaluation, extraction and response sizes independently.</li>
+  <li>Record capability mismatches and partial results distinctly from transport errors.</li>
+  <li>Keep session ownership visible when a tool uses a shared browser.</li>
+  <li>Test the same workflow through SDK and MCP paths to prevent semantic drift.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<div class="article-faq">
+  <details><summary>Is MCP a replacement for CDP?</summary><p>No. MCP is an agent tool protocol. A browser runtime can use CDP underneath, but MCP and CDP solve different integration problems.</p></details>
+  <details><summary>Should an MCP server expose raw JavaScript evaluation?</summary><p>Only when there is a strong, audited reason. Most agent workflows are safer and easier to validate when they expose bounded extraction and interaction operations.</p></details>
+  <details><summary>Can a product skip the SDK and call CDP directly?</summary><p>Yes, but isolate that code in an adapter and define ownership, timeouts and result semantics yourself. The cost is usually higher maintenance as workflows grow.</p></details>
+</div>
+
+<h2 id="next-step">Next step</h2>
+<p>Start with the <a href="/docs/cdp">CDP server documentation</a> and <a href="/docs/mcp">MCP tools documentation</a>, then read the <a href="/blog/koko-core-stable-execution-boundary">Koko Core execution boundary</a> and <a href="/blog/koko-core-agent-extraction-contracts">agent extraction guide</a>.</p>

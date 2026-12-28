@@ -1,0 +1,91 @@
+<aside class="article-answer" aria-label="Short answer">
+  <strong>Short answer:</strong> Parsing proves that Koko IDL text follows the grammar; semantic validation proves that the contract means something the generators and runtime can safely use. It resolves names, checks references and type rules, rejects contradictions and reports diagnostics against the original source.
+</aside>
+<ul class="article-takeaways">
+  <li>A syntactically valid interface can still contain unknown names, invalid references or incompatible members.</li>
+  <li>Source spans should survive parsing and lowering so diagnostics point to the contract a developer must fix.</li>
+  <li>Generators should consume a validated semantic model, not guess what an incomplete AST was intended to mean.</li>
+</ul>
+
+<h2 id="syntax-is-only-the-first-gate">Syntax is only the first gate</h2>
+<p>Consider a small WebIDL-like contract:</p>
+<pre><code class="language-webidl">interface Calculator {
+  readonly attribute long count;
+  long add(long a, long b);
+};</code></pre>
+<p>The parser can recognize the interface, attribute and operation. That does not yet prove that <code>long</code> is a supported type, that the member declarations follow the project's rules or that every referenced interface in a larger file exists. A generator that proceeds too early must either emit invalid code or invent fallback behavior.</p>
+<p>Koko IDL's important boundary is therefore not “text in, code out.” It is “source in, validated meaning, then projections.” Each stage can fail for a different reason and should produce a different diagnostic.</p>
+
+<h2 id="semantic-pipeline">The semantic validation pipeline</h2>
+<figure class="article-flow" aria-label="Koko IDL semantic validation pipeline">
+  <figcaption>From source bytes to a generator-ready contract</figcaption>
+  <ol>
+    <li><strong>Scan and parse:</strong> build an AST while retaining names and source spans.</li>
+    <li><strong>Collect symbols:</strong> register interfaces, types, operations and members in a known namespace.</li>
+    <li><strong>Resolve references:</strong> connect named types and inherited or referenced definitions.</li>
+    <li><strong>Validate invariants:</strong> check duplicates, supported types, member shapes and project compatibility rules.</li>
+    <li><strong>Lower:</strong> create a deterministic canonical representation for generators and adapters.</li>
+  </ol>
+</figure>
+<p>Keeping these phases separate makes the compiler easier to reason about. A missing semicolon is a parser diagnostic. An unknown interface is a name-resolution diagnostic. A duplicate operation is a semantic diagnostic. An unsupported target mapping belongs to generation. Mixing them together produces vague errors and makes future backends harder to add.</p>
+
+<h2 id="symbol-resolution">Symbol resolution turns names into references</h2>
+<p>Names are convenient in source files, but generators need resolved relationships. When a member refers to <code>User</code>, the compiler must determine which definition that name denotes, whether it is visible in the current scope and whether its use is allowed in that position.</p>
+<p>A useful resolver creates a symbol table before validating every member. This avoids order-dependent behavior: a type should not be invalid merely because its definition appears later in the file. It also gives diagnostics a stable place to report both the use site and, when available, the definition that was found.</p>
+<pre><code class="language-text">source member: User owner
+       |
+       v
+symbol table: User -> interface declaration at line 1
+       |
+       v
+validated reference: owner: Interface(User)</code></pre>
+<p>If no symbol exists, generation must stop before emitting a partial contract. An unresolved reference is not a runtime default; it is a contract authoring error.</p>
+
+<h2 id="type-and-member-rules">Type and member rules</h2>
+<p>Semantic validation should check the rules that grammar alone cannot express. Examples include whether an attribute type is supported, whether an operation has duplicate parameter names, whether a readonly member is assigned by a generated adapter and whether an inheritance relationship is legal.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Validation area</th><th>Question</th><th>Failure example</th></tr></thead>
+    <tbody>
+      <tr><td>Names</td><td>Does each referenced symbol resolve?</td><td>Operation returns an undeclared type.</td></tr>
+      <tr><td>Uniqueness</td><td>Is each definition or member unambiguous?</td><td>Two operations have the same signature.</td></tr>
+      <tr><td>Types</td><td>Is the type allowed in this position and target?</td><td>A backend cannot represent a required value.</td></tr>
+      <tr><td>Ownership</td><td>Does readonly or lifecycle metadata agree with the adapter?</td><td>Generated code attempts to write a readonly attribute.</td></tr>
+      <tr><td>Compatibility</td><td>Does the change respect the project's versioning policy?</td><td>A required field is removed without a major contract change.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The exact rules depend on the supported IDL subset, but the principle is stable: validate the meaning before asking any backend to map it.</p>
+
+<h2 id="diagnostics-that-help">Diagnostics should help fix the source</h2>
+<p>A compiler message such as “invalid contract” is technically true and operationally weak. A useful diagnostic identifies the source location, the rule that failed and the next action. When resolution fails, it can suggest nearby symbols or show the definition site for a conflicting name.</p>
+<pre><code class="language-text">contracts/catalog.idl:12:18: error: unknown type 'Pric'
+  hint: did you mean 'Price'?
+  note: generated projections were not written</code></pre>
+<p>Source-backed spans are especially important after lowering. The canonical representation should retain enough origin information that a generator error can point back to the declaration that caused it. Developers should not have to inspect a generated Zig file to discover which IDL member was wrong.</p>
+<p>Diagnostics also need bounded output. A malformed file should not produce an unbounded cascade of repeated errors. Prefer one primary error with a small number of related notes, then make the next compilation reveal the next independent issue.</p>
+
+<h2 id="validated-model-before-generation">Why generation must consume validated meaning</h2>
+<p>Generating directly from an AST couples every backend to parser internals and forces each backend to reimplement semantic checks. That approach looks fast at first but creates drift: Zig generation accepts a shape that OpenAPI generation rejects, and a TypeScript client receives a different interpretation of the same source.</p>
+<p>A canonical intermediate representation gives all projections the same resolved input. The IR can describe interfaces, members, types, references, optionality and source information without exposing scanner tokens or parser recovery details. Backends then focus on their target concerns: Zig declarations, HTTP mappings, OpenAPI documents or TypeScript SDK types.</p>
+<p>Validation should happen before the IR is considered ready. An incomplete IR can exist internally while a compiler recovers from errors, but it should never be handed to a release generator as if it were a valid contract.</p>
+
+<h2 id="testing-validation">Tests for semantic validation</h2>
+<ul class="article-checklist">
+  <li>Accept valid contracts regardless of declaration order when the language permits forward references.</li>
+  <li>Reject unknown names and report the use site with a source-backed location.</li>
+  <li>Reject duplicate definitions, members or parameter names according to the contract rules.</li>
+  <li>Verify that readonly, optional and required semantics survive lowering.</li>
+  <li>Ensure every supported backend receives the same resolved type meaning.</li>
+  <li>Keep diagnostics deterministic so CI output and editor integrations remain stable.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<div class="article-faq">
+  <details><summary>Why not let generated code reveal semantic errors?</summary><p>Generated compiler errors are usually farther from the source and vary by backend. Early semantic validation gives one consistent explanation before artifacts are written.</p></details>
+  <details><summary>Does semantic validation depend on KokoW?</summary><p>No. Koko IDL owns parsing and contract semantics. KokoW can consume validated outputs and own its versioned HTTP mapping adapter independently.</p></details>
+  <details><summary>Can a compiler recover after one semantic error?</summary><p>It can report additional independent diagnostics, but it should not emit a release artifact from an unresolved or contradictory contract.</p></details>
+</div>
+
+<h2 id="next-step">Next step</h2>
+<p>Compare this validation stage with the <a href="/blog/koko-idl-contracts-without-runtime-coupling">Koko IDL contract pipeline</a>, then read about <a href="/blog/koko-idl-generated-artifacts-versioning">reproducible generated artifacts</a> and the <a href="/projects/idl">Koko IDL project</a>.</p>

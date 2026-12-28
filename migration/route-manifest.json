@@ -46,6 +46,11 @@
     "/blog/kokow-native-web-platform-boundaries",
     "/blog/kokob-versioned-storage-platform-boundary",
     "/blog/koko-idl-contracts-without-runtime-coupling",
+    "/blog/koko-core-session-isolation-lifecycle",
+    "/blog/koko-core-agent-extraction-contracts",
+    "/blog/koko-core-cdp-mcp-transport-boundaries",
+    "/blog/koko-idl-semantic-validation",
+    "/blog/koko-idl-generated-artifacts-versioning",
     "/blog/category/kokow",
     "/blog/category/bug-stories",
     "/blog/category/captcha-detection",
@@ -69,7 +74,7 @@
     "/compatibility"
   ],
   "docs": 26,
-  "posts": 11,
+  "posts": 16,
   "categories": 10,
   "compatibilityRows": 1204
 }

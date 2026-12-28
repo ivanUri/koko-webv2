@@ -1,0 +1,81 @@
+<aside class="article-answer" aria-label="Short answer">
+  <strong>Short answer:</strong> Koko IDL artifacts are part of the build contract, not disposable build output. Pin the compiler, generate from reviewed inputs, verify deterministic output and apply an explicit compatibility policy when publishing Zig, OpenAPI or TypeScript projections.
+</aside>
+<ul class="article-takeaways">
+  <li>A compiler version and generated artifacts must move together through review.</li>
+  <li>Determinism makes generated files reviewable, cacheable and safe to verify in CI.</li>
+  <li>Runtime code should consume a prepared artifact and compatibility-check it; it should not compile IDL during request handling.</li>
+</ul>
+
+<h2 id="generated-code-is-a-release-input">Generated code is a release input</h2>
+<p>Generated files are often treated as temporary output because they can be recreated from source. In a contract-first system, that view is incomplete. The generated Zig contract, HTTP mapping, OpenAPI document or TypeScript SDK is the exact projection that a consumer builds and ships.</p>
+<p>If the compiler changes while the source remains the same, the projection can change too. A helper type may be added, a nullable field may map differently or an operation may gain a new response shape. The application may still compile, but consumers can drift unless the compiler identity and generated diff are visible.</p>
+<p>KokoW's architecture keeps Koko IDL as an external build-time dependency. That is a strong boundary: KokoW does not duplicate IDL semantics, and the production runtime does not carry compiler code merely to serve requests. The trade-off is that the build must manage the dependency and artifacts deliberately.</p>
+
+<h2 id="pin-the-compiler">Pin the compiler and inputs</h2>
+<p>A reproducible build starts with identities that can be checked out again. Pin the Koko IDL revision or package identity used by the project, record the Zig toolchain expected by the repository and keep the contract inputs in version control. Avoid depending on a dirty sibling checkout or a moving branch for release generation.</p>
+<p>Pinning is not distrust of the compiler; it is a way to make changes reviewable. When a project intentionally upgrades Koko IDL, the pull request can show the compiler change, regenerated files and compatibility impact as one unit.</p>
+<pre><code class="language-text">contract source + HTTP mapping
+            |
+            v
+pinned Koko IDL compiler + pinned toolchain
+            |
+            v
+Zig contract / HTTP adapter / OpenAPI / TypeScript SDK
+            |
+            v
+reviewed application build</code></pre>
+
+<h2 id="deterministic-generation">What deterministic generation means</h2>
+<p>Running the generator twice with the same source, compiler and configuration should produce byte-for-byte equivalent artifacts, or a documented equivalent if a format intentionally contains unstable metadata. Determinism is valuable because it turns regeneration into a check rather than a guessing exercise.</p>
+<p>Typical sources of accidental drift include unordered symbol iteration, timestamps, environment-dependent paths, platform-specific line endings and a generator that emits definitions in discovery order. A contract compiler should sort where the language does not promise order, normalize formatting and keep build metadata out of semantic artifacts unless it is explicitly controlled.</p>
+<p>A practical CI check can generate into a temporary directory, compare the result with committed files and fail if there is a diff. A second generation pass can compare hashes to detect nondeterministic output even when the committed files were updated.</p>
+
+<h2 id="review-the-artifact-diff">Review the generated diff</h2>
+<p>Generated diffs are not noise when they are the public projection of a contract. Reviewers should ask whether each change follows from the source change and whether its compatibility meaning is understood.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Diff</th><th>Possible meaning</th><th>Review question</th></tr></thead>
+    <tbody>
+      <tr><td>New request or response type</td><td>A contract member or mapping changed.</td><td>Is it additive, required or breaking for existing clients?</td></tr>
+      <tr><td>Changed optionality</td><td>A field's presence guarantee changed.</td><td>Can old consumers safely parse both forms?</td></tr>
+      <tr><td>New compiler helper</td><td>Generator implementation changed.</td><td>Is the compiler pin and generated output updated together?</td></tr>
+      <tr><td>Reordered declarations only</td><td>Ordering or determinism changed.</td><td>Can the generator use stable ordering to avoid review noise?</td></tr>
+      <tr><td>OpenAPI/SDK mismatch</td><td>Backends disagree about the same IR.</td><td>Is the semantic model or a backend mapping rule incomplete?</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The goal is not to reject every generated change. It is to prevent a generator upgrade from silently becoming an API change.</p>
+
+<h2 id="compatibility-policy">Version contracts by compatibility, not by file age</h2>
+<p>A contract version should describe what consumers may safely do, not merely when a file was generated. Adding an optional response field can be compatible for some clients. Removing a required operation, narrowing an accepted type or changing an error shape may require a coordinated release.</p>
+<p>Write the policy down before a breaking change arrives. For example, a project may allow additive fields in a minor version, require a major version for removed operations and reject changes that alter the meaning of an existing field without an explicit migration. The exact policy belongs to the project, but the generator and CI should make it enforceable.</p>
+<p>HTTP mappings add another dimension. Koko IDL can describe contract meaning, while KokoW owns the versioned mapping from operations to methods, paths and statuses. A route rename can therefore be a mapping change even when the underlying service operation remains stable.</p>
+
+<h2 id="runtime-does-not-compile">Keep compilation out of the request path</h2>
+<p>Compiling IDL on every request makes startup and failure behavior harder to control. It also expands the production attack surface by placing a parser and generator in a process that should only execute prepared application code.</p>
+<p>The safer flow is to check and generate during development or build preparation, review the artifacts, then ship them with the application. At startup, the runtime can verify an artifact identity or compatibility marker. If the artifact is incompatible with the host adapter, fail before accepting traffic rather than discovering the mismatch after a client call.</p>
+<div class="article-flow" aria-label="Contract release flow">
+  <p><strong>Edit source</strong> &rarr; <strong>check semantics</strong> &rarr; <strong>generate projections</strong> &rarr; <strong>compare and review diff</strong> &rarr; <strong>run compatibility tests</strong> &rarr; <strong>ship prepared artifacts</strong></p>
+</div>
+
+<h2 id="ci-checklist">CI checklist for Koko IDL artifacts</h2>
+<ul class="article-checklist">
+  <li>Verify the compiler revision and toolchain are pinned and reviewable.</li>
+  <li>Run semantic checking before generation.</li>
+  <li>Generate contracts, mappings, OpenAPI and SDK output from a clean workspace.</li>
+  <li>Run generation twice and compare hashes or a normalized equivalent.</li>
+  <li>Fail when generated files differ from the committed artifacts.</li>
+  <li>Run compatibility tests for existing consumers and runtime adapters.</li>
+  <li>Publish the source, pin and generated output as one coherent change.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<div class="article-faq">
+  <details><summary>Should generated files be committed?</summary><p>Commit them when downstream builds consume the exact artifacts and reviewability or offline builds matter. If a project intentionally generates them in CI, keep the compiler pin and a drift check so the result remains reproducible.</p></details>
+  <details><summary>Why not always use the latest Koko IDL revision?</summary><p>A moving revision makes a source-only change capable of changing generated APIs. Pinning lets a project upgrade deliberately and review the resulting artifact diff.</p></details>
+  <details><summary>Does a successful compile prove contract compatibility?</summary><p>No. Compilation proves that the current code can be built. Compatibility tests must check existing clients, mappings, generated schemas and runtime adapter assumptions.</p></details>
+</div>
+
+<h2 id="next-step">Next step</h2>
+<p>Read <a href="/blog/koko-idl-semantic-validation">Koko IDL semantic validation</a> for the stage before generation, then compare this release model with <a href="/blog/koko-idl-contracts-without-runtime-coupling">contracts without runtime coupling</a> and KokoW's <a href="/projects/web-framework">contract-first framework overview</a>.</p>

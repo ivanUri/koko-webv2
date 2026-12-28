@@ -1,0 +1,89 @@
+<aside class="article-answer" aria-label="Short answer">
+  <strong>Short answer:</strong> A Koko Core session is the isolation and ownership boundary for a browser workflow. It groups pages and browser state, gives navigation a defined lifetime, and makes cleanup explicit when a task succeeds, fails or is cancelled.
+</aside>
+<ul class="article-takeaways">
+  <li>Session isolation protects cookies, storage, permissions and document state from accidental cross-workflow reuse.</li>
+  <li>The component that creates a browser process or connection must remain clear about what it owns and what it only borrows.</li>
+  <li>Reliable automation treats cancellation and teardown as normal outcomes, not exceptional afterthoughts.</li>
+</ul>
+
+<h2 id="why-session-boundaries-matter">Why browser workflows need a session boundary</h2>
+<p>A browser automation task rarely ends with one request. It may open a page, follow a redirect, execute JavaScript, read a result and then open another page that depends on the same authenticated state. The browser is therefore a stateful execution environment, even when the product feature looks like a stateless API.</p>
+<p>If that state is not grouped into a deliberate session, unrelated work can leak into one another. A crawler may inherit a cookie from an agent task. A test may depend on a service worker left by an earlier test. A page handle may outlive the context that made it valid. These bugs are difficult to reproduce because the visible failure appears far away from the original ownership mistake.</p>
+<p>Koko Core provides a useful conceptual boundary: the application asks for a session and performs browser operations through it; Core owns the mechanics that create pages, connect protocol messages and manage the browser runtime. Product code should not need to know which internal object stores a cookie or schedules a command.</p>
+
+<h2 id="state-that-belongs-to-a-session">What belongs inside a session</h2>
+<p>The exact implementation can change, but the isolation model should remain stable. A session commonly includes the state that makes one browser workflow different from another:</p>
+<ul class="article-checklist">
+  <li>Pages and their current documents.</li>
+  <li>Cookies, local storage, session storage and other profile state.</li>
+  <li>Permissions, initialization scripts and browser context settings.</li>
+  <li>Navigation and evaluation operations currently owned by the workflow.</li>
+  <li>Observability metadata such as the target URL, readiness condition and result status.</li>
+</ul>
+<p>Grouping these resources does not mean every task needs a brand-new operating-system process. It means the application can state which state may be shared and which state must be isolated. A long-lived browser can host several carefully separated contexts; a high-risk job can receive a process with a shorter lifetime.</p>
+
+<div class="article-flow" aria-label="Koko Core session lifecycle">
+  <p><strong>Create session</strong> &rarr; <strong>open page</strong> &rarr; <strong>navigate and wait</strong> &rarr; <strong>extract or act</strong> &rarr; <strong>close owned resources</strong></p>
+</div>
+
+<h2 id="launch-connect-and-ownership">Launch, connect and ownership</h2>
+<p>Koko Core workflows usually begin in one of two ways. A script can launch a runtime and receive an owner for the launched process, or it can connect to an already-running CDP endpoint. Both paths can expose similar page operations, but their cleanup responsibilities are different.</p>
+<pre><code class="language-typescript">import { Browser } from "koko-sdk";
+
+const launched = await Browser.launch({ binary: "/path/to/koko" });
+const page = await launched.browser.newPage();
+await page.goto("https://example.com", { waitUntil: "domcontentloaded" });
+console.log(await page.title());
+await launched.close();</code></pre>
+<p>In this example, the launched owner closes the process it created. A connected client should close its connection without terminating a shared server that belongs to another service:</p>
+<pre><code class="language-typescript">const browser = await Browser.connect("http://127.0.0.1:9222");
+const page = await browser.newPage();
+await page.goto("https://example.com");
+console.log(await page.title());
+await browser.close();</code></pre>
+<p>Making this distinction visible in the API prevents a common operational failure: one request shuts down a shared runtime while other requests still have active pages.</p>
+
+<h2 id="navigation-lifetime">Navigation is a lifetime transition</h2>
+<p>Navigation is not just a function that returns a URL. It can replace the document, create a new JavaScript realm and invalidate assumptions about nodes or page-local state. A workflow should therefore regard navigation as a transition that must finish before dependent extraction begins.</p>
+<p>A robust operation has a bounded wait condition. The application chooses whether it needs <code>domcontentloaded</code>, a network-idle signal, a known element or a domain-specific readiness marker. Core can report the browser event; the application decides what “ready enough” means for the product result.</p>
+<p>Handles also need an explicit lifetime rule. If an extraction operation starts before navigation has committed, it may read the previous document. If a page is closed while an evaluation is pending, the caller should receive a clear lifecycle error rather than a plausible empty value. These rules are more important than the private protocol message sequence used to implement them.</p>
+
+<h2 id="cancellation-and-cleanup">Cancellation, failure and cleanup</h2>
+<p>Every browser workflow has at least three endings: success, a bounded failure such as a timeout, and cancellation by the caller. Cleanup must work for all three. A timeout is not permission to leave a page, process or socket alive indefinitely.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Event</th><th>What Core should make observable</th><th>What the application should do</th></tr></thead>
+    <tbody>
+      <tr><td>Navigation timeout</td><td>A bounded navigation failure with target context.</td><td>Record the failure, decide whether to retry, and release owned resources.</td></tr>
+      <tr><td>Page closed during evaluation</td><td>A lifecycle error instead of a fake successful value.</td><td>Discard dependent results and report the workflow status.</td></tr>
+      <tr><td>Request cancellation</td><td>Waiting work stops without corrupting unrelated sessions.</td><td>Close only resources owned by the cancelled workflow.</td></tr>
+      <tr><td>Process shutdown</td><td>New work is rejected and existing work is drained or interrupted predictably.</td><td>Stop admission, wait within a budget and surface incomplete jobs.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The key design test is simple: after any failure, can the owner answer which resources were released, which are still active and which results must no longer be trusted?</p>
+
+<h2 id="parallel-workflows">Parallel workflows without accidental sharing</h2>
+<p>Parallelism is useful for crawling and agent workloads, but parallel pages are not automatically independent. If two jobs use one context, they may share storage or compete for the same navigation state. If they use separate contexts, the browser can still have process-level limits and scheduler contention.</p>
+<p>Start with an isolation policy instead of a worker count. For each job, define whether it may share a browser process, a profile, a context or nothing. Then make that policy visible in the job record and tests. A “fresh session” test should verify that a cookie, storage key and open page from one job cannot change the result of another job.</p>
+
+<h2 id="design-checklist">A session design checklist</h2>
+<ul class="article-checklist">
+  <li>Can the caller identify the owner of a launched process, connection, context and page?</li>
+  <li>Does every navigation have a timeout and an explicit readiness condition?</li>
+  <li>Are page and document handles rejected after the lifecycle that made them valid ends?</li>
+  <li>Can cancellation stop one workflow without terminating a shared runtime?</li>
+  <li>Are incomplete extractions marked incomplete instead of returned as successful empty data?</li>
+  <li>Can a test prove that profile state does not cross the intended isolation boundary?</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<div class="article-faq">
+  <details><summary>Does every Koko Core task need a new browser process?</summary><p>No. The correct unit depends on the isolation policy. Separate browser contexts can be appropriate when process reuse is safe, while sensitive or untrusted work may require a stronger boundary.</p></details>
+  <details><summary>Who owns a browser started with Browser.connect?</summary><p>The connecting application owns its client connection, not necessarily the shared browser server. The service that launched the server should define its process lifecycle.</p></details>
+  <details><summary>Why is cleanup part of the public contract?</summary><p>Because leaked pages, processes and sockets change later results and eventually exhaust the host. Lifecycle behavior is observable system behavior, not only an internal implementation detail.</p></details>
+</div>
+
+<h2 id="next-step">Next step</h2>
+<p>Begin with the <a href="/blog/koko-core-stable-execution-boundary">Koko Core execution boundary</a>, then read about <a href="/blog/koko-core-agent-extraction-contracts">agent-ready extraction</a> and the <a href="/docs/lifecycle">lifecycle correctness guide</a>. For HTTP applications that expose browser work, compare the ownership model with <a href="/blog/kokow-native-web-platform-boundaries">KokoW platform boundaries</a>.</p>

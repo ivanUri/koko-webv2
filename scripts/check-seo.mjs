@@ -26,6 +26,11 @@ const practicalArticlePaths = new Set([
     "/blog/kokow-native-web-platform-boundaries",
     "/blog/kokob-versioned-storage-platform-boundary",
     "/blog/koko-idl-contracts-without-runtime-coupling",
+    "/blog/koko-core-session-isolation-lifecycle",
+    "/blog/koko-core-agent-extraction-contracts",
+    "/blog/koko-core-cdp-mcp-transport-boundaries",
+    "/blog/koko-idl-semantic-validation",
+    "/blog/koko-idl-generated-artifacts-versioning",
 ]);
 const executable = process.env.KOKO_WEB_BINARY || (process.platform === "win32" ? "zig-out/bin/koko-web.exe" : "zig-out/bin/koko-web");
 const warnings = new Set();
@@ -368,18 +373,22 @@ async function run(production, port) {
         assert.equal(pageOne.response.status, 200);
         assert.equal((pageOne.text.match(/data-featured="true"/g) || []).length, 1);
         assert.equal((pageOne.text.match(/class="journal-excerpt"/g) || []).length, 6);
-        const pageTwo = await fetchText(origin, "/blog?page=2");
-        assert.equal(pageTwo.response.status, 200, label + " blog pagination page 2");
-        assert.equal((pageTwo.text.match(/class="journal-post"/g) || []).length, 5, label + " blog pagination page size");
-        assert.match(pageTwo.text, /Page 2 of 2/, label + " blog pagination label");
-        assert.doesNotMatch(pageTwo.text, /data-featured="true"/, label + " featured belongs exclusively to first page");
         const postLinks = (html) => [...html.matchAll(/class="journal-post-link" href="([^"]+)"/g)].map(match => match[1]);
+        const pageCount = Math.ceil(articlePaths.size / 6);
+        const pages = [pageOne];
+        for (let page = 2; page <= pageCount; page += 1) {
+            const response = await fetchText(origin, `/blog?page=${page}`);
+            assert.equal(response.response.status, 200, `${label} blog pagination page ${page}`);
+            assert.match(response.text, new RegExp(`Page ${page} of ${pageCount}`), label + " blog pagination label");
+            assert.doesNotMatch(response.text, /data-featured="true"/, label + " featured belongs exclusively to first page");
+            pages.push(response);
+        }
         const firstLinks = postLinks(pageOne.text);
-        const secondLinks = postLinks(pageTwo.text);
+        const allLinks = pages.flatMap(page => postLinks(page.text));
         assert.equal(firstLinks[0], "/blog/kokoio-platform-architecture", label + " editorial feature");
-        assert.equal(new Set([...firstLinks, ...secondLinks]).size, articlePaths.size, label + " unique paginated posts");
-        assert.deepEqual(new Set([...firstLinks, ...secondLinks]), articlePaths, label + " complete blog inventory");
-        assert.match(pageTwo.text, /href="\/blog" rel="prev"/, label + " blog pagination previous link");
+        assert.equal(new Set(allLinks).size, articlePaths.size, label + " unique paginated posts");
+        assert.deepEqual(new Set(allLinks), articlePaths, label + " complete blog inventory");
+        assert.match(pages[1].text, /href="\/blog" rel="prev"/, label + " blog pagination previous link");
         const invalidPage = await fetchText(origin, "/blog?page=999");
         assert.equal(invalidPage.response.status, 404, label + " invalid blog pagination page");
 
